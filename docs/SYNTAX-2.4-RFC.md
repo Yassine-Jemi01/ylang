@@ -1,49 +1,30 @@
 # YLang 2.4 Syntax Redesign — RFC
 
-**Status:** Draft  
-**Target:** YLang 2.4 experimental development  
-**Base:** `ylang-2.4-dev`  
-**Scope:** Surface syntax and the language rules required to implement it safely.
+**Status:** Draft — design decisions recorded, grammar not yet frozen
+**Target:** YLang 2.4 experimental development
+**Branch:** `feat/2.4-syntax-redesign`
+**Stable line:** YLang 2.3 remains unchanged
 
-This RFC records the proposed direction for the 2.4 syntax redesign. It does not claim that the syntax is implemented or that the open semantic questions are settled. The stable YLang 2.3 language must remain unchanged.
+This RFC defines the direction of the syntax redesign. The approved feature and memory-model decisions are recorded in [YLANG-2.4-DECISIONS.md](YLANG-2.4-DECISIONS.md). Neither document claims that the listed features are implemented.
 
 ## 1. Goals
 
 - Make declarations consistent and readable.
 - Put variable names before their types.
-- Use one clear function declaration form.
-- Distinguish mutable bindings from immutable constants.
-- Provide a coherent syntax for fixed arrays, dynamic arrays, nested arrays, slices, references, and raw pointers.
-- Keep high-level code approachable while making low-level operations explicit.
-- Avoid syntax that cannot be supported consistently by the parser, type checker, C backend, and tests.
+- Use one function declaration form.
+- Make mutability explicit.
+- Make ownership, borrowing, and unsafe operations explicit.
+- Keep the parser, type checker, native backend, diagnostics, and tests aligned.
 
-## 2. Proposed declaration syntax
+## 2. Declarations
 
-### Variables
+Approved direction:
 
 ```ylang
 let age: int = 16;
-let score: float = 98.5;
-let username: string = "YLang";
+mut score: float = 98.5;
+const limit: int = 100;
 
-const max_users: int = 100;
-const app_name: string = "YLang";
-```
-
-Proposed meaning:
-
-- `let` declares a mutable local binding.
-- `const` declares an immutable binding.
-- A declared type follows the name after `:`.
-- Type inference may be considered when an initializer is present, but explicit types remain supported and should be encouraged in public APIs.
-
-Approved semantics for YLang 2.4: `const` creates an immutable binding. Its initializer may be evaluated at runtime; compile-time evaluation is not required. Reassignment is rejected by semantic analysis.
-
-### Functions
-
-Approved direction for the 2.4 redesign:
-
-```ylang
 fn int main() {
     return 0;
 }
@@ -59,86 +40,72 @@ fn void greet(name: string) {
 
 Rules:
 
-- `fn` begins a function declaration.
-- The return type immediately follows `fn`.
-- The function name follows the return type.
+- Local declarations require an explicit type annotation; no local type inference.
+- `let` is immutable.
+- `mut` is mutable.
+- `const` is immutable and does not require compile-time evaluation of its initializer.
+- The distinction between `let` and `const` is still an open semantic question; do not implement them as separate concepts until that distinction is resolved.
+- Functions use `fn ReturnType name(...)`; the `-> Type` return syntax is not selected.
 - Parameters use `name: Type`.
-- The return type is explicit, including `void` for functions that return no value.
-- The `-> Type` form is not the selected 2.4 syntax.
+- `void` is explicit for functions with no return value.
 
-This replaces the existing `function name(...)` form in the redesigned syntax. It is a breaking syntax change and must not silently alter 2.3 source compatibility.
+## 3. Types and aggregates
 
-## 3. Array type direction
-
-YLang already has fixed-size array support. The redesign must distinguish fixed-size arrays from dynamically sized arrays and non-owning slices.
-
-Proposed notation for discussion:
+Design-approved capabilities include fixed-size arrays, dynamic arrays, slices, nested arrays, tuples, enums with data-carrying variants, and `match`. Candidate examples:
 
 ```ylang
-let samples: int[4] = [10, 20, 30, 40]; // fixed-size array
-let values: [int] = [10, 20, 30];       // dynamic array
-let matrix: [[int]] = [[1, 2], [3, 4]]; // nested dynamic arrays
+let samples: int[4] = [10, 20, 30, 40];
+mut values: [int] = [10, 20, 30];
+let matrix: [[int]] = [[1, 2], [3, 4]];
+fn void display(numbers: &[int]) { }
+let user: (string, int, bool) = ("Saul", 16, true);
 ```
 
-A slice should be a non-owning view, not another spelling for an owned dynamic array. Candidate notation is `&[int]`, subject to the ownership and lifetime RFC.
+Required before implementation: final grammar, allocation and failure behavior, ownership of elements, resizing rules, slice lifetimes, nested-array representation, and destruction behavior.
 
-Required semantics before implementation:
+## 4. Memory model
 
-- Who owns the storage?
-- Can the array grow or shrink?
-- What happens when it is passed to a function?
-- Are elements copied, moved, or borrowed?
-- Are nested arrays independently resizable?
-- How are bounds checks and allocation failures reported?
-- Can arrays contain owned values, and how are those values destroyed?
+The selected direction is no garbage collector, simplified ownership, move-by-default for owning values, automatic copy for primitive scalar types, explicit shared (`&T`) and exclusive (`&mut T`) borrows, explicit lifetimes, deterministic destruction, and raw pointers whose dereference and pointer arithmetic require `unsafe`.
 
-## 4. References and pointers
+The exact grammar and semantic rules for lifetimes, raw pointers, nullability, provenance, aliasing, and FFI boundaries must be specified before implementation. Safe code must reject conflicting borrows and data races.
 
-The memory model RFC proposes shared immutable borrows (`&T`) and exclusive mutable borrows (`&mut T`). These are references with checked lifetimes, not raw pointers.
+## 5. Type-system features
 
-Raw pointers must remain a separate low-level feature. Candidate syntax such as `*T` is not approved by this RFC.
+Generics for functions/structs/enums, generic constraints, traits, `impl`, trait-based operator overloading, `Index`/`IndexMut`, `Result<T, E>`, `Option<T>`, and `?` are in scope. Their grammar, type-checking rules, monomorphization strategy, method receivers, and diagnostics remain to be specified.
 
-Before pointer syntax is implemented, the language must define:
+## 6. Async, concurrency, and standard library
 
-- nullable versus non-null values;
-- mutable versus immutable access;
-- dereference rules;
-- pointer provenance and validity;
-- lifetime and ownership boundaries;
-- whether pointer arithmetic exists;
-- how unsafe operations are marked and restricted;
-- C ABI interoperability and platform-width behavior.
+- Async/await with a lightweight runtime and `Future<T>` abstraction.
+- Runtime architecture remains separate from the language core and I/O libraries.
+- Multithreading and synchronization primitives: `Mutex<T>`, `RwLock<T>`, `Atomic<T>`, and `Channel<T>`.
+- Channels are bounded only; sending waits when full, receiving waits when empty, and closure is observable.
+- File I/O has synchronous and asynchronous APIs.
+- Networking includes TCP, UDP, DNS, HTTP/HTTPS, and async networking.
+- I/O operations report failures through `Result<T, E>`.
 
-No arbitrary pointer access should be accepted merely because the parser can recognize a token.
+Runtime scheduling, cancellation, task failure, channel closure semantics, platform APIs, and network API contracts must be specified before those features are implemented.
 
-## 5. Compatibility and rollout
+## 7. Compatibility and rollout
 
 - YLang 2.3 remains the stable compatibility line.
-- All redesign work happens on an experimental 2.4 branch.
-- The compiler must not reinterpret old syntax in a way that changes existing 2.3 programs.
-- If the new syntax replaces existing declarations, provide a migration guide and decide whether the release needs a major-version boundary before calling it stable.
-- Editor syntax definitions, examples, diagnostics, documentation, and tests must move with the grammar.
+- All breaking syntax work happens on the experimental 2.4 branch.
+- Do not silently reinterpret 2.3 syntax.
+- Provide migration documentation before a stable 2.4 release.
 
-## 6. Implementation sequence
+## 8. Implementation sequence
 
-1. Approve the syntax decisions and update the grammar documentation.
-2. Add lexer tokens for new keywords without removing old keywords prematurely.
-3. Add parser support behind an explicit 2.4 development gate.
-4. Add AST representation and semantic checks.
-5. Update C code generation only after the AST and type rules are stable.
-6. Add positive and negative tests for each syntax form.
-7. Update editor support and migration documentation.
-8. Run the complete existing test suite to detect regressions.
+1. Freeze the grammar and resolve remaining semantic contradictions.
+2. Add lexer tokens and focused lexer tests.
+3. Implement declarations and function syntax as a vertical slice through parser, AST, semantic analysis, and C code generation.
+4. Implement the memory model before exposing references, pointers, slices, or owning collections.
+5. Add aggregate types and generic programming after the type representation is ready.
+6. Implement async/concurrency and standard-library I/O against documented runtime contracts.
+7. Require positive and negative tests, runtime tests, diagnostics, backend checks, and documentation for every feature.
 
-## 7. Open decisions requiring approval
+## 9. Acceptance criteria
 
-Approved decision: local `let` and `const` declarations require an explicit type annotation. Type inference is not supported. Examples: `let age: int = 16;` and `const name: string = "YLang";`.
-- Should type inference be allowed for local `let` declarations?
-- Is `[T]` the preferred dynamic-array notation?
-- Should fixed arrays use `T[N]`, `[T; N]`, or retain the existing syntax?
-- Should slices use `&[T]`?
-- Which memory model and raw-pointer syntax should 2.4 adopt?
+A feature is supported only when its grammar, type rules, diagnostics, generated native code/runtime behavior, and tests agree. Syntax acceptance alone is not implementation. Unsupported backends must reject unsupported constructs before emission with source-located diagnostics.
 
-## 8. Acceptance criteria
+---
 
-This RFC is ready for implementation only when the open decisions above are resolved and the resulting grammar is documented. Syntax support is not complete until parsing, type checking, diagnostics, C code generation, tests, and editor tooling agree on the same rules.
+See [YLANG-2.4-DECISIONS.md](YLANG-2.4-DECISIONS.md) for the approved design decision log.
