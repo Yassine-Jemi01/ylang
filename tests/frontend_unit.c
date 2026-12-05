@@ -207,6 +207,7 @@ static int test_parser(void)
     const char *source =
         "let int base = 2;\n"
         "const LIMIT: int = 10;\n"
+        "let fixed: int[3] = [1, 2, 3];\n"
         "enum Direction { North, East }\n"
         "struct Point { int x; int y; }\n"
         "fn int add(left: int, right: int) { return left + right; }\n"
@@ -223,7 +224,7 @@ static int test_parser(void)
 
     Program *program = parse_program(&compiler);
     const int failed = compiler.had_error || !program ||
-                       program->global_count != 2 ||
+                       program->global_count != 3 ||
                        program->function_count != 2 ||
                        !program->globals[0]->is_const ||
                        program->globals[0]->is_compile_time_const ||
