@@ -37,7 +37,7 @@ Proposed meaning:
 - A declared type follows the name after `:`.
 - Type inference may be considered when an initializer is present, but explicit types remain supported and should be encouraged in public APIs.
 
-Open question: whether `const` means only an immutable binding or also requires compile-time constant evaluation. This must be decided before implementation.
+Approved semantics for YLang 2.4: `const` creates an immutable binding. Its initializer may be evaluated at runtime; compile-time evaluation is not required. Reassignment is rejected by semantic analysis.
 
 ### Functions
 
@@ -133,7 +133,6 @@ No arbitrary pointer access should be accepted merely because the parser can rec
 ## 7. Open decisions requiring approval
 
 - Is `fn name(...) -> Type` the intended function syntax?
-- Does `const` require compile-time evaluation, or only prevent reassignment?
 - Should type inference be allowed for local `let` declarations?
 - Is `[T]` the preferred dynamic-array notation?
 - Should fixed arrays use `T[N]`, `[T; N]`, or retain the existing syntax?
