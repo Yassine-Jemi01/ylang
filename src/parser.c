@@ -674,12 +674,32 @@ static Stmt *parse_variable(Parser *p, bool global)
 {
     Token start = p->previous;
     bool is_const = start.type != TOKEN_MUT;
-    Token name_token = consume(p, TOKEN_IDENTIFIER,
-        "Expected a variable name after the declaration keyword.",
-        "For example: let count: int = 0;");
-    consume(p, TOKEN_COLON, "Expected ':' between the variable name and its type.",
-            "Use the form 'let count: int = 0;'.");
-    YType type = parse_type(p);
+    bool is_compile_time_const = start.type == TOKEN_CONST;
+    if (start.type == TOKEN_LET && match(p, TOKEN_CONST)) {
+        /* Accept the 2.3 spelling during the 2.4 migration window. */
+        is_const = true;
+        is_compile_time_const = true;
+    }
+    Parser lookahead = *p;
+    if (lookahead.current.type == TOKEN_IDENTIFIER) advance_parser(&lookahead);
+    bool name_first = lookahead.previous.type == TOKEN_IDENTIFIER &&
+                      lookahead.current.type == TOKEN_COLON;
+    Token name_token;
+    YType type;
+    if (name_first) {
+        name_token = consume(p, TOKEN_IDENTIFIER,
+            "Expected a variable name after the declaration keyword.",
+            "For example: let count: int = 0;");
+        consume(p, TOKEN_COLON,
+                "Expected ':' between the variable name and its type.",
+                "Use the form 'let count: int = 0;'.");
+        type = parse_type(p);
+    } else {
+        type = parse_type(p);
+        name_token = consume(p, TOKEN_IDENTIFIER,
+            "Expected a variable name after its type.",
+            "Use 'let count: int = 0;' or the legacy 'let int count = 0;'.");
+    }
     if (type == TYPE_BORROWED_STRING) {
         diagnostic(p->compiler, p->previous, "error", "E2120",
                    "borrowed_string can only be used as a function parameter type.",
@@ -717,7 +737,7 @@ static Stmt *parse_variable(Parser *p, bool global)
             "The declaration may be missing ';' before this token.");
     VarDecl *var = new_var(p->compiler, name_token, token_copy(p->compiler, name_token),
                            type, is_const, global, initializer);
-    var->is_compile_time_const = start.type == TOKEN_CONST;
+    var->is_compile_time_const = is_compile_time_const;
     var->is_array = is_array;
     var->array_length = is_array && initializer && initializer->kind == EXPR_ARRAY ?
                         initializer->as.array.count : 0;
