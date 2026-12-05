@@ -690,7 +690,7 @@ static Stmt *parse_variable(Parser *p, bool global)
         is_array = true;
         consume(p, TOKEN_RIGHT_BRACKET, "Array declarations use empty brackets after the name.",
                 "Use a declaration such as 'let int values[] = [1, 2, 3];'.");
-        if (is_const) {
+        if (start.type == TOKEN_CONST) {
             diagnostic(p->compiler, name_token, "error", "E2017",
                        "const arrays are not supported yet.",
                        "Use a mutable array declaration for now.");
@@ -717,6 +717,7 @@ static Stmt *parse_variable(Parser *p, bool global)
             "The declaration may be missing ';' before this token.");
     VarDecl *var = new_var(p->compiler, name_token, token_copy(p->compiler, name_token),
                            type, is_const, global, initializer);
+    var->is_compile_time_const = start.type == TOKEN_CONST;
     var->is_array = is_array;
     var->array_length = is_array && initializer && initializer->kind == EXPR_ARRAY ?
                         initializer->as.array.count : 0;
