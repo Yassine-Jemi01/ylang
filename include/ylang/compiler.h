@@ -114,6 +114,7 @@ struct VarDecl {
     bool moved; /* True after ownership is explicitly transferred with move(name). */
     bool is_global;
     bool is_array;
+    bool has_explicit_array_length;
     size_t array_length;
     Expr *initializer;
     Module *module;
