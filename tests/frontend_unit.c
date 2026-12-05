@@ -31,6 +31,21 @@ static int test_lexer(void)
         }
     }
 
+    Lexer v24_tokens = lexer_init("async unsafe move & &mut ? | ::");
+    const TokenType v24_expected[] = {
+        TOKEN_ASYNC, TOKEN_UNSAFE, TOKEN_MOVE, TOKEN_AMPERSAND,
+        TOKEN_AMPERSAND, TOKEN_IDENTIFIER, TOKEN_QUESTION, TOKEN_PIPE,
+        TOKEN_DOUBLE_COLON, TOKEN_EOF
+    };
+    for (size_t i = 0; i < sizeof(v24_expected) / sizeof(v24_expected[0]); i++) {
+        Token token = lexer_next(&v24_tokens);
+        if (token.type != v24_expected[i]) {
+            fprintf(stderr, "2.4 lexer token %zu: expected %s, got %s\\n",
+                    i, token_type_name(v24_expected[i]), token_type_name(token.type));
+            return 1;
+        }
+    }
+
     Lexer hex_character = lexer_init("'\\x42'");
     Token character = lexer_next(&hex_character);
     if (character.type != TOKEN_CHAR || character.length != 6U) {
