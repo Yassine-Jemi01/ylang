@@ -14,7 +14,9 @@ typedef enum {
     TOKEN_NEWLINE,
 
     TOKEN_LET,
+    TOKEN_MUT,
     TOKEN_CONST,
+    TOKEN_FN,
     TOKEN_PRINT,
     TOKEN_IF,
     TOKEN_ELSE,
