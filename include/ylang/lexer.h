@@ -65,7 +65,16 @@ typedef enum {
     TOKEN_GREATER_EQUAL,
 
     TOKEN_SEMICOLON,
-    TOKEN_COMMA
+    TOKEN_COMMA,
+
+    /* YLang 2.4 language-construction tokens. Appended to preserve old values. */
+    TOKEN_ASYNC,
+    TOKEN_UNSAFE,
+    TOKEN_MOVE,
+    TOKEN_AMPERSAND,
+    TOKEN_QUESTION,
+    TOKEN_PIPE,
+    TOKEN_DOUBLE_COLON
 } TokenType;
 
 typedef struct {
