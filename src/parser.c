@@ -730,8 +730,8 @@ static Stmt *parse_variable(Parser *p, bool global)
     }
     if (is_const && !initializer) {
         diagnostic(p->compiler, name_token, "error", "E2003",
-                   "A const variable must be initialized at declaration.",
-                   "Give it a value, for example 'let const int limit = 10;'.");
+                   "An immutable binding must be initialized at declaration.",
+                   "Give it an initial value, for example 'let limit: int = 10;'.");
     }
     consume(p, TOKEN_SEMICOLON, "Expected ';' after variable declaration.",
             "The declaration may be missing ';' before this token.");
