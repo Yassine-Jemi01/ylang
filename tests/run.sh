@@ -120,6 +120,28 @@ for feature_flag in YLANG_USE_JSON YLANG_USE_BINARY YLANG_USE_TUI YLANG_USE_VOIC
     grep -Fxq -- "-D${feature_flag}=1" build/optional-feature-imports-argv
 done
 
+# Explicit fixed-size array types must agree with their initializer length.
+cat > build/fixed-array-size.yl <<'EOF'
+fn int main() {
+    let values: int[3] = [10, 20, 30];
+    print(values[0], values[2]);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-array-size.yl -o build/fixed-array-size >/dev/null
+[ "$(./build/fixed-array-size)" = "10 30" ]
+cat > build/invalid-fixed-array-size.yl <<'EOF'
+fn int main() {
+    let values: int[2] = [10, 20, 30];
+    return 0;
+}
+EOF
+if ./build/ylang check build/invalid-fixed-array-size.yl > build/invalid-fixed-array-size.out 2>&1; then
+    echo "FAIL: fixed-size array accepted an initializer with the wrong length" >&2
+    exit 1
+fi
+grep -Fq "Fixed-size array length does not match its initializer" build/invalid-fixed-array-size.out
+
 # String and character escapes must have the same byte semantics in generated C.
 ./build/ylang check tests/escape-parity.yl >/dev/null
 ./build/ylang build tests/escape-parity.yl -o build/test-escape-parity >/dev/null
