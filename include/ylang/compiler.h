@@ -108,7 +108,8 @@ struct VarDecl {
     char *name;
     char *c_name;
     YType type;
-    bool is_const;
+    bool is_const; /* Binding cannot be reassigned. */
+    bool is_compile_time_const; /* const declaration: initializer must be compile-time evaluable. */
     bool initialized;
     bool moved; /* True after ownership is explicitly transferred with move(name). */
     bool is_global;
