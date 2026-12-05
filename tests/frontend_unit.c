@@ -191,11 +191,15 @@ static int test_parser(void)
 {
     const char *source =
         "let int base = 2;\n"
+        "const LIMIT: int = 10;\n"
         "enum Direction { North, East }\n"
         "struct Point { int x; int y; }\n"
-        "function main() -> int {\n"
-        "    let Point p = Point(base, 3);\n"
-        "    return p.x;\n"
+        "fn int add(left: int, right: int) { return left + right; }\n"
+        "fn int main() {\n"
+        "    let answer: int = add(base, LIMIT);\n"
+        "    mut counter: int = 0;\n"
+        "    counter = counter + 1;\n"
+        "    return answer;\n"
         "}\n";
     Compiler compiler = {0};
     compiler.filename = "frontend-unit.yl";
@@ -204,12 +208,17 @@ static int test_parser(void)
 
     Program *program = parse_program(&compiler);
     const int failed = compiler.had_error || !program ||
-                       program->global_count != 1 ||
-                       program->function_count != 1 ||
+                       program->global_count != 2 ||
+                       program->function_count != 2 ||
+                       !program->globals[0]->is_const ||
+                       program->globals[0]->is_compile_time_const ||
+                       !program->globals[1]->is_const ||
+                       !program->globals[1]->is_compile_time_const ||
+                       program->functions[0]->param_count != 2 ||
                        compiler.enum_count != 1 ||
                        compiler.struct_count != 1;
     arena_destroy(&compiler.arena);
-    if (failed) return fail("valid global, enum, struct, and function declarations should parse");
+    if (failed) return fail("legacy declarations and YLang 2.4 globals, functions, parameters, and locals should parse");
     return 0;
 }
 
