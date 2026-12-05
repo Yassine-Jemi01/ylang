@@ -745,7 +745,7 @@ static Stmt *parse_variable(Parser *p, bool global)
                     "Use a declaration such as 'let int values[] = [1, 2, 3];'.");
         }
     }
-    if (is_array && is_const) {
+    if (is_array && is_compile_time_const) {
         diagnostic(p->compiler, name_token, "error", "E2017",
                    "Immutable arrays are not supported yet.",
                    "Use a mutable array declaration for now.");
