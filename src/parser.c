@@ -717,7 +717,7 @@ static Stmt *parse_variable(Parser *p, bool global)
             char *end = NULL;
             errno = 0;
             unsigned long long parsed = strtoull(length_text, &end, 0);
-            if (errno != 0 || end == length_text || *end != '\\0' ||
+            if (errno != 0 || end == length_text || *end != '\0' ||
                 parsed == 0ULL || parsed > (unsigned long long)SIZE_MAX) {
                 diagnostic(p->compiler, length_token, "error", "E2016",
                            "Array length must be a positive compile-time integer literal.",
