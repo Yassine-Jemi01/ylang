@@ -41,31 +41,32 @@ Open question: whether `const` means only an immutable binding or also requires 
 
 ### Functions
 
-Preferred form:
+Approved direction for the 2.4 redesign:
 
 ```ylang
-fn main() -> int {
+fn int main() {
     return 0;
 }
 
-fn add(a: int, b: int) -> int {
+fn int add(a: int, b: int) {
     return a + b;
 }
 
-fn greet(name: string) {
+fn void greet(name: string) {
     print("Hello", name);
 }
 ```
 
-Rules proposed:
+Rules:
 
 - `fn` begins a function declaration.
+- The return type immediately follows `fn`.
+- The function name follows the return type.
 - Parameters use `name: Type`.
-- `-> Type` declares the return type.
-- An omitted return type means `void`.
-- Function names follow `fn`; return types do not precede function names.
+- The return type is explicit, including `void` for functions that return no value.
+- The `-> Type` form is not the selected 2.4 syntax.
 
-This is a proposed replacement for the existing `function name(...)` form. It is a breaking syntax change and must not silently alter 2.3 source compatibility.
+This replaces the existing `function name(...)` form in the redesigned syntax. It is a breaking syntax change and must not silently alter 2.3 source compatibility.
 
 ## 3. Array type direction
 
