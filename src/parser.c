@@ -744,11 +744,11 @@ static Stmt *parse_variable(Parser *p, bool global)
             consume(p, TOKEN_RIGHT_BRACKET, "Array declarations use empty brackets after the name.",
                     "Use a declaration such as 'let int values[] = [1, 2, 3];'.");
         }
-        if (start.type == TOKEN_CONST) {
-            diagnostic(p->compiler, name_token, "error", "E2017",
-                       "const arrays are not supported yet.",
-                       "Use a mutable array declaration for now.");
-        }
+    }
+    if (is_array && is_const) {
+        diagnostic(p->compiler, name_token, "error", "E2017",
+                   "Immutable arrays are not supported yet.",
+                   "Use a mutable array declaration for now.");
     }
     Expr *initializer = NULL;
     if (match(p, TOKEN_EQUAL)) initializer = parse_expression(p);
