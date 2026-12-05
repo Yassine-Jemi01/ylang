@@ -137,6 +137,9 @@ static TokenType identifier_type(const Lexer *lexer)
     if (is_word(lexer, "mut")) return TOKEN_MUT;
     if (is_word(lexer, "const")) return TOKEN_CONST;
     if (is_word(lexer, "fn")) return TOKEN_FN;
+    if (is_word(lexer, "async")) return TOKEN_ASYNC;
+    if (is_word(lexer, "unsafe")) return TOKEN_UNSAFE;
+    if (is_word(lexer, "move")) return TOKEN_MOVE;
     if (is_word(lexer, "print")) return TOKEN_PRINT;
     if (is_word(lexer, "if")) return TOKEN_IF;
     if (is_word(lexer, "else")) return TOKEN_ELSE;
@@ -271,7 +274,10 @@ Token lexer_next(Lexer *lexer)
         case '[' : return make_token(lexer, TOKEN_LEFT_BRACKET);
         case ']' : return make_token(lexer, TOKEN_RIGHT_BRACKET);
         case '.' : return make_token(lexer, TOKEN_DOT);
-        case ':' : return make_token(lexer, TOKEN_COLON);
+        case ':' : return make_token(lexer, match_char(lexer, ':') ? TOKEN_DOUBLE_COLON : TOKEN_COLON);
+        case '&' : return make_token(lexer, TOKEN_AMPERSAND);
+        case '?' : return make_token(lexer, TOKEN_QUESTION);
+        case '|' : return make_token(lexer, TOKEN_PIPE);
         case '+':
             if (match_char(lexer, '+')) return make_token(lexer, TOKEN_PLUS_PLUS);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_PLUS_EQUAL : TOKEN_PLUS);
@@ -390,6 +396,13 @@ const char *token_type_name(TokenType type)
         case TOKEN_GREATER_EQUAL: return "GREATER_EQUAL";
         case TOKEN_SEMICOLON: return "SEMICOLON";
         case TOKEN_COMMA: return "COMMA";
+        case TOKEN_ASYNC: return "ASYNC";
+        case TOKEN_UNSAFE: return "UNSAFE";
+        case TOKEN_MOVE: return "MOVE";
+        case TOKEN_AMPERSAND: return "AMPERSAND";
+        case TOKEN_QUESTION: return "QUESTION";
+        case TOKEN_PIPE: return "PIPE";
+        case TOKEN_DOUBLE_COLON: return "DOUBLE_COLON";
     }
 
     return "UNKNOWN_TOKEN";
