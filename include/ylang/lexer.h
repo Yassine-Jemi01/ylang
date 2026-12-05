@@ -44,6 +44,7 @@ typedef enum {
     TOKEN_LEFT_BRACKET,
     TOKEN_RIGHT_BRACKET,
     TOKEN_DOT,
+    TOKEN_COLON,
 
     TOKEN_PLUS,
     TOKEN_PLUS_EQUAL,
