@@ -756,8 +756,8 @@ static YType check_expr(Checker *checker, Expr *expr)
             }
             if (var->is_const) {
                 diagnostic(c, expr->token, "error", "E2022",
-                           "Cannot assign to a const variable.",
-                           "Keep 'const' and remove this assignment, or remove 'const' if the variable should be mutable.");
+                           "Cannot assign to an immutable binding.",
+                           "Use 'mut' when the binding must be reassigned.");
             }
             if (target_type == TYPE_OWNED_STRING && right == TYPE_OWNED_STRING &&
                 right_expr && right_expr->kind == EXPR_NAME) {
@@ -1611,6 +1611,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, var->initializer->token, "error", "E2115",
                                "Initializing an owned_string from another variable copies ownership.",
                                "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
+                }
+                if (var->is_compile_time_const &&
+                    !global_initializer_is_constant(var->initializer)) {
+                    diagnostic(c, var->token, "error", "E2057",
+                               "A const initializer must be a compile-time constant expression.",
+                               "Use a literal or another expression supported by compile-time evaluation.");
                 }
                 var->initialized = true;
             }
