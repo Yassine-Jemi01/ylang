@@ -34,7 +34,7 @@ static int test_lexer(void)
     Lexer v24_tokens = lexer_init("async unsafe move & &mut ? | ::");
     const TokenType v24_expected[] = {
         TOKEN_ASYNC, TOKEN_UNSAFE, TOKEN_MOVE, TOKEN_AMPERSAND,
-        TOKEN_AMPERSAND, TOKEN_IDENTIFIER, TOKEN_QUESTION, TOKEN_PIPE,
+        TOKEN_AMPERSAND, TOKEN_MUT, TOKEN_QUESTION, TOKEN_PIPE,
         TOKEN_DOUBLE_COLON, TOKEN_EOF
     };
     for (size_t i = 0; i < sizeof(v24_expected) / sizeof(v24_expected[0]); i++) {
