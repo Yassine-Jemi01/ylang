@@ -1559,8 +1559,13 @@ static bool global_initializer_is_constant(Expr *expr)
             }
             return true;
         case EXPR_UNARY:
-            return (expr->as.unary.op.type == TOKEN_MINUS) &&
+            return (expr->as.unary.op.type == TOKEN_MINUS ||
+                    expr->as.unary.op.type == TOKEN_NOT ||
+                    expr->as.unary.op.type == TOKEN_BANG) &&
                    global_initializer_is_constant(expr->as.unary.right);
+        case EXPR_BINARY:
+            return global_initializer_is_constant(expr->as.binary.left) &&
+                   global_initializer_is_constant(expr->as.binary.right);
         default: return false;
     }
 }
