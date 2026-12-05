@@ -41,10 +41,9 @@ fn void greet(name: string) {
 Rules:
 
 - Local declarations require an explicit type annotation; no local type inference.
-- `let` is immutable.
-- `mut` is mutable.
-- `const` is immutable and does not require compile-time evaluation of its initializer.
-- The distinction between `let` and `const` is still an open semantic question; do not implement them as separate concepts until that distinction is resolved.
+- `let` declares an immutable binding; its initializer may be evaluated at runtime or compile time.
+- `mut` declares a mutable binding; its initializer may be evaluated at runtime or compile time.
+- `const` declares an immutable compile-time constant; its value must be evaluable during compilation.
 - Functions use `fn ReturnType name(...)`; the `-> Type` return syntax is not selected.
 - Parameters use `name: Type`.
 - `void` is explicit for functions with no return value.
@@ -94,7 +93,7 @@ Runtime scheduling, cancellation, task failure, channel closure semantics, platf
 
 ## 8. Implementation sequence
 
-1. Freeze the grammar and resolve remaining semantic contradictions.
+1. Freeze the grammar and specify compile-time constant evaluation for `const` (allowed expressions, dependency ordering, diagnostics, and array-length use).
 2. Add lexer tokens and focused lexer tests.
 3. Implement declarations and function syntax as a vertical slice through parser, AST, semantic analysis, and C code generation.
 4. Implement the memory model before exposing references, pointers, slices, or owning collections.
