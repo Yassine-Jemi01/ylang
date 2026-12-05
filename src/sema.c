@@ -1595,6 +1595,11 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 diagnostic(c, var->token, "error", "E2038",
                            "Array declarations require an array literal initializer.",
                            "Use syntax such as 'let int values[] = [1, 2, 3];'.");
+            } else if (var->is_array && var->has_explicit_array_length &&
+                       var->initializer->as.array.count != var->array_length) {
+                diagnostic(c, var->token, "error", "E2039",
+                           "Fixed-size array length does not match its initializer.",
+                           "Provide exactly the number of elements declared in the array type.");
             }
             if (var->type == TYPE_VOID) {
                 diagnostic(c, var->token, "error", "E2005",
