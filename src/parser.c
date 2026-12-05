@@ -2,6 +2,7 @@
 #include "internal.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -684,7 +685,7 @@ static Stmt *parse_variable(Parser *p, bool global)
     if (lookahead.current.type == TOKEN_IDENTIFIER) advance_parser(&lookahead);
     bool name_first = lookahead.previous.type == TOKEN_IDENTIFIER &&
                       lookahead.current.type == TOKEN_COLON;
-    Token name_token;
+    Token name_token = synthetic_token(TOKEN_IDENTIFIER, p->current);
     YType type;
     if (name_first) {
         name_token = consume(p, TOKEN_IDENTIFIER,
@@ -696,9 +697,6 @@ static Stmt *parse_variable(Parser *p, bool global)
         type = parse_type(p);
     } else {
         type = parse_type(p);
-        name_token = consume(p, TOKEN_IDENTIFIER,
-            "Expected a variable name after its type.",
-            "Use 'let count: int = 0;' or the legacy 'let int count = 0;'.");
     }
     if (type == TYPE_BORROWED_STRING) {
         diagnostic(p->compiler, p->previous, "error", "E2120",
@@ -706,10 +704,46 @@ static Stmt *parse_variable(Parser *p, bool global)
                    "Use borrowed_string in a parameter list, or use string / owned_string for stored values.");
     }
     bool is_array = false;
+    bool has_explicit_array_length = false;
+    size_t explicit_array_length = 0U;
     if (match(p, TOKEN_LEFT_BRACKET)) {
         is_array = true;
-        consume(p, TOKEN_RIGHT_BRACKET, "Array declarations use empty brackets after the name.",
-                "Use a declaration such as 'let int values[] = [1, 2, 3];'.");
+        has_explicit_array_length = true;
+        Token length_token = consume(p, TOKEN_NUMBER,
+            "Expected a positive integer array length inside brackets.",
+            "Use a fixed-size type such as int[4].");
+        if (length_token.length > 0U) {
+            char *length_text = token_copy(p->compiler, length_token);
+            char *end = NULL;
+            errno = 0;
+            unsigned long long parsed = strtoull(length_text, &end, 0);
+            if (errno != 0 || end == length_text || *end != '\\0' ||
+                parsed == 0ULL || parsed > (unsigned long long)SIZE_MAX) {
+                diagnostic(p->compiler, length_token, "error", "E2016",
+                           "Array length must be a positive compile-time integer literal.",
+                           "Use a positive decimal or hexadecimal integer literal, for example int[4].");
+            } else {
+                explicit_array_length = (size_t)parsed;
+            }
+        }
+        consume(p, TOKEN_RIGHT_BRACKET, "Expected ']' after the fixed array length.",
+                "Close the array type, for example int[4].");
+    }
+    if (!name_first) {
+        name_token = consume(p, TOKEN_IDENTIFIER,
+            "Expected a variable name after its type.",
+            "Use 'let count: int = 0;' or the legacy 'let int count = 0;'.");
+    }
+    if (match(p, TOKEN_LEFT_BRACKET)) {
+        if (is_array) {
+            diagnostic(p->compiler, name_token, "error", "E2016",
+                       "An array declaration cannot specify its length twice.",
+                       "Put the fixed length in the type, for example let values: int[4] = [1, 2, 3, 4].");
+        } else {
+            is_array = true;
+            consume(p, TOKEN_RIGHT_BRACKET, "Array declarations use empty brackets after the name.",
+                    "Use a declaration such as 'let int values[] = [1, 2, 3];'.");
+        }
         if (start.type == TOKEN_CONST) {
             diagnostic(p->compiler, name_token, "error", "E2017",
                        "const arrays are not supported yet.",
@@ -739,8 +773,10 @@ static Stmt *parse_variable(Parser *p, bool global)
                            type, is_const, global, initializer);
     var->is_compile_time_const = is_compile_time_const;
     var->is_array = is_array;
-    var->array_length = is_array && initializer && initializer->kind == EXPR_ARRAY ?
-                        initializer->as.array.count : 0;
+    var->has_explicit_array_length = has_explicit_array_length;
+    var->array_length = has_explicit_array_length ? explicit_array_length :
+                        (is_array && initializer && initializer->kind == EXPR_ARRAY ?
+                         initializer->as.array.count : 0U);
     Stmt *stmt = new_stmt(p->compiler, STMT_VAR, start);
     stmt->as.variable = var;
     return stmt;
