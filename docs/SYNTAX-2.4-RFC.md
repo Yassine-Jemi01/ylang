@@ -132,7 +132,7 @@ No arbitrary pointer access should be accepted merely because the parser can rec
 
 ## 7. Open decisions requiring approval
 
-- Should local `let` declarations support type inference when an initializer is present?
+Approved decision: local `let` and `const` declarations require an explicit type annotation. Type inference is not supported. Examples: `let age: int = 16;` and `const name: string = "YLang";`.
 - Should type inference be allowed for local `let` declarations?
 - Is `[T]` the preferred dynamic-array notation?
 - Should fixed arrays use `T[N]`, `[T; N]`, or retain the existing syntax?
