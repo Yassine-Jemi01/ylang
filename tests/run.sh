@@ -2190,3 +2190,62 @@ diff -u build/cli-version.out build/cli-version-short.out
 grep -Fq "$(cat VERSION)" build/cli-version.out
 
 echo "All YLang tests passed."
+
+# YLang 2.4 declaration and function syntax.
+cat > build/syntax-2.4-basic.yl <<'EOF'
+const LIMIT: int = 4 + 6;
+let offset: int = 2;
+
+fn int add(a: int, b: int) {
+    return a + b;
+}
+
+fn void announce() {
+    print("YLang 2.4");
+}
+
+fn int main() {
+    let result: int = add(LIMIT, offset);
+    mut counter: int = 0;
+    counter = counter + 1;
+    announce();
+    print(result);
+    print(counter);
+    return 0;
+}
+EOF
+./build/ylang check build/syntax-2.4-basic.yl >/dev/null
+./build/ylang build build/syntax-2.4-basic.yl -o build/test-syntax-2.4-basic >/dev/null
+./build/test-syntax-2.4-basic > build/syntax-2.4-basic.out
+printf 'YLang 2.4\n12\n1\n' > build/syntax-2.4-basic.expected
+diff -u build/syntax-2.4-basic.expected build/syntax-2.4-basic.out
+
+# Immutable let bindings cannot be reassigned.
+cat > build/syntax-2.4-let-reassign.yl <<'EOF'
+fn int main() {
+    let value: int = 1;
+    value = 2;
+    return value;
+}
+EOF
+if ./build/ylang check build/syntax-2.4-let-reassign.yl > build/syntax-2.4-let-reassign.out 2>&1; then
+    echo "FAIL: YLang 2.4 accepted reassignment of an immutable let binding" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to an immutable binding." build/syntax-2.4-let-reassign.out
+
+# const initializers must be compile-time expressions, unlike let and mut.
+cat > build/syntax-2.4-const-runtime.yl <<'EOF'
+fn int runtime_value() {
+    return 7;
+}
+fn int main() {
+    const value: int = runtime_value();
+    return value;
+}
+EOF
+if ./build/ylang check build/syntax-2.4-const-runtime.yl > build/syntax-2.4-const-runtime.out 2>&1; then
+    echo "FAIL: YLang 2.4 accepted a runtime expression as a const initializer" >&2
+    exit 1
+fi
+grep -Fq "A const initializer must be a compile-time constant expression." build/syntax-2.4-const-runtime.out
