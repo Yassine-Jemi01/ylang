@@ -114,7 +114,8 @@ static void synchronize(Parser *p)
 {
     while (p->current.type != TOKEN_EOF) {
         if (p->previous.type == TOKEN_SEMICOLON ||
-            p->current.type == TOKEN_FUNCTION || p->current.type == TOKEN_LET ||
+            p->current.type == TOKEN_FUNCTION || p->current.type == TOKEN_FN ||
+            p->current.type == TOKEN_LET || p->current.type == TOKEN_MUT || p->current.type == TOKEN_CONST ||
             p->current.type == TOKEN_IF || p->current.type == TOKEN_RETURN) {
             return;
         }
@@ -672,16 +673,18 @@ static Stmt *parse_block_after_open(Parser *p, Token opening)
 static Stmt *parse_variable(Parser *p, bool global)
 {
     Token start = p->previous;
-    bool is_const = match(p, TOKEN_CONST);
+    bool is_const = start.type != TOKEN_MUT;
+    Token name_token = consume(p, TOKEN_IDENTIFIER,
+        "Expected a variable name after the declaration keyword.",
+        "For example: let count: int = 0;");
+    consume(p, TOKEN_COLON, "Expected ':' between the variable name and its type.",
+            "Use the form 'let count: int = 0;'.");
     YType type = parse_type(p);
     if (type == TYPE_BORROWED_STRING) {
         diagnostic(p->compiler, p->previous, "error", "E2120",
                    "borrowed_string can only be used as a function parameter type.",
                    "Use borrowed_string in a parameter list, or use string / owned_string for stored values.");
     }
-    Token name_token = consume(p, TOKEN_IDENTIFIER,
-        "Expected a variable name after the type.",
-        "For example: let int count = 0;");
     bool is_array = false;
     if (match(p, TOKEN_LEFT_BRACKET)) {
         is_array = true;
@@ -804,7 +807,8 @@ static Stmt *parse_statement_impl(Parser *p)
         advance_parser(p);
         return parse_match_after_keyword(p, token);
     }
-    if (match(p, TOKEN_LET)) return parse_variable(p, false);
+    if (match(p, TOKEN_LET) || match(p, TOKEN_MUT) || match(p, TOKEN_CONST))
+        return parse_variable(p, false);
     if (match(p, TOKEN_LEFT_BRACE)) return parse_block_after_open(p, token);
 
     if (match(p, TOKEN_PRINT)) {
@@ -861,7 +865,7 @@ static Stmt *parse_statement_impl(Parser *p)
                 "Write for (let int i = 0; i < limit; i = i + 1) { ... }.");
         if (match(p, TOKEN_SEMICOLON)) {
             stmt->as.for_stmt.initializer = NULL;
-        } else if (match(p, TOKEN_LET)) {
+        } else if (match(p, TOKEN_LET) || match(p, TOKEN_MUT) || match(p, TOKEN_CONST)) {
             stmt->as.for_stmt.initializer = parse_variable(p, false);
         } else {
             Stmt *init = new_stmt(p->compiler, STMT_EXPR, p->current);
@@ -961,9 +965,14 @@ static Stmt *parse_statement(Parser *p)
 static Function *parse_function(Parser *p)
 {
     Token start = p->previous;
+    bool new_syntax = start.type == TOKEN_FN;
+    YType declared_return_type = TYPE_ERROR;
+    if (new_syntax) declared_return_type = parse_type(p);
     Token name_token = consume(p, TOKEN_IDENTIFIER,
-        "Expected a function name after 'function'.",
-        "For example: function add(int a, int b) -> int { ... }");
+        new_syntax ? "Expected a function name after its return type."
+                   : "Expected a function name after 'function'.",
+        new_syntax ? "For example: fn int add(a: int, b: int) { ... }"
+                   : "For example: function add(int a, int b) -> int { ... }");
     Function *function = arena_alloc(&p->compiler->arena, sizeof(*function));
     function->token = name_token;
     function->name = token_copy(p->compiler, name_token);
@@ -974,10 +983,22 @@ static Function *parse_function(Parser *p)
     if (p->current.type != TOKEN_RIGHT_PAREN) {
         do {
             Token param_type_token = p->current;
-            YType type = parse_type(p);
-            Token param_name = consume(p, TOKEN_IDENTIFIER,
-                "Expected a parameter name after its type.",
-                "For example: function greet(string name) -> void.");
+            Token param_name;
+            YType type;
+            if (new_syntax) {
+                param_name = consume(p, TOKEN_IDENTIFIER,
+                    "Expected a parameter name.",
+                    "Use the form 'name: Type'.");
+                consume(p, TOKEN_COLON,
+                        "Expected ':' between the parameter name and its type.",
+                        "Use the form 'fn void greet(name: string) { ... }'.");
+                type = parse_type(p);
+            } else {
+                type = parse_type(p);
+                param_name = consume(p, TOKEN_IDENTIFIER,
+                    "Expected a parameter name after its type.",
+                    "For example: function greet(string name) -> void.");
+            }
             VarDecl *param = new_var(p->compiler, param_name,
                 token_copy(p->compiler, param_name), type, false, false, NULL);
             if (match(p, TOKEN_LEFT_BRACKET)) {
@@ -995,9 +1016,13 @@ static Function *parse_function(Parser *p)
     }
     consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after parameters.",
             "Close the parameter list with ')'.");
-    consume(p, TOKEN_ARROW, "Expected '->' before function return type.",
-            "For example: function main() -> int { ... }");
-    function->return_type = parse_type(p);
+    if (new_syntax) {
+        function->return_type = declared_return_type;
+    } else {
+        consume(p, TOKEN_ARROW, "Expected '->' before function return type.",
+                "For example: function main() -> int { ... }");
+        function->return_type = parse_type(p);
+    }
     if (function->return_type == TYPE_BORROWED_STRING) {
         diagnostic(p->compiler, function->token, "error", "E2120",
                    "A borrowed_string cannot be returned.",
@@ -1337,11 +1362,11 @@ Program *parse_program(Compiler *c)
             ImportDecl *import = parse_import(&p, from_token);
             append_ptr(c, (void ***)&program->imports,
                        &program->import_count, import);
-        } else if (match(&p, TOKEN_LET)) {
+        } else if (match(&p, TOKEN_LET) || match(&p, TOKEN_MUT) || match(&p, TOKEN_CONST)) {
             Stmt *global_stmt = parse_variable(&p, true);
             append_ptr(c, (void ***)&program->globals, &program->global_count,
                        global_stmt->as.variable);
-        } else if (match(&p, TOKEN_FUNCTION)) {
+        } else if (match(&p, TOKEN_FN) || match(&p, TOKEN_FUNCTION)) {
             Function *function = parse_function(&p);
             append_ptr(c, (void ***)&program->functions,
                        &program->function_count, function);
