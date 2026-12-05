@@ -20,8 +20,9 @@ fn int main() {
 - Functions use `fn ReturnType name(parameters)`, with no `->` return arrow.
 - Parameters use `name: Type`.
 - Local declarations require an explicit type; local type inference is not supported.
-- `let` is immutable; `mut` is mutable; `const` is immutable and may have a runtime-evaluated initializer.
-- The exact distinction between `let` and `const` remains to be specified before both are implemented; their approved mutability is currently the same.
+- `let` declares an immutable binding; its initializer may be evaluated at runtime or compile time.
+- `mut` declares a mutable binding; its initializer may be evaluated at runtime or compile time.
+- `const` declares an immutable compile-time constant; its value must be evaluable during compilation.
 
 ## 2. Memory and safety
 
@@ -93,7 +94,7 @@ let user: (string, int, bool) = ("Saul", 16, true);
 
 ## 8. Required specification work before the related implementation
 
-1. Resolve the semantic distinction between `let` and `const`.
+1. Specify compile-time constant evaluation rules for `const`, including allowed expressions, dependency ordering, diagnostics, and array-length use.
 2. Specify the complete grammar for declarations, types, arrays, references, pointers, lifetimes, generics, traits, async functions, and unsafe blocks.
 3. Specify ownership rules for arrays, structs, enums, tuples, closures/callbacks, and channel messages.
 4. Specify error behavior for allocation failure, I/O, channel closure, cancellation, and task panics.
