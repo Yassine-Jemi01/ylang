@@ -12,11 +12,11 @@ static int fail(const char *message)
 
 static int test_lexer(void)
 {
-    const char *source = "let count = 12 + 3;\n// ignored comment\ncount++ += count -> count == 3\n";
+    const char *source = "let mut count = 12 + 3;\nfn const // ignored comment\ncount++ += count -> count == 3\n";
     const TokenType expected[] = {
-        TOKEN_LET, TOKEN_IDENTIFIER, TOKEN_EQUAL, TOKEN_NUMBER,
+        TOKEN_LET, TOKEN_MUT, TOKEN_IDENTIFIER, TOKEN_EQUAL, TOKEN_NUMBER,
         TOKEN_PLUS, TOKEN_NUMBER, TOKEN_SEMICOLON, TOKEN_NEWLINE,
-        TOKEN_NEWLINE, TOKEN_IDENTIFIER, TOKEN_PLUS_PLUS, TOKEN_PLUS_EQUAL,
+        TOKEN_NEWLINE, TOKEN_FN, TOKEN_CONST, TOKEN_NEWLINE, TOKEN_IDENTIFIER, TOKEN_PLUS_PLUS, TOKEN_PLUS_EQUAL,
         TOKEN_IDENTIFIER, TOKEN_ARROW, TOKEN_IDENTIFIER, TOKEN_EQUAL_EQUAL,
         TOKEN_NUMBER, TOKEN_NEWLINE, TOKEN_EOF
     };
