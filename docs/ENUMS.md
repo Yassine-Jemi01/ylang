@@ -1,4 +1,4 @@
-# Enums and exhaustive matching (experimental)
+# Enums and exhaustive matching — YLang 2.4 C-backend subset
 
 YLang's current enum milestone supports **unit enums**: named alternatives with no attached payload. Every enum declaration creates a distinct type, even when another enum has the same variants.
 
@@ -33,4 +33,4 @@ function main() -> int {
 - Enums are represented as integer tags in the C backend. Do not depend on the numeric tag values.
 - Payload variants, generic enums, matching bindings, and NASM parity beyond the tested unit-enum subset are not promised as stable.
 
-The syntax and semantics are experimental until the feature PR is reviewed and merged. See [YLang 2.0 design](YLANG-2.0-DESIGN.md) for the remaining value-type roadmap.
+The unit-enum and exhaustive-match subset above is promoted for the YLang 2.4 development scope after its documented semantic and regression coverage. It remains outside the stable 2.3 compatibility contract. Payload variants, generic enums, matching bindings, and any backend behavior not listed above are not part of this subset. See the [2.4 completion roadmap](ROADMAP-2.4.0.md) for its release gate.
