@@ -165,12 +165,14 @@ fn int main() {
     let int xor_result = 6 ^ 3;
     let int not_result = ~0;
     let int precedence_result = 6 | 1 & 3;
-    print(and_result, or_result, xor_result, not_result, precedence_result);
+    let int shifted_left = 3 << 2;
+    let int shifted_right = 32 >> 3;
+    print(and_result, or_result, xor_result, not_result, precedence_result, shifted_left, shifted_right);
     return 0;
 }
 EOF
 ./build/ylang build build/bitwise-operators.yl -o build/bitwise-operators >/dev/null
-[ "$(./build/bitwise-operators)" = "2 7 5 -1 7" ]
+[ "$(./build/bitwise-operators)" = "2 7 5 -1 7 12 4" ]
 cat > build/invalid-bitwise-operands.yl <<'EOF'
 fn int main() {
     let int invalid = 1 & 2.0;
