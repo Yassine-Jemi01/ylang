@@ -2421,3 +2421,18 @@ if ./build/ylang check build/syntax-2.4-const-runtime.yl > build/syntax-2.4-cons
     exit 1
 fi
 grep -Fq "A const initializer must be a compile-time constant expression." build/syntax-2.4-const-runtime.out
+
+# The reserved move keyword is also a valid ownership-transfer expression.
+cat > build/syntax-2.4-move.yl <<'EOF'
+fn int main() {
+    let first: owned_string = string.own("YLang");
+    let transferred: owned_string = move(first);
+    print(transferred);
+    return 0;
+}
+EOF
+./build/ylang check build/syntax-2.4-move.yl >/dev/null
+./build/ylang build build/syntax-2.4-move.yl -o build/test-syntax-2.4-move >/dev/null
+./build/test-syntax-2.4-move > build/syntax-2.4-move.out
+printf 'YLang\\n' > build/syntax-2.4-move.expected
+diff -u build/syntax-2.4-move.expected build/syntax-2.4-move.out
