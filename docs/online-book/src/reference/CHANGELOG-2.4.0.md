@@ -14,7 +14,9 @@
   `let mut` for reassignment. Keep the legacy declaration spelling available
   for source migration.
 - Add fixed-width signed and unsigned integer types and the `byte` alias with
-  checked literal/assignment/argument/return ranges.
+  checked literal/assignment/argument/return ranges, plus explicit checked
+  conversions between fixed-width integer types (including the full `u64`
+  range, with no silent wrap or narrowing).
 - Add integer bitwise operators (`&`, `|`, `^`, `~`) and shifts
   (`<<`, `>>`) to the C backend, with integer operand checks and checked
   shift counts.
@@ -28,7 +30,9 @@
   callback/struct/variadic support remain deferred.
 - Add a limited C-backend raw-pointer subset: `*int` / `*mut int` types,
   `ptr.address_of`, `ptr.address_of_mut`, `ptr.deref`, `ptr.write`, and
-  `ptr.offset`, with `unsafe { ... }` required for dereference/write.
+  `ptr.offset`, with `unsafe { ... }` required for dereference/write/offset.
+  The subset is non-owning and performs no automatic null, bounds, provenance,
+  aliasing, or lifetime analysis; it is not a general borrow checker.
 - Add macOS SDL2_mixer pkg-config fallback coverage for both `SDL2_mixer` and
   `sdl2_mixer` names and broaden Homebrew pkg-config search paths.
 
