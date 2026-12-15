@@ -292,6 +292,46 @@ if ./build/ylang check build/invalid-fixed-array-size.yl > build/invalid-fixed-a
 fi
 grep -Fq "Fixed-size array length does not match its initializer" build/invalid-fixed-array-size.out
 
+# C ABI FFI v1: valid import, emitted prototype/call, static linking, and backend rejection.
+mkdir -p build/ffi
+cat > build/ffi/fixture.c <<'EOF'
+#include <stdint.h>
+int64_t yffi_add(int64_t left, int64_t right) { return left + right; }
+EOF
+${CC:-gcc} -std=c17 -Wall -Wextra -Wpedantic -c build/ffi/fixture.c -o build/ffi/fixture.o
+ar rcs build/ffi/libylffi.a build/ffi/fixture.o
+cat > build/ffi/program.yl <<'EOF'
+extern "C" function yffi_add(int left, int right) -> int;
+function main() -> int {
+    print(yffi_add(20, 22));
+    return 0;
+}
+EOF
+./build/ylang check build/ffi/program.yl >/dev/null
+./build/ylang emit-c build/ffi/program.yl -o build/ffi/generated.c >/dev/null
+grep -Fq "int64_t yffi_add(int64_t" build/ffi/generated.c
+grep -Fq "yffi_add(" build/ffi/generated.c
+./build/ylang build build/ffi/program.yl -o build/ffi/program \
+    --link-dir build/ffi --link-lib ylffi >/dev/null
+test "$(./build/ffi/program)" = "42"
+
+cat > build/ffi/unsupported.yl <<'EOF'
+extern "C" function yffi_bad(owned_string value) -> int;
+function main() -> int { return 0; }
+EOF
+if ./build/ylang check build/ffi/unsupported.yl > build/ffi/unsupported.out 2>&1; then
+    echo "FAIL: unsupported FFI parameter type was accepted" >&2
+    exit 1
+fi
+grep -Eq "E2162|Unsupported C ABI parameter type|array" build/ffi/unsupported.out
+
+if ./build/ylang emit-asm build/ffi/program.yl -o build/ffi/program.asm > build/ffi/nasm.out 2>&1; then
+    echo "FAIL: NASM accepted a C ABI external declaration" >&2
+    exit 1
+fi
+grep -Fq "C ABI external declarations" build/ffi/nasm.out
+test ! -e build/ffi/program.asm
+
 # Fixed-width integer types use exact C representations and reject implicit narrowing.
 ./build/ylang check tests/fixed-width.yl >/dev/null
 ./build/ylang build tests/fixed-width.yl -o build/test-fixed-width >/dev/null

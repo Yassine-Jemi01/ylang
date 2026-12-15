@@ -1,6 +1,6 @@
 # YLang Foreign Function Interface (FFI) — Design
 
-Status: design proposal only. FFI v1 is not implemented and is explicitly deferred from YLang 2.4.0; see [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144). There is no implemented external-declaration parser, semantic checker, C code generation, native link-configuration path, or C/Rust proof fixture.
+Status: partial implementation for C ABI external-function imports. FFI v1 is not complete: C-library imports, ABI checks, C emission, and `--link-dir/--link-lib` argument-vector linking are implemented and tested with a static C fixture. C function export, Rust proof fixtures, structs/callbacks/variadic functions, header generation, and package-level linker configuration remain follow-up work tracked in [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144).
 
 ## 1. Purpose
 

@@ -233,6 +233,13 @@ static bool is_unsigned_fixed_integer_type(YType type)
            type == TYPE_U32 || type == TYPE_U64;
 }
 
+static bool ffi_abi_type(YType type)
+{
+    return type == TYPE_INT || type == TYPE_FLOAT || type == TYPE_BOOL ||
+           type == TYPE_CHAR || type == TYPE_BYTE || type == TYPE_STRING ||
+           type == TYPE_VOID;
+}
+
 static bool fit_fixed_integer_literal(Compiler *c, Expr *expr, YType target);
 
 static bool is_string_type(YType type)
@@ -2358,6 +2365,33 @@ bool check_program(Compiler *c)
         }
     }
 
+    for (size_t m = 0; m < c->module_count; m++) {
+        Module *module = c->modules[m];
+        for (size_t i = 0; i < module->program->function_count; i++) {
+            Function *function = module->program->functions[i];
+            if (!function->is_extern) continue;
+            if (function->return_type == TYPE_STRING ||
+                function->return_type == TYPE_OWNED_STRING ||
+                function->return_type == TYPE_BORROWED_STRING ||
+                !ffi_abi_type(function->return_type)) {
+                diagnostic(c, function->token, "error", "E2161",
+                           "Unsupported C ABI return type.",
+                           "FFI v1 supports int, float, bool, char, byte, and void returns.");
+            }
+            for (size_t j = 0; j < function->param_count; j++) {
+                YType param_type = function->params[j]->type;
+                if (!ffi_abi_type(param_type) ||
+                    param_type == TYPE_VOID ||
+                    param_type == TYPE_OWNED_STRING ||
+                    param_type == TYPE_BORROWED_STRING) {
+                    diagnostic(c, function->params[j]->token, "error", "E2162",
+                               "Unsupported C ABI parameter type.",
+                               "FFI v1 supports int, float, bool, char, byte, and borrowed string arguments.");
+                }
+            }
+        }
+    }
+
     /* Functions are private to their source module unless imported explicitly. */
     for (size_t m = 0; m < c->module_count; m++) {
         Module *module = c->modules[m];
@@ -2396,6 +2430,7 @@ bool check_program(Compiler *c)
 
     for (size_t i = 0; i < c->program->function_count; i++) {
         Function *function = c->program->functions[i];
+        if (function->is_extern) continue;
         checker.module = function->module;
         checker.function = function;
         checker.loop_depth = 0;

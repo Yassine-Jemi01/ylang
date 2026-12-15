@@ -332,6 +332,7 @@ static bool load_module(Compiler *compiler, Module *module)
         {
             /* Namespace every function, including root functions, so no source
                identifier can collide with a generated name from another module. */
+            if (function->is_extern) continue;
             int needed = snprintf(NULL, 0, "yl_fn_m%zu_%s",
                                   module->id, function->name);
             if (needed < 0) {

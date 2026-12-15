@@ -1042,6 +1042,66 @@ static Stmt *parse_statement(Parser *p)
     return stmt;
 }
 
+static Function *parse_extern_function(Parser *p)
+{
+    Token string_token = consume(p, TOKEN_STRING,
+        "Expected \"C\" after extern.",
+        "Use 'extern \"C\" function name(...) -> type;'.");
+    bool valid_abi = string_token.length == 3U &&
+                     string_token.start[0] == '"' &&
+                     string_token.start[1] == 'C' &&
+                     string_token.start[2] == '"';
+    if (!valid_abi) {
+        diagnostic(p->compiler, string_token, "error", "E2160",
+                   "Only the C calling convention is supported by FFI.",
+                   "Use extern \"C\" for a C ABI declaration.");
+    }
+    Token function_token = consume(p, TOKEN_FUNCTION,
+        "Expected 'function' after extern \"C\".",
+        "Use 'extern \"C\" function name(...) -> type;'.");
+    (void)function_token;
+    Token name_token = consume(p, TOKEN_IDENTIFIER,
+        "Expected an external function name.",
+        "Use a static C symbol name without spaces or quotes.");
+    if (name_token.length == 0U) return NULL;
+    Function *function = arena_alloc(&p->compiler->arena, sizeof(*function));
+    function->token = name_token;
+    function->name = token_copy(p->compiler, name_token);
+    function->c_name = arena_alloc(&p->compiler->arena, strlen(function->name) + 1U);
+    (void)snprintf(function->c_name, strlen(function->name) + 1U, "%s", function->name);
+    function->is_extern = true;
+    function->module = p->compiler->current_module;
+    consume(p, TOKEN_LEFT_PAREN,
+            "Expected '(' after external function name.",
+            "Write the parameter list inside parentheses.");
+    if (p->current.type != TOKEN_RIGHT_PAREN) {
+        do {
+            YType type = parse_type(p);
+            Token param_name = consume(p, TOKEN_IDENTIFIER,
+                "Expected a parameter name after its type.",
+                "Use the legacy FFI form: extern \"C\" function name(int value) -> int;");
+            VarDecl *param = new_var(p->compiler, param_name,
+                token_copy(p->compiler, param_name), type, false, false, NULL);
+            param->initialized = true;
+            append_ptr(p->compiler, (void ***)&function->params,
+                       &function->param_count, param);
+            if (!match(p, TOKEN_COMMA)) break;
+        } while (p->current.type != TOKEN_RIGHT_PAREN);
+    }
+    consume(p, TOKEN_RIGHT_PAREN,
+            "Expected ')' after external function parameters.",
+            "Close the external function parameter list.");
+    consume(p, TOKEN_ARROW,
+            "Expected '->' before the external return type.",
+            "Specify a supported C ABI return type.");
+    function->return_type = parse_type(p);
+    function->body = NULL;
+    consume(p, TOKEN_SEMICOLON,
+            "Expected ';' after external function declaration.",
+            "External declarations do not have a YLang body.");
+    return function;
+}
+
 static Function *parse_function(Parser *p)
 {
     Token start = p->previous;
@@ -1062,6 +1122,7 @@ static Function *parse_function(Parser *p)
     Function *function = arena_alloc(&p->compiler->arena, sizeof(*function));
     function->token = name_token;
     function->name = token_copy(p->compiler, name_token);
+    function->is_extern = false;
     function->c_name = arena_alloc(&p->compiler->arena, strlen(function->name) + 8);
     (void)sprintf(function->c_name, "yl_fn_%s", function->name);
     consume(p, TOKEN_LEFT_PAREN, "Expected '(' after function name.",
@@ -1441,6 +1502,12 @@ Program *parse_program(Compiler *c)
             Token struct_token = p.current;
             advance_parser(&p);
             (void)parse_struct(&p, struct_token);
+        } else if (p.current.type == TOKEN_IDENTIFIER &&
+                   token_is(&p.current, "extern")) {
+            advance_parser(&p);
+            Function *function = parse_extern_function(&p);
+            if (function) append_ptr(c, (void ***)&program->functions,
+                                    &program->function_count, function);
         } else if (p.current.type == TOKEN_IDENTIFIER &&
                    token_is(&p.current, "from")) {
             Token from_token = p.current;

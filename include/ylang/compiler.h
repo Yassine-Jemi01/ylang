@@ -149,6 +149,7 @@ struct Function {
     Token token;
     char *name;
     char *c_name;
+    bool is_extern;
     VarDecl **params;
     size_t param_count;
     YType return_type;

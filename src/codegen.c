@@ -2017,7 +2017,8 @@ bool generate_c(Compiler *c, const char *path)
     for (size_t i = 0; i < c->program->global_count; i++)
         assign_expr_codegen_ids(c->program->globals[i]->initializer, &next_codegen_id);
     for (size_t i = 0; i < c->program->function_count; i++)
-        assign_stmt_codegen_ids(c->program->functions[i]->body, &next_codegen_id);
+        if (!c->program->functions[i]->is_extern)
+            assign_stmt_codegen_ids(c->program->functions[i]->body, &next_codegen_id);
 
     FILE *out = fopen(path, "wb");
     if (!out) {
@@ -2085,6 +2086,7 @@ bool generate_c(Compiler *c, const char *path)
 
     for (size_t i = 0; i < c->program->function_count; i++) {
         Function *fn = c->program->functions[i];
+        if (fn->is_extern) continue;
         fprintf(out, "%s %s(", c_base_type(c, fn->return_type), fn->c_name);
         if (fn->param_count == 0) fputs("void", out);
         bool first_param = true;

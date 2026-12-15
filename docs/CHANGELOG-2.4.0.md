@@ -22,6 +22,10 @@
   coverage and document their exact limitations.
 - Improve source fixtures and diagnostics for uninitialized values, ownership
   moves, branch/loop flow, and fixed-width values.
+- Add partial C ABI FFI import support: `extern "C"` declarations, ABI-type
+  validation, C prototypes and direct calls, and explicit `--link-dir` /
+  `--link-lib` linker options. C export, Rust proof fixtures, headers, and
+  callback/struct/variadic support remain deferred.
 
 ## Runtime and standard library
 
@@ -51,7 +55,7 @@
 - Full YSPM dependency-resolution, repository, and upgrade lifecycle, including signing and rollback verification ([#141](https://github.com/Yassine-Jemi01/ylang/issues/141)).
 - Zed extension packaging, installation, and full runtime integration ([#142](https://github.com/Yassine-Jemi01/ylang/issues/142)).
 - NASM parity for features implemented only by the C backend.
-- C ABI FFI v1 ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), raw pointers and unsafe blocks ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generic types/traits and Option/Result ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), owned dynamic arrays/slices/tuples/nested arrays ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)).
+- Full C ABI FFI export/header/security work ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), raw pointers and unsafe blocks ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generic types/traits and Option/Result ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), owned dynamic arrays/slices/tuples/nested arrays ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)).
 - Physical SDL display/audio, HTTPS/codec streaming verification ([#143](https://github.com/Yassine-Jemi01/ylang/issues/143)).
 - Stable 2.4 release readiness until the release checklist and all CI gates pass.
 

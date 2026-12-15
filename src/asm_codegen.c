@@ -1135,6 +1135,11 @@ bool generate_asm(Compiler *compiler, const char *path)
 
     for (size_t i = 0; ctx.okay && i < compiler->program->function_count; i++) {
         Function *function = compiler->program->functions[i];
+        if (function->is_extern) {
+            (void)asm_reject(&ctx, function->token,
+                             "C ABI external declarations (use the C backend)");
+            break;
+        }
         if (function->param_count > 6U) {
             (void)asm_reject(&ctx, function->token,
                              "functions with more than six parameters");

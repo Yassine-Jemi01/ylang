@@ -529,6 +529,40 @@ static int run_native_compiler(const char *cc, const char *c_path,
                                bool debug_mode, bool uses_http, bool uses_voice,
                                bool uses_json, bool uses_binary, bool uses_tui)
 {
+    char link_dir_list[4096];
+    char link_lib_list[4096];
+    char *link_dir_args[64];
+    char *link_lib_args[64];
+    size_t link_dir_count = 0U;
+    size_t link_lib_count = 0U;
+    const char *link_dirs = getenv("YLANG_LINK_DIRS");
+    const char *link_libs = getenv("YLANG_LINK_LIBS");
+    if (link_dirs && link_dirs[0] != '\0') {
+        (void)snprintf(link_dir_list, sizeof(link_dir_list), "%s", link_dirs);
+        char *save = NULL;
+        char *part = strtok_r(link_dir_list, ";", &save);
+        while (part && link_dir_count < 64U) {
+            link_dir_args[link_dir_count++] = part;
+            part = strtok_r(NULL, ";", &save);
+        }
+    }
+    if (link_libs && link_libs[0] != '\0') {
+        (void)snprintf(link_lib_list, sizeof(link_lib_list), "%s", link_libs);
+        char *save = NULL;
+        char *part = strtok_r(link_lib_list, ";", &save);
+        while (part && link_lib_count < 64U) {
+            size_t len = strlen(part);
+            char *arg = malloc(len + 3U);
+            if (!arg) {
+                fputs("ylang: out of memory preparing native linker options\n", stderr);
+                return 70;
+            }
+            arg[0] = '-'; arg[1] = 'l';
+            memcpy(arg + 2U, part, len + 1U);
+            link_lib_args[link_lib_count++] = arg;
+            part = strtok_r(NULL, ";", &save);
+        }
+    }
     const char *requested_opt = getenv("YLANG_OPT_LEVEL");
     const char *optimization = debug_mode ? "-O0" : "-O2";
     if (!debug_mode && requested_opt && requested_opt[0] != '\0') {
@@ -584,6 +618,16 @@ static int run_native_compiler(const char *cc, const char *c_path,
 
     /* Fixed compiler switches plus a terminator; optional pkg-config flags are added below. */
     size_t args_capacity = 48U;
+    if (link_dir_count > (SIZE_MAX - args_capacity) / 2U) {
+        fputs("ylang: native compiler argument list is too large.\n", stderr);
+        return 1;
+    }
+    args_capacity += link_dir_count * 2U;
+    if (link_lib_count > SIZE_MAX - args_capacity) {
+        fputs("ylang: native compiler argument list is too large.\n", stderr);
+        return 1;
+    }
+    args_capacity += link_lib_count;
     if (sdl_flag_count > SIZE_MAX - args_capacity) {
         fputs("ylang: native compiler argument list is too large.\n", stderr);
         return 1;
@@ -643,6 +687,11 @@ static int run_native_compiler(const char *cc, const char *c_path,
     for (size_t i = 0U; i < sdl_flag_count; i++) args[n++] = sdl_flags[i];
     for (size_t i = 0U; i < voice_flag_count; i++) args[n++] = voice_flags[i];
     for (size_t i = 0U; i < http_flag_count; i++) args[n++] = http_flags[i];
+    for (size_t i = 0U; i < link_dir_count; i++) {
+        args[n++] = "-L";
+        args[n++] = link_dir_args[i];
+    }
+    for (size_t i = 0U; i < link_lib_count; i++) args[n++] = link_lib_args[i];
 #if !defined(__APPLE__) && !defined(_WIN32)
     args[n++] = "-pie";
     args[n++] = "-Wl,-z,relro,-z,now";
@@ -664,6 +713,7 @@ static int run_native_compiler(const char *cc, const char *c_path,
     } else {
         result = (int)status;
     }
+    for (size_t i = 0U; i < link_lib_count; i++) free(link_lib_args[i]);
     free(args);
     return result;
 #else
@@ -682,10 +732,12 @@ static int run_native_compiler(const char *cc, const char *c_path,
     while (waitpid(pid, &status, 0) < 0) {
         if (errno == EINTR) continue;
         fprintf(stderr, "ylang: waitpid failed: %s\n", strerror(errno));
+        for (size_t i = 0U; i < link_lib_count; i++) free(link_lib_args[i]);
         free(args);
         return 1;
     }
     int result = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+    for (size_t i = 0U; i < link_lib_count; i++) free(link_lib_args[i]);
     free(args);
     return result;
 #endif
