@@ -1,6 +1,6 @@
 # YLang Foreign Function Interface (FFI) — Design
 
-Status: partial implementation for C ABI external-function imports. FFI v1 is not complete: C-library imports, ABI checks, C emission, and `--link-dir/--link-lib` argument-vector linking are implemented and tested with a static C fixture. C function export, Rust proof fixtures, structs/callbacks/variadic functions, header generation, and package-level linker configuration remain follow-up work tracked in [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144).
+Status: partial implementation for C ABI external-function imports. FFI v1 is not complete: C-library imports, ABI checks, C emission, and `--link-dir/--link-lib` argument-vector linking are implemented and have a static C fixture. A minimal Rust `cdylib` plus YLang caller fixture has now been added under `tests/ffi/` and `tests/ffi-rust.yl`; the Linux CI runner now compiles and runs it when the updated workflow executes. **The Rust proof is added but not yet verified on this PR head.** FFI remains partial until both C and Rust fixtures pass on the same release candidate. C function export, structs/callbacks/variadic functions, header generation, and package-level linker configuration remain deferred in [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144).
 
 ## 1. Purpose
 
@@ -128,6 +128,6 @@ The implementation must add stable, source-located diagnostics for at least:
 - **YP-01d — C generation:** emit prototypes and direct calls.
 - **YP-01e — Native driver:** add safe, optional link configuration.
 - **YP-01f — Regression suite:** add C fixture, diagnostics, feature-gate, and sanitizer coverage.
-- **YP-01g — Rust proof:** compile a minimal Rust `cdylib`/static library and call it from YLang.
+- **YP-01g — Rust proof:** `tests/ffi/rust_add.rs` exports a minimal Rust `extern "C"` function, and `tests/ffi-rust.yl` imports/calls it. `tests/run.sh` builds the `cdylib` and checks the result on Linux; CI installs `rustc`. This is coverage added, not a passing result until the new same-head workflow run completes.
 
 The FFI milestone is complete only when the C fixture and Rust proof both pass. Water-specific APIs must not be added to the compiler before this generic boundary is tested.
