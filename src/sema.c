@@ -254,6 +254,7 @@ static bool expr_contains_call_or_assignment(Expr *expr)
     }
 }
 
+static bool constant_integer_value(Expr *expr, int64_t *value);
 static YType check_expr(Checker *checker, Expr *expr);
 static void check_stmt(Checker *checker, Stmt *stmt);
 
