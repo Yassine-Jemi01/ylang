@@ -18,38 +18,7 @@ static void emit_indent(FILE *out, unsigned indent);
 /* --------------------------- C code generation -------------------------- */
 static const char *c_base_type(Compiler *compiler, YType type)
 {
-    if (type >= TYPE_STRUCT_BASE) {
-        for (size_t i = 0; i < compiler->struct_count; i++) {
-            if (compiler->structs[i]->type == type) return compiler->structs[i]->c_name;
-        }
-        return "int";
-    }
-    if (type >= TYPE_ENUM_BASE) return "int64_t";
-    switch (type) {
-        case TYPE_INT: return "int64_t";
-        case TYPE_FLOAT: return "double";
-        case TYPE_BOOL: return "bool";
-        case TYPE_CHAR: return "char";
-        case TYPE_BYTE: return "uint8_t";
-        case TYPE_I8: return "int8_t";
-        case TYPE_I16: return "int16_t";
-        case TYPE_I32: return "int32_t";
-        case TYPE_I64: return "int64_t";
-        case TYPE_U8: return "uint8_t";
-        case TYPE_U16: return "uint16_t";
-        case TYPE_U32: return "uint32_t";
-        case TYPE_U64: return "uint64_t";
-        case TYPE_RAW_PTR_INT: return "const int64_t *";
-        case TYPE_MUT_RAW_PTR_INT: return "int64_t *";
-        case TYPE_STRING:
-        case TYPE_BORROWED_STRING:
-        case TYPE_OWNED_STRING: return "const char *";
-        case TYPE_HTTP_TASK:
-        case TYPE_HTTP_STREAM: return "int64_t";
-        case TYPE_VOID: return "void";
-        case TYPE_ERROR: return "int";
-        default: return "int64_t";
-    }
+    return ylang_c_base_type(compiler, type);
 }
 
 static void append_c_quoted_bytes(StringBuilder *sb,
@@ -113,8 +82,8 @@ static const char *format_for_type(YType type)
         case TYPE_HTTP_TASK:
         case TYPE_HTTP_STREAM: return "%lld";
         case TYPE_VOID: case TYPE_ERROR: return "%s";
+        default: return "%s";
     }
-    return "%s";
 }
 
 static void emit_expr(StringBuilder *sb, Expr *expr);
@@ -144,6 +113,10 @@ static bool expr_has_side_effects(Expr *expr)
         case EXPR_INDEX:
             return expr_has_side_effects(expr->as.index.target) ||
                    expr_has_side_effects(expr->as.index.index);
+        case EXPR_TUPLE:
+            for (size_t i = 0; i < expr->as.tuple.count; i++)
+                if (expr_has_side_effects(expr->as.tuple.items[i])) return true;
+            return false;
         case EXPR_FSTRING:
             for (size_t i = 0; i < expr->as.fstring.count; i++)
                 if (expr_has_side_effects(expr->as.fstring.parts[i].expression)) return true;
@@ -197,6 +170,12 @@ static bool array_init_needs_sequence(Expr *expr)
            expr->as.array.count > 1U && expr_has_side_effects(expr);
 }
 
+static bool tuple_init_needs_sequence(Expr *expr)
+{
+    return expr && expr->kind == EXPR_TUPLE &&
+           expr->as.tuple.count > 1U && expr_has_side_effects(expr);
+}
+
 static bool assignment_needs_sequence(Expr *expr)
 {
     return expr && expr->kind == EXPR_ASSIGN &&
@@ -238,6 +217,10 @@ static void assign_expr_codegen_ids(Expr *expr, size_t *next_id)
         case EXPR_INDEX:
             assign_expr_codegen_ids(expr->as.index.target, next_id);
             assign_expr_codegen_ids(expr->as.index.index, next_id);
+            break;
+        case EXPR_TUPLE:
+            for (size_t i = 0; i < expr->as.tuple.count; i++)
+                assign_expr_codegen_ids(expr->as.tuple.items[i], next_id);
             break;
         case EXPR_FSTRING:
             for (size_t i = 0; i < expr->as.fstring.count; i++)
@@ -359,6 +342,14 @@ static void emit_temp_declarations_expr(Compiler *compiler, FILE *out,
                                   expr->as.array.items[i]->type, false, indent);
         }
     }
+    if (tuple_init_needs_sequence(expr)) {
+        for (size_t i = 0; i < expr->as.tuple.count; i++) {
+            char suffix[32];
+            (void)snprintf(suffix, sizeof(suffix), "element%zu", i);
+            emit_temp_declaration(out, compiler, expr, suffix,
+                                  expr->as.tuple.items[i]->type, false, indent);
+        }
+    }
     if (assignment_needs_sequence(expr)) {
         emit_temp_declaration(out, compiler, expr, "target",
                               expr->as.assign.target->type, true, indent);
@@ -392,6 +383,10 @@ static void emit_temp_declarations_expr(Compiler *compiler, FILE *out,
         case EXPR_ARRAY:
             for (size_t i = 0; i < expr->as.array.count; i++)
                 emit_temp_declarations_expr(compiler, out, expr->as.array.items[i], indent);
+            break;
+        case EXPR_TUPLE:
+            for (size_t i = 0; i < expr->as.tuple.count; i++)
+                emit_temp_declarations_expr(compiler, out, expr->as.tuple.items[i], indent);
             break;
         case EXPR_INDEX:
             emit_temp_declarations_expr(compiler, out, expr->as.index.target, indent);
@@ -930,7 +925,11 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
         case EXPR_MEMBER:
             emit_expr(sb, expr->as.member.target);
             sb_append(sb, ".");
-            sb_append(sb, expr->as.member.field ? expr->as.member.field->c_name : expr->as.member.name);
+            if (expr->as.member.is_tuple_index) {
+                sb_appendf(sb, "yl_t_%zu", expr->as.member.tuple_index);
+            } else {
+                sb_append(sb, expr->as.member.field ? expr->as.member.field->c_name : expr->as.member.name);
+            }
             break;
         case EXPR_INT: {
             const char *digits = expr->token.start;
@@ -1008,6 +1007,37 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                 }
             }
             sb_append(sb, "}");
+            break;
+        }
+        case EXPR_TUPLE: {
+            bool sequence = tuple_init_needs_sequence(expr);
+            if (sequence) {
+                sb_append(sb, "(");
+                for (size_t i = 0; i < expr->as.tuple.count; i++) {
+                    if (i) sb_append(sb, ", ");
+                    char suffix[32];
+                    (void)snprintf(suffix, sizeof(suffix), "element%zu", i);
+                    emit_temp_assignment(sb, expr, suffix, expr->as.tuple.items[i]);
+                }
+                sb_append(sb, ", ");
+            }
+            sb_append(sb, "(");
+            if (expr->type >= TYPE_COMPOSITE_BASE) sb_appendf(sb, "yl_type_%u", (unsigned)expr->type);
+            else sb_append(sb, c_base_type(NULL, expr->type));
+            sb_append(sb, "){");
+            for (size_t i = 0; i < expr->as.tuple.count; i++) {
+                if (i) sb_append(sb, ", ");
+                sb_appendf(sb, ".yl_t_%zu = ", i);
+                if (sequence) {
+                    char suffix[32];
+                    (void)snprintf(suffix, sizeof(suffix), "element%zu", i);
+                    emit_temp_name(sb, expr, suffix);
+                } else {
+                    emit_expr(sb, expr->as.tuple.items[i]);
+                }
+            }
+            sb_append(sb, "}");
+            if (sequence) sb_append(sb, ")");
             break;
         }
         case EXPR_INDEX:
@@ -1419,6 +1449,15 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                        is_c_string_type(left->type) && is_c_string_type(right->type)) {
                 sb_append(sb, "(strcmp("); emit_expr(sb, left); sb_append(sb, ", "); emit_expr(sb, right);
                 sb_append(sb, ") "); sb_append(sb, op == TOKEN_EQUAL_EQUAL ? "== 0)" : "!= 0)");
+            } else if ((op == TOKEN_EQUAL_EQUAL || op == TOKEN_BANG_EQUAL) &&
+                       left->type >= TYPE_COMPOSITE_BASE) {
+                /* Tuple equality is emitted by the constructor-free generated helper.
+                   The type id is encoded in the YType value even without compiler data. */
+                sb_appendf(sb, "%syl_tuple_eq_%u(",
+                           op == TOKEN_BANG_EQUAL ? "!" : "",
+                           (unsigned)left->type);
+                emit_expr(sb, left); sb_append(sb, ", ");
+                emit_expr(sb, right); sb_append(sb, ")");
             } else {
                 sb_append(sb, "("); emit_expr(sb, left); sb_append(sb, " ");
                 switch (op) {
@@ -1557,6 +1596,19 @@ static void emit_constant_initializer(StringBuilder *sb, Expr *expr)
         sb_append(sb, "}");
         return;
     }
+    if (expr->kind == EXPR_TUPLE) {
+        sb_append(sb, "(");
+        if (expr->type >= TYPE_COMPOSITE_BASE) sb_appendf(sb, "yl_type_%u", (unsigned)expr->type);
+        else sb_append(sb, c_base_type(NULL, expr->type));
+        sb_append(sb, "){");
+        for (size_t i = 0; i < expr->as.tuple.count; i++) {
+            if (i) sb_append(sb, ", ");
+            sb_appendf(sb, ".yl_t_%zu = ", i);
+            emit_constant_initializer(sb, expr->as.tuple.items[i]);
+        }
+        sb_append(sb, "}");
+        return;
+    }
     emit_expr(sb, expr);
 }
 
@@ -1625,6 +1677,8 @@ static void emit_print_value(FILE *out, Expr *expr, unsigned indent)
             fputs("printf(\"%lld\", (long long)(", out); emit_expr_to_file(out, expr);
             fputs("));\n", out); break;
         case TYPE_VOID: case TYPE_ERROR:
+            fputs("(void)0;\n", out); break;
+        default:
             fputs("(void)0;\n", out); break;
     }
 }
@@ -2068,6 +2122,97 @@ static bool emit_runtime(FILE *out)
            sizeof(ylang_runtime_template);
 }
 
+static bool codegen_equality_supported(Compiler *c, YType type, unsigned depth)
+{
+    if (depth > 64U) return false;
+    if (type == TYPE_ERROR || type == TYPE_VOID) return false;
+    if (ylang_type_is_struct(c, type)) return false;
+    CompositeType *composite = ylang_type_composite(c, type);
+    if (!composite) return true;
+    if (composite->kind != COMPOSITE_TUPLE) return false;
+    for (size_t i = 0; i < composite->element_count; i++) {
+        if (!codegen_equality_supported(c, composite->elements[i], depth + 1U))
+            return false;
+    }
+    return true;
+}
+
+static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
+                                     bool *struct_state, bool *composite_state)
+{
+    if (type < TYPE_STRUCT_BASE) return;
+    CompositeType *composite = ylang_type_composite(c, type);
+    if (composite) {
+        size_t index = (size_t)(composite->type - TYPE_COMPOSITE_BASE);
+        if (index >= c->composite_count) return;
+        if (composite_state[index]) return;
+        composite_state[index] = true;
+        switch (composite->kind) {
+            case COMPOSITE_TUPLE:
+                for (size_t i = 0; i < composite->element_count; i++)
+                    emit_type_definition_dfs(c, out, composite->elements[i],
+                                             struct_state, composite_state);
+                fprintf(out, "struct %s {\n", composite->c_name);
+                for (size_t i = 0; i < composite->element_count; i++) {
+                    fprintf(out, "    %s yl_t_%zu;\n",
+                            c_base_type(c, composite->elements[i]), i);
+                }
+                fputs("};\n\n", out);
+                break;
+            case COMPOSITE_DYNAMIC_ARRAY:
+            case COMPOSITE_SLICE:
+            case COMPOSITE_REFERENCE:
+            case COMPOSITE_OPTION:
+            case COMPOSITE_RESULT:
+                fprintf(out, "struct %s { int yl_placeholder; };\n\n",
+                        composite->c_name);
+                break;
+        }
+        return;
+    }
+    for (size_t i = 0; i < c->struct_count; i++) {
+        if (c->structs[i]->type != type) continue;
+        if (struct_state[i]) return;
+        struct_state[i] = true;
+        StructDecl *structure = c->structs[i];
+        for (size_t j = 0; j < structure->field_count; j++) {
+            emit_type_definition_dfs(c, out, structure->fields[j]->type,
+                                     struct_state, composite_state);
+        }
+        fprintf(out, "struct %s {\n", structure->c_name);
+        for (size_t j = 0; j < structure->field_count; j++) {
+            StructField *field = structure->fields[j];
+            fprintf(out, "    %s %s;\n", c_base_type(c, field->type), field->c_name);
+        }
+        fputs("};\n\n", out);
+        return;
+    }
+}
+
+static void append_tuple_equality_expr(StringBuilder *sb, Compiler *c,
+                                       YType type, const char *left,
+                                       const char *right)
+{
+    CompositeType *composite = ylang_type_composite(c, type);
+    if (!composite || composite->kind != COMPOSITE_TUPLE) {
+        sb_append(sb, "false");
+        return;
+    }
+    for (size_t i = 0; i < composite->element_count; i++) {
+        if (i) sb_append(sb, " && ");
+        YType element = composite->elements[i];
+        if (is_c_string_type(element)) {
+            sb_appendf(sb, "(strcmp(%s.yl_t_%zu, %s.yl_t_%zu) == 0)",
+                       left, i, right, i);
+        } else if (ylang_type_is_tuple(c, element)) {
+            sb_appendf(sb, "yl_tuple_eq_%u(%s.yl_t_%zu, %s.yl_t_%zu)",
+                       (unsigned)element, left, i, right, i);
+        } else {
+            sb_appendf(sb, "(%s.yl_t_%zu == %s.yl_t_%zu)", left, i, right, i);
+        }
+    }
+}
+
 bool generate_c(Compiler *c, const char *path)
 {
     size_t next_codegen_id = 1U;
@@ -2090,14 +2235,53 @@ bool generate_c(Compiler *c, const char *path)
     }
 
     for (size_t i = 0; i < c->struct_count; i++) {
-        StructDecl *structure = c->structs[i];
-        fputs("typedef struct {\n", out);
-        for (size_t j = 0; j < structure->field_count; j++) {
-            StructField *field = structure->fields[j];
-            fprintf(out, "    %s %s;\n", c_base_type(c, field->type), field->c_name);
-        }
-        fprintf(out, "} %s;\n\n", structure->c_name);
+        fprintf(out, "typedef struct %s %s;\n",
+                c->structs[i]->c_name, c->structs[i]->c_name);
     }
+    for (size_t i = 0; i < c->composite_count; i++) {
+        CompositeType *composite = c->composites[i];
+        fprintf(out, "typedef struct %s %s;\n",
+                composite->c_name, composite->c_name);
+    }
+    if (c->struct_count || c->composite_count) fputc('\n', out);
+    bool *struct_state = c->struct_count ?
+        calloc(c->struct_count, sizeof(*struct_state)) : NULL;
+    bool *composite_state = c->composite_count ?
+        calloc(c->composite_count, sizeof(*composite_state)) : NULL;
+    for (size_t i = 0; i < c->struct_count; i++) {
+        emit_type_definition_dfs(c, out, c->structs[i]->type,
+                                 struct_state, composite_state);
+    }
+    for (size_t i = 0; i < c->composite_count; i++) {
+        emit_type_definition_dfs(c, out, c->composites[i]->type,
+                                 struct_state, composite_state);
+    }
+    free(struct_state);
+    free(composite_state);
+    for (size_t i = 0; i < c->composite_count; i++) {
+        CompositeType *composite = c->composites[i];
+        if (composite->kind != COMPOSITE_TUPLE ||
+            !codegen_equality_supported(c, composite->type, 0U)) continue;
+        fprintf(out, "static inline bool yl_tuple_eq_%u(%s left, %s right);\n",
+                (unsigned)composite->type, composite->c_name,
+                composite->c_name);
+    }
+    for (size_t i = 0; i < c->composite_count; i++) {
+        CompositeType *composite = c->composites[i];
+        if (composite->kind != COMPOSITE_TUPLE ||
+            !codegen_equality_supported(c, composite->type, 0U)) continue;
+        StringBuilder expression;
+        sb_init(&expression);
+        append_tuple_equality_expr(&expression, c, composite->type,
+                                   "left", "right");
+        fprintf(out, "static inline bool yl_tuple_eq_%u(%s left, %s right) {\n"
+                     "    return %s;\n}\n",
+                (unsigned)composite->type, composite->c_name,
+                composite->c_name,
+                expression.data ? expression.data : "false");
+        sb_destroy(&expression);
+    }
+    if (c->composite_count) fputc('\n', out);
 
     for (size_t i = 0; i < c->program->global_count; i++) {
         VarDecl *var = c->program->globals[i];

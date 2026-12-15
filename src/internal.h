@@ -43,6 +43,8 @@ struct Compiler {
     size_t enum_count;
     StructDecl **structs;
     size_t struct_count;
+    CompositeType **composites;
+    size_t composite_count;
     Module *current_module;
     bool uses_gui;
     bool uses_http;
@@ -80,6 +82,22 @@ void diagnostic(Compiler *c, Token token, const char *level,
                 const char *code, const char *message, const char *suggestion);
 char *token_copy(Compiler *c, Token token);
 const char *type_name(YType type);
+void ylang_compiler_init_types(Compiler *compiler);
+int ylang_type_register_composite(Compiler *compiler, CompositeType *composite);
+CompositeType *ylang_type_composite(Compiler *compiler, YType type);
+YType ylang_type_make_tuple(Compiler *compiler, YType *elements, size_t count);
+const char *ylang_type_name(Compiler *compiler, YType type);
+bool ylang_type_is_struct(Compiler *compiler, YType type);
+StructDecl *ylang_type_struct(Compiler *compiler, YType type);
+bool ylang_type_is_composite(Compiler *compiler, YType type);
+const char *ylang_c_base_type(Compiler *compiler, YType type);
+bool ylang_type_is_option(Compiler *c, YType type);
+bool ylang_type_is_result(Compiler *c, YType type);
+bool ylang_type_is_dynamic_array(Compiler *c, YType type);
+bool ylang_type_is_slice(Compiler *c, YType type);
+bool ylang_type_is_reference(Compiler *c, YType type);
+bool ylang_type_is_tuple(Compiler *c, YType type);
+bool ylang_type_contains_owned_storage(Compiler *c, YType type);
 
 Program *parse_program(Compiler *c);
 bool load_program_modules(Compiler *c, const char *input_path);

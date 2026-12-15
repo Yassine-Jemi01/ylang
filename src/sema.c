@@ -116,20 +116,27 @@ static EnumDecl *enum_for_type(Compiler *compiler, YType type)
 
 static StructDecl *struct_for_type(Compiler *compiler, YType type)
 {
-    if (type < TYPE_STRUCT_BASE) return NULL;
-    for (size_t i = 0; i < compiler->struct_count; i++) {
-        if (compiler->structs[i]->type == type) return compiler->structs[i];
-    }
-    return NULL;
+    return ylang_type_struct(compiler, type);
 }
 
 static const char *semantic_type_name(Compiler *compiler, YType type)
 {
-    EnumDecl *enumeration = enum_for_type(compiler, type);
-    if (enumeration) return enumeration->name;
-    StructDecl *structure = struct_for_type(compiler, type);
-    if (structure) return structure->name;
-    return type_name(type);
+    return ylang_type_name(compiler, type);
+}
+
+static bool sema_equality_supported(Compiler *compiler, YType type, unsigned depth)
+{
+    if (depth > 64U) return false;
+    if (type == TYPE_ERROR || type == TYPE_VOID) return false;
+    if (type == TYPE_STRUCT_BASE || ylang_type_is_struct(compiler, type)) return false;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    if (!composite) return true;
+    if (composite->kind != COMPOSITE_TUPLE) return false;
+    for (size_t i = 0; i < composite->element_count; i++) {
+        if (!sema_equality_supported(compiler, composite->elements[i], depth + 1U))
+            return false;
+    }
+    return true;
 }
 
 static StructField *sema_struct_field(StructDecl *structure, const char *name)
@@ -571,11 +578,47 @@ static YType check_expr(Checker *checker, Expr *expr)
         }
         case EXPR_MEMBER: {
             YType target_type = check_expr(checker, expr->as.member.target);
+            CompositeType *composite = ylang_type_composite(c, target_type);
+            if (composite && composite->kind == COMPOSITE_TUPLE) {
+                if (!expr->as.member.is_tuple_index) {
+                    diagnostic(c, expr->token, "error", "E2173",
+                               "Tuple elements are accessed by numeric index.",
+                               "Use .0, .1, and so on instead of a field name.");
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                if (expr->as.member.tuple_index >= composite->element_count) {
+                    char suggestion[160];
+                    (void)snprintf(suggestion, sizeof(suggestion),
+                        "This tuple has %zu element(s), indexed 0 through %zu.",
+                        composite->element_count, composite->element_count - 1U);
+                    diagnostic(c, expr->token, "error", "E2173",
+                               "Tuple element index is out of range.", suggestion);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                expr->type = composite->elements[expr->as.member.tuple_index];
+                return expr->type;
+            }
+            if (composite) {
+                diagnostic(c, expr->token, "error", "E2076",
+                           "This value type does not support field access with '.'.",
+                           "Use tuple indices for tuples, or call the documented library operation for this composite type.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             StructDecl *structure = struct_for_type(c, target_type);
             if (!structure) {
                 diagnostic(c, expr->token, "error", "E2076",
                            "Field access requires a struct value.",
                            "Use field access only on a variable or expression whose type is a declared struct.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
+            if (expr->as.member.is_tuple_index) {
+                diagnostic(c, expr->token, "error", "E2077",
+                           "Struct fields are accessed by name, not numeric index.",
+                           "Write the field name after '.', such as point.x.");
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
@@ -750,10 +793,14 @@ static YType check_expr(Checker *checker, Expr *expr)
             } else if (target && target->kind == EXPR_MEMBER) {
                 target_type = check_expr(checker, target);
                 var = sema_member_root_variable(target);
-                if (!var || !struct_for_type(c, var->type)) {
+                YType container_type = target->as.member.target ?
+                    target->as.member.target->type : TYPE_ERROR;
+                bool supported_member = ylang_type_is_struct(c, container_type) ||
+                    ylang_type_is_tuple(c, container_type);
+                if (!var || !supported_member) {
                     diagnostic(c, expr->token, "error", "E2078",
-                               "Only a field path rooted at a named struct variable can be assigned.",
-                               "Store the struct in a mutable variable, then assign to its field.");
+                               "Only a field path rooted at a named struct or tuple variable can be assigned.",
+                               "Store the value in a mutable variable, then assign to its field or tuple element.");
                 }
             }
             if (!var) {
@@ -1023,15 +1070,23 @@ static YType check_expr(Checker *checker, Expr *expr)
             }
             if (op == TOKEN_EQUAL_EQUAL || op == TOKEN_BANG_EQUAL) {
                 bool comparable_string_pair = is_string_type(left) && is_string_type(right);
-                if ((!comparable_string_pair && left != right) ||
-                    left == TYPE_VOID || left >= TYPE_STRUCT_BASE) {
+                bool tuple_pair = left == right && ylang_type_is_tuple(c, left) &&
+                                  sema_equality_supported(c, left, 0U);
+                bool struct_pair = left == right && ylang_type_is_struct(c, left);
+                if ((!comparable_string_pair && !tuple_pair && left != right) ||
+                    left == TYPE_VOID || ylang_type_is_struct(c, left) ||
+                    (ylang_type_is_composite(c, left) && !tuple_pair)) {
                     diagnostic(c, expr->token, "error", "E2036",
-                               left >= TYPE_STRUCT_BASE && right >= TYPE_STRUCT_BASE && left == right
+                               struct_pair
                                    ? "Struct values do not support equality comparisons yet."
-                                   : "Equality comparisons require matching comparable non-void types.",
-                               left >= TYPE_STRUCT_BASE && right >= TYPE_STRUCT_BASE && left == right
+                                   : (ylang_type_is_tuple(c, left)
+                                       ? "This tuple contains values that do not support equality comparison."
+                                       : "Equality comparisons require matching comparable non-void types."),
+                               struct_pair
                                    ? "Compare the struct's fields explicitly, for example 'point.x == other.x'."
-                                   : "Compare values of the same comparable type.");
+                                   : (ylang_type_is_tuple(c, left)
+                                       ? "Use tuple equality only when every element is a comparable scalar, string, enum, raw pointer, or nested comparable tuple."
+                                       : "Compare values of the same comparable type."));
                     expr->type = TYPE_ERROR;
                 } else expr->type = TYPE_BOOL;
                 return expr->type;
@@ -1059,6 +1114,53 @@ static YType check_expr(Checker *checker, Expr *expr)
                 }
             }
             expr->type = element_type;
+            return expr->type;
+        }
+        case EXPR_TUPLE: {
+            if (expr->as.tuple.count < 2U) {
+                diagnostic(c, expr->token, "error", "E2172",
+                           "A tuple literal must contain at least two values.",
+                           "Write a tuple such as (1, 2).");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
+            if (expr->as.tuple.count > 64U) {
+                diagnostic(c, expr->token, "error", "E2172",
+                           "This tuple has too many elements.",
+                           "Use at most 64 elements per tuple, or use a struct for larger records.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
+            YType *element_types = arena_alloc(&c->arena,
+                expr->as.tuple.count * sizeof(*element_types));
+            bool valid = true;
+            for (size_t i = 0; i < expr->as.tuple.count; i++) {
+                Expr *item = expr->as.tuple.items[i];
+                YType item_type = check_expr(checker, item);
+                if (item_type == TYPE_VOID) {
+                    diagnostic(c, item->token, "error", "E2172",
+                               "A void expression cannot be stored in a tuple.",
+                               "Use a value-producing expression for every tuple element.");
+                    valid = false;
+                } else if (item_type == TYPE_BORROWED_STRING ||
+                           ylang_type_contains_owned_storage(c, item_type)) {
+                    diagnostic(c, item->token, "error", "E2172",
+                               "This owning or borrowed value cannot currently be stored in a tuple.",
+                               "Use a scalar, struct, enum, raw pointer, or nested tuple in tuples until aggregate drop glue is implemented.");
+                    valid = false;
+                }
+                if (is_owned_temporary_expression(item)) {
+                    diagnose_lost_owned_temporary(c, item);
+                    valid = false;
+                }
+                element_types[i] = item_type;
+            }
+            if (!valid) {
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
+            expr->type = ylang_type_make_tuple(c, element_types,
+                                               expr->as.tuple.count);
             return expr->type;
         }
         case EXPR_INDEX: {
@@ -1954,6 +2056,11 @@ static bool global_initializer_is_constant(Expr *expr)
                 if (!global_initializer_is_constant(expr->as.array.items[i])) return false;
             }
             return true;
+        case EXPR_TUPLE:
+            for (size_t i = 0; i < expr->as.tuple.count; i++) {
+                if (!global_initializer_is_constant(expr->as.tuple.items[i])) return false;
+            }
+            return true;
         case EXPR_UNARY:
             return (expr->as.unary.op.type == TOKEN_MINUS ||
                     expr->as.unary.op.type == TOKEN_NOT ||
@@ -2141,10 +2248,14 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2091",
                                "print() does not yet format user-defined enum values.",
                                "Compare the enum against its named variants and print a string label.");
-                } else if (type >= TYPE_STRUCT_BASE) {
+                } else if (ylang_type_is_struct(c, type)) {
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2079",
                                "print() does not format struct values directly.",
                                "Print individual fields or add an explicit formatting function.");
+                } else if (ylang_type_is_composite(c, type)) {
+                    diagnostic(c, stmt->as.print.args[i]->token, "error", "E2079",
+                               "print() does not format composite values directly.",
+                               "Print individual tuple elements or formatted values instead.");
                 }
             }
             break;

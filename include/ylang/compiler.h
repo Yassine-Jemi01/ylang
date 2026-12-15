@@ -22,6 +22,7 @@ typedef struct EnumVariant EnumVariant;
 typedef struct MatchArm MatchArm;
 typedef struct StructDecl StructDecl;
 typedef struct StructField StructField;
+typedef struct CompositeType CompositeType;
 
 typedef enum {
     TYPE_ERROR,
@@ -51,6 +52,28 @@ typedef enum {
 /* User-defined enum and struct types occupy disjoint identity ranges. */
 #define TYPE_ENUM_BASE 1000
 #define TYPE_STRUCT_BASE 2000
+#define TYPE_COMPOSITE_BASE 10000
+
+typedef enum {
+    COMPOSITE_TUPLE,
+    COMPOSITE_DYNAMIC_ARRAY,
+    COMPOSITE_SLICE,
+    COMPOSITE_REFERENCE,
+    COMPOSITE_OPTION,
+    COMPOSITE_RESULT
+} CompositeKind;
+
+struct CompositeType {
+    YType type;
+    CompositeKind kind;
+    YType *elements;
+    size_t element_count;
+    YType element;
+    YType second;
+    bool is_mutable;
+    char *display_name;
+    char *c_name;
+};
 
 typedef enum {
     EXPR_ERROR,
@@ -69,7 +92,8 @@ typedef enum {
     EXPR_ASSIGN,
     EXPR_CALL,
     EXPR_ARRAY,
-    EXPR_INDEX
+    EXPR_INDEX,
+    EXPR_TUPLE
 } ExprKind;
 
 typedef struct FPart {
@@ -90,9 +114,10 @@ struct Expr {
         struct { char *name; VarDecl *variable; } name;
         struct { EnumDecl *enumeration; EnumVariant *variant; } enum_value;
         struct { StructDecl *structure; Expr **args; size_t count; } struct_init;
-        struct { Expr *target; char *name; StructField *field; } member;
+        struct { Expr *target; char *name; StructField *field; size_t tuple_index; bool is_tuple_index; } member;
         struct { char *name; Expr **args; size_t count; Function *function; } call;
         struct { Expr **items; size_t count; } array;
+        struct { Expr **items; size_t count; } tuple;
         struct { Expr *target; Expr *index; VarDecl *variable; } index;
         struct { FPart *parts; size_t count; } fstring;
     } as;

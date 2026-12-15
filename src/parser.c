@@ -206,8 +206,77 @@ static StructField *find_struct_field(StructDecl *structure, const char *name)
     return NULL;
 }
 
+static bool parser_type_contains_struct(Compiler *compiler, YType type,
+                                       YType wanted, unsigned depth)
+{
+    if (type == wanted) return true;
+    if (depth > 64U) return true;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    if (!composite) return false;
+    if (composite->kind == COMPOSITE_TUPLE) {
+        for (size_t i = 0; i < composite->element_count; i++) {
+            if (parser_type_contains_struct(compiler, composite->elements[i],
+                                            wanted, depth + 1U)) return true;
+        }
+        return false;
+    }
+    if (composite->kind == COMPOSITE_OPTION) {
+        return parser_type_contains_struct(compiler, composite->element, wanted, depth + 1U);
+    }
+    if (composite->kind == COMPOSITE_RESULT) {
+        return parser_type_contains_struct(compiler, composite->element, wanted, depth + 1U) ||
+               parser_type_contains_struct(compiler, composite->second, wanted, depth + 1U);
+    }
+    return false;
+}
+
 static YType parse_type(Parser *p)
 {
+    if (match(p, TOKEN_LEFT_PAREN)) {
+        Token opening = p->previous;
+        YType *elements = NULL;
+        size_t count = 0U;
+        bool valid = true;
+        if (p->current.type == TOKEN_RIGHT_PAREN) {
+            diagnostic(p->compiler, p->current, "error", "E2171",
+                       "A tuple type must contain at least two element types.",
+                       "Use a tuple type such as (int, string).");
+            advance_parser(p);
+            return TYPE_ERROR;
+        }
+        do {
+            Token element_token = p->current;
+            YType element = parse_type(p);
+            if (element == TYPE_VOID || element == TYPE_BORROWED_STRING ||
+                element == TYPE_OWNED_STRING) {
+                diagnostic(p->compiler, element_token, "error", "E2171",
+                           "This type cannot currently be stored in a tuple.",
+                           "Tuple elements must be scalar, struct, enum, pointer, or nested tuple values.");
+                valid = false;
+            }
+            elements = arena_vector_append(&p->compiler->arena, elements, count,
+                                           sizeof(*elements), &element);
+            count++;
+            if (!match(p, TOKEN_COMMA)) break;
+        } while (p->current.type != TOKEN_RIGHT_PAREN);
+        consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after tuple element types.",
+                "Close the tuple type, for example (int, string).");
+        if (count < 2U) {
+            diagnostic(p->compiler, opening, "error", "E2171",
+                       "A tuple type must contain at least two element types.",
+                       "Use a tuple type such as (int, string).");
+            return TYPE_ERROR;
+        }
+        if (!valid || p->compiler->had_error) {
+            /* Keep going only if all elements resolved; had_error may be from
+               an earlier unrelated diagnostic, so validate explicitly. */
+            for (size_t i = 0; i < count; i++) {
+                if (elements[i] == TYPE_ERROR) return TYPE_ERROR;
+            }
+            if (!valid) return TYPE_ERROR;
+        }
+        return ylang_type_make_tuple(p->compiler, elements, count);
+    }
     if (match(p, TOKEN_STAR)) {
         bool mutable_pointer = match(p, TOKEN_MUT);
         YType pointee = parse_type(p);
@@ -406,6 +475,60 @@ static Expr *parse_fstring(Parser *p, Token token)
     return expr;
 }
 
+static Expr *parser_make_tuple_member(Compiler *c, Expr *target,
+                                       Token index_token)
+{
+    char *text = token_copy(c, index_token);
+    const char *start = text;
+    Expr *result = target;
+    for (const char *p = text; ; p++) {
+        if (*p != '.' && *p != '\0') continue;
+        size_t length = (size_t)(p - start);
+        if (length == 0U) {
+            diagnostic(c, index_token, "error", "E2172",
+                       "Tuple element access requires a non-negative decimal index.",
+                       "Use an index such as value.0 or value.1.");
+            return new_expr(c, EXPR_ERROR, index_token);
+        }
+        char part[32];
+        if (length >= sizeof(part)) {
+            diagnostic(c, index_token, "error", "E2172",
+                       "Tuple element index is too large.",
+                       "Use a smaller non-negative decimal index.");
+            return new_expr(c, EXPR_ERROR, index_token);
+        }
+        memcpy(part, start, length);
+        part[length] = '\0';
+        for (size_t i = 0; i < length; i++) {
+            if (part[i] < '0' || part[i] > '9') {
+                diagnostic(c, index_token, "error", "E2172",
+                           "Tuple element access requires a non-negative decimal index.",
+                           "Use an index such as value.0 or value.1.");
+                return new_expr(c, EXPR_ERROR, index_token);
+            }
+        }
+        char *end = NULL;
+        errno = 0;
+        unsigned long long parsed = strtoull(part, &end, 10);
+        if (errno != 0 || end == part || *end != '\0' ||
+            parsed > (unsigned long long)SIZE_MAX) {
+            diagnostic(c, index_token, "error", "E2172",
+                       "Tuple element index is out of range.",
+                       "Use a smaller non-negative decimal index.");
+            return new_expr(c, EXPR_ERROR, index_token);
+        }
+        Expr *member_expr = new_expr(c, EXPR_MEMBER, index_token);
+        member_expr->as.member.target = result;
+        member_expr->as.member.is_tuple_index = true;
+        member_expr->as.member.tuple_index = (size_t)parsed;
+        member_expr->as.member.name = arena_strndup(&c->arena, part, length);
+        result = member_expr;
+        if (*p == '\0') break;
+        start = p + 1;
+    }
+    return result;
+}
+
 static Expr *parse_primary(Parser *p)
 {
     Token token = p->current;
@@ -443,8 +566,14 @@ static Expr *parse_primary(Parser *p)
     if (match(p, TOKEN_IDENTIFIER) || match(p, TOKEN_MOVE)) {
         Expr *expr = new_expr(p->compiler, EXPR_NAME, token);
         char *name = token_copy(p->compiler, token);
+        expr->as.name.name = name;
         /* Namespaced standard-library calls use the familiar module.function form. */
         if (match(p, TOKEN_DOT)) {
+            if (p->current.type == TOKEN_NUMBER) {
+                Token index_token = p->current;
+                advance_parser(p);
+                return parser_make_tuple_member(p->compiler, expr, index_token);
+            }
             Token member = consume(p, TOKEN_IDENTIFIER,
                 "Expected a member name after '.'.",
                 "For example: math.sqrt(value), string.length(value), or io.read_line().");
@@ -511,7 +640,37 @@ static Expr *parse_primary(Parser *p)
         return expr;
     }
     if (match(p, TOKEN_LEFT_PAREN)) {
-        Expr *expr = parse_expression(p);
+        Token opening = p->previous;
+        if (p->current.type == TOKEN_RIGHT_PAREN) {
+            diagnostic(p->compiler, p->current, "error", "E1003",
+                       "Expected an expression inside parentheses.",
+                       "Use a value, a parenthesized expression, or a tuple literal such as (1, 2).");
+            advance_parser(p);
+            return new_expr(p->compiler, EXPR_ERROR, opening);
+        }
+        Expr *first = parse_expression(p);
+        if (match(p, TOKEN_COMMA)) {
+            Expr *tuple = new_expr(p->compiler, EXPR_TUPLE, opening);
+            append_ptr(p->compiler, (void ***)&tuple->as.tuple.items,
+                       &tuple->as.tuple.count, first);
+            while (p->current.type != TOKEN_RIGHT_PAREN &&
+                   p->current.type != TOKEN_EOF) {
+                Expr *item = parse_expression(p);
+                append_ptr(p->compiler, (void ***)&tuple->as.tuple.items,
+                           &tuple->as.tuple.count, item);
+                if (!match(p, TOKEN_COMMA)) break;
+            }
+            consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after tuple literal.",
+                    "Close the tuple literal, for example (1, \"two\").");
+            if (tuple->as.tuple.count < 2U) {
+                diagnostic(p->compiler, opening, "error", "E2172",
+                           "A tuple literal must contain at least two values.",
+                           "Use a tuple literal such as (1, 2), or remove the trailing comma for a grouped expression.");
+                return new_expr(p->compiler, EXPR_ERROR, opening);
+            }
+            return tuple;
+        }
+        Expr *expr = first;
         consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after expression.",
                 "Close the expression with ')'.");
         return expr;
@@ -608,9 +767,15 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
         if (p->current.type == TOKEN_DOT && min_precedence <= 12) {
             Token dot = p->current;
             advance_parser(p);
+            if (p->current.type == TOKEN_NUMBER) {
+                Token index_token = p->current;
+                advance_parser(p);
+                left = parser_make_tuple_member(p->compiler, left, index_token);
+                continue;
+            }
             Token member = consume(p, TOKEN_IDENTIFIER,
-                "Expected a member name after '.'.",
-                "Write a field access such as 'point.x' or 'points[index].x'.");
+                "Expected a member name or tuple index after '.'.",
+                "Write a field access such as 'point.x' or a tuple access such as 'pair.0'.");
             Expr *member_expr = new_expr(p->compiler, EXPR_MEMBER, dot);
             member_expr->as.member.target = left;
             member_expr->as.member.name = token_copy(p->compiler, member);
@@ -1314,9 +1479,12 @@ static StructDecl *parse_struct(Parser *p, Token struct_token)
                        "This struct field is declared more than once.",
                        "Every field name must be unique within its struct.");
         }
+        bool recursive_field = field_type != TYPE_ERROR &&
+            parser_type_contains_struct(p->compiler, field_type,
+                                        structure->type, 0U);
         if (field_type == TYPE_VOID || field_type == TYPE_ERROR ||
             field_type == TYPE_BORROWED_STRING ||
-            field_type == TYPE_OWNED_STRING || field_type == structure->type) {
+            field_type == TYPE_OWNED_STRING || recursive_field) {
             diagnostic(p->compiler, field_type_token, "error",
                        (field_type == TYPE_OWNED_STRING ||
                         field_type == TYPE_BORROWED_STRING) ? "E2118" : "E2072",
