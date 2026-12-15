@@ -299,9 +299,11 @@ Token lexer_next(Lexer *lexer)
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_BANG_EQUAL : TOKEN_BANG);
 
         case '<':
+            if (match_char(lexer, '<')) return make_token(lexer, TOKEN_SHIFT_LEFT);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_LESS_EQUAL : TOKEN_LESS);
 
         case '>':
+            if (match_char(lexer, '>')) return make_token(lexer, TOKEN_SHIFT_RIGHT);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_GREATER_EQUAL : TOKEN_GREATER);
 
         case '"':
@@ -407,6 +409,8 @@ const char *token_type_name(TokenType type)
         case TOKEN_DOUBLE_COLON: return "DOUBLE_COLON";
         case TOKEN_CARET: return "CARET";
         case TOKEN_TILDE: return "TILDE";
+        case TOKEN_SHIFT_LEFT: return "SHIFT_LEFT";
+        case TOKEN_SHIFT_RIGHT: return "SHIFT_RIGHT";
     }
 
     return "UNKNOWN_TOKEN";
