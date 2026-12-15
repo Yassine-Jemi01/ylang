@@ -84,15 +84,22 @@
       ]
     },
     "function-declaration": {
-      "match": "\\b(function)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
-      "captures": {
-        "1": {
-          "name": "keyword.control.ylang"
+      "patterns": [
+        {
+          "match": "\\b(function)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.ylang" },
+            "3": { "name": "entity.name.function.ylang" }
+          }
         },
-        "3": {
-          "name": "entity.name.function.ylang"
+        {
+          "match": "\\b(fn)(\\s+)(?:int|float|bool|char|byte|string|void|[A-Z][A-Za-z0-9_]*)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.ylang" },
+            "4": { "name": "entity.name.function.ylang" }
+          }
         }
-      }
+      ]
     },
     "f-string": {
       "name": "string.quoted.double.ylang",
