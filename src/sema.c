@@ -1598,23 +1598,84 @@ static bool constant_integer_value(Expr *expr, int64_t *value)
         *value = (int64_t)parsed;
         return true;
     }
-    if (expr->kind == EXPR_UNARY && expr->as.unary.op.type == TOKEN_MINUS &&
-        expr->as.unary.right && expr->as.unary.right->kind == EXPR_INT) {
-        Token number = expr->as.unary.right->token;
-        char *literal = malloc(number.length + 1U);
-        if (!literal) return false;
-        memcpy(literal, number.start, number.length);
-        literal[number.length] = '\0';
-        errno = 0;
-        char *end = NULL;
-        unsigned long long magnitude = strtoull(literal, &end,
-            literal[0] == '0' && (literal[1] == 'x' || literal[1] == 'X') ? 16 : 10);
-        bool valid = errno == 0 && end && *end == '\0' &&
-                     magnitude <= (unsigned long long)INT64_MAX + 1ULL;
-        free(literal);
-        if (!valid) return false;
-        *value = magnitude == (unsigned long long)INT64_MAX + 1ULL
-            ? INT64_MIN : -(int64_t)magnitude;
+    if (expr->kind == EXPR_UNARY) {
+        int64_t operand = 0;
+        TokenType op = expr->as.unary.op.type;
+        Expr *right = expr->as.unary.right;
+        if (op == TOKEN_MINUS && right && right->kind == EXPR_INT) {
+            char *literal = malloc(right->token.length + 1U);
+            if (!literal) return false;
+            memcpy(literal, right->token.start, right->token.length);
+            literal[right->token.length] = '\0';
+            errno = 0;
+            char *end = NULL;
+            unsigned long long magnitude = strtoull(literal, &end,
+                literal[0] == '0' && (literal[1] == 'x' || literal[1] == 'X') ? 16 : 10);
+            bool valid = errno == 0 && end && *end == '\0' &&
+                         magnitude <= (unsigned long long)INT64_MAX + 1ULL;
+            free(literal);
+            if (!valid) return false;
+            *value = magnitude == (unsigned long long)INT64_MAX + 1ULL
+                ? INT64_MIN : -(int64_t)magnitude;
+            return true;
+        }
+        if (!constant_integer_value(right, &operand)) return false;
+        if (op == TOKEN_MINUS) {
+            if (operand == INT64_MIN) return false;
+            *value = -operand;
+            return true;
+        }
+        if (op == TOKEN_TILDE) {
+            *value = ~operand;
+            return true;
+        }
+        return false;
+    }
+    if (expr->kind == EXPR_BINARY) {
+        int64_t left = 0, right = 0, result = 0;
+        if (!constant_integer_value(expr->as.binary.left, &left) ||
+            !constant_integer_value(expr->as.binary.right, &right)) return false;
+        switch (expr->as.binary.op.type) {
+            case TOKEN_PLUS:
+                if (__builtin_add_overflow(left, right, &result)) return false;
+                break;
+            case TOKEN_MINUS:
+                if (__builtin_sub_overflow(left, right, &result)) return false;
+                break;
+            case TOKEN_STAR:
+                if (__builtin_mul_overflow(left, right, &result)) return false;
+                break;
+            case TOKEN_SLASH:
+                if (right == 0 || (left == INT64_MIN && right == -1)) return false;
+                result = left / right;
+                break;
+            case TOKEN_PERCENT:
+                if (right == 0) return false;
+                result = left == INT64_MIN && right == -1 ? 0 : left % right;
+                break;
+            case TOKEN_AMPERSAND: result = left & right; break;
+            case TOKEN_PIPE: result = left | right; break;
+            case TOKEN_CARET: result = left ^ right; break;
+            case TOKEN_SHIFT_LEFT: {
+                if (right < 0 || right >= 64) return false;
+                uint64_t bits = (uint64_t)left << (unsigned)right;
+                memcpy(&result, &bits, sizeof(result));
+                break;
+            }
+            case TOKEN_SHIFT_RIGHT: {
+                if (right < 0 || right >= 64) return false;
+                if (right == 0) result = left;
+                else {
+                    uint64_t bits = (uint64_t)left;
+                    uint64_t shifted = bits >> (unsigned)right;
+                    if (left < 0) shifted |= UINT64_MAX << (64U - (unsigned)right);
+                    memcpy(&result, &shifted, sizeof(result));
+                }
+                break;
+            }
+            default: return false;
+        }
+        *value = result;
         return true;
     }
     return false;
