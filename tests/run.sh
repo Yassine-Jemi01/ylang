@@ -342,6 +342,8 @@ function main() -> int {
     }
     unsafe {
         print(ptr.deref(mut_ptr));
+        let offset_ptr: *mut int = ptr.offset(mut_ptr, 0);
+        print(ptr.deref(offset_ptr));
     }
     print(value);
     return 0;
@@ -350,7 +352,7 @@ EOF
 ./build/ylang check build/raw-pointer.yl >/dev/null
 ./build/ylang build build/raw-pointer.yl -o build/raw-pointer >/dev/null
 ./build/raw-pointer > build/raw-pointer.out
-printf '42\n42\n' > build/raw-pointer.expected
+printf '42\n42\n42\n' > build/raw-pointer.expected
 diff -u build/raw-pointer.expected build/raw-pointer.out
 
 cat > build/raw-pointer-no-unsafe.yl <<'EOF'
@@ -367,6 +369,20 @@ if ./build/ylang check build/raw-pointer-no-unsafe.yl > build/raw-pointer-no-uns
 fi
 grep -Fq "E2167" build/raw-pointer-no-unsafe.out
 
+cat > build/raw-pointer-offset-no-unsafe.yl <<'EOF'
+function main() -> int {
+    let value: int = 41;
+    let ptr_value: *int = ptr.address_of(value);
+    let offset_ptr: *int = ptr.offset(ptr_value, 0);
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-offset-no-unsafe.yl > build/raw-pointer-offset-no-unsafe.out 2>&1; then
+    echo "FAIL: raw pointer offset outside unsafe was accepted" >&2
+    exit 1
+fi
+grep -Fq "E2170" build/raw-pointer-offset-no-unsafe.out
+
 if ./build/ylang emit-asm build/raw-pointer.yl -o build/raw-pointer.asm > build/raw-pointer-nasm.out 2>&1; then
     echo "FAIL: NASM accepted raw pointer values" >&2
     exit 1
@@ -379,6 +395,51 @@ test ! -e build/raw-pointer.asm
 ./build/ylang build tests/fixed-width.yl -o build/test-fixed-width >/dev/null
 ./build/test-fixed-width > build/fixed-width.out
 diff -u tests/expected-fixed-width.txt build/fixed-width.out
+
+cat > build/fixed-width-conversions.yl <<'EOF'
+function main() -> int {
+    let u64 max_unsigned: u64 = u64(18446744073709551615);
+    let u64 copied_unsigned: u64 = u64(max_unsigned);
+    let i64 max_signed: i64 = i64(u64(9223372036854775807));
+    let u32 max_u32: u32 = u32(u64(4294967295));
+    let byte max_byte: byte = byte(u64(255));
+    print(max_unsigned, copied_unsigned, max_signed, max_u32, max_byte);
+    return 0;
+}
+EOF
+./build/ylang check build/fixed-width-conversions.yl >/dev/null
+./build/ylang build build/fixed-width-conversions.yl -o build/fixed-width-conversions >/dev/null
+test "$(./build/fixed-width-conversions)" = "18446744073709551615 18446744073709551615 9223372036854775807 4294967295 255"
+
+cat > build/fixed-width-conversion-overflow.yl <<'EOF'
+function main() -> int {
+    let u64 too_large: u64 = 9223372036854775808;
+    let i64 invalid: i64 = i64(too_large);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-conversion-overflow.yl -o build/fixed-width-conversion-overflow >/dev/null
+set +e
+./build/fixed-width-conversion-overflow > build/fixed-width-conversion-overflow.out 2>&1
+conversion_status=$?
+set -e
+test "$conversion_status" -eq 70
+grep -Fq "fixed-width integer conversion out of range" build/fixed-width-conversion-overflow.out
+
+cat > build/fixed-width-negative-to-unsigned.yl <<'EOF'
+function main() -> int {
+    let i64 negative: i64 = -1;
+    let u64 invalid: u64 = u64(negative);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-negative-to-unsigned.yl -o build/fixed-width-negative-to-unsigned >/dev/null
+set +e
+./build/fixed-width-negative-to-unsigned > build/fixed-width-negative-to-unsigned.out 2>&1
+negative_conversion_status=$?
+set -e
+test "$negative_conversion_status" -eq 70
+grep -Fq "fixed-width integer conversion out of range" build/fixed-width-negative-to-unsigned.out
 
 cat > build/fixed-width-i8-overflow.yl <<'EOF'
 function main() -> int {
