@@ -1,0 +1,32 @@
+fn int main() {
+    if (not gui.init()) {
+        print(gui.last_error());
+        return 1;
+    }
+    if (not gui.create_window("YLang headless smoke", 96, 64)) {
+        print(gui.last_error());
+        gui.shutdown();
+        return 2;
+    }
+    if (not gui.clear(12, 18, 24)) {
+        print(gui.last_error());
+        gui.close();
+        gui.shutdown();
+        return 3;
+    }
+    if (not gui.draw_rect(4, 5, 20, 16, 80, 160, 220)) {
+        print(gui.last_error());
+        gui.close();
+        gui.shutdown();
+        return 4;
+    }
+    if (not gui.present()) {
+        print(gui.last_error());
+        gui.close();
+        gui.shutdown();
+        return 5;
+    }
+    gui.close();
+    gui.shutdown();
+    return 0;
+}
