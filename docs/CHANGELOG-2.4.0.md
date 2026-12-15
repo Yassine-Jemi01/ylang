@@ -29,6 +29,8 @@
 - Add a limited C-backend raw-pointer subset: `*int` / `*mut int` types,
   `ptr.address_of`, `ptr.address_of_mut`, `ptr.deref`, `ptr.write`, and
   `ptr.offset`, with `unsafe { ... }` required for dereference/write.
+- Add macOS SDL2_mixer pkg-config fallback coverage for both `SDL2_mixer` and
+  `sdl2_mixer` names and broaden Homebrew pkg-config search paths.
 
 ## Runtime and standard library
 

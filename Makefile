@@ -120,11 +120,11 @@ gui-test: check-sdl2 build/gui-runtime-test build/gui-headless
 	SDL_VIDEODRIVER=dummy ./build/gui-runtime-test
 	SDL_VIDEODRIVER=dummy ./build/gui-headless
 
-VOICE_CFLAGS := $(shell pkg-config --cflags SDL2_mixer 2>/dev/null)
-VOICE_LIBS := $(shell pkg-config --libs SDL2_mixer 2>/dev/null)
+VOICE_CFLAGS := $(shell pkg-config --cflags SDL2_mixer 2>/dev/null || pkg-config --cflags sdl2_mixer 2>/dev/null)
+VOICE_LIBS := $(shell pkg-config --libs SDL2_mixer 2>/dev/null || pkg-config --libs sdl2_mixer 2>/dev/null)
 
 check-voice:
-	@pkg-config --exists SDL2_mixer || { echo 'SDL2_mixer development files and pkg-config are required (Fedora: SDL2_mixer-devel; Debian/Ubuntu: libsdl2-mixer-dev; macOS: brew install sdl2_mixer).' >&2; exit 1; }
+	@{ pkg-config --exists SDL2_mixer || pkg-config --exists sdl2_mixer; } || { echo 'SDL2_mixer development files and pkg-config are required (Fedora: SDL2_mixer-devel; Debian/Ubuntu: libsdl2-mixer-dev; macOS: brew install sdl2_mixer).' >&2; exit 1; }
 
 voice: check-voice build/libylang_voice.a
 
