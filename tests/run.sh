@@ -2727,3 +2727,65 @@ if ./build/ylang check build/mixed-fixed-width-shift.yl > build/mixed-fixed-widt
     exit 1
 fi
 grep -Fq "Fixed-width shift operands require the same integer type" build/mixed-fixed-width-shift.out
+
+
+# YLang 2.4 tuples: construction, nested access, mutation, function parameters,
+# structural equality, and deterministic rejection of invalid tuple operations.
+cat > build/tuple-core.yl <<'EOF'
+fn int sum_pair(pair: (int, int)) {
+    return pair.0 + pair.1;
+}
+
+fn int main() {
+    let pair: (int, int) = (10, 20);
+    let nested: ((int, int), bool) = ((1, 2), true);
+    mut editable: (int, int) = (3, 4);
+    editable.0 = 8;
+    editable.1 = editable.1 + 1;
+
+    let text_pair: (int, string) = (7, "ylang");
+    let equal_pair: (int, string) = (7, "ylang");
+
+    print(pair.0, pair.1);
+    print(nested.0.0, nested.0.1, nested.1);
+    print(editable.0, editable.1);
+    print(sum_pair(pair));
+    print(text_pair == equal_pair);
+    return 0;
+}
+EOF
+./build/ylang check build/tuple-core.yl >/dev/null
+./build/ylang build build/tuple-core.yl -o build/tuple-core >/dev/null
+cat > build/tuple-core.expected <<'EOF'
+10 20
+1 2 true
+8 5
+30
+true
+EOF
+./build/tuple-core > build/tuple-core.out
+diff -u build/tuple-core.expected build/tuple-core.out
+
+cat > build/tuple-invalid-index.yl <<'EOF'
+fn int main() {
+    let pair: (int, int) = (1, 2);
+    return pair.2;
+}
+EOF
+if ./build/ylang check build/tuple-invalid-index.yl > build/tuple-invalid-index.out 2>&1; then
+    echo "FAIL: tuple access accepted an out-of-range element index" >&2
+    exit 1
+fi
+grep -Fq "Tuple element index is out of range" build/tuple-invalid-index.out
+
+cat > build/tuple-type-mismatch.yl <<'EOF'
+fn int main() {
+    let pair: (int, bool) = (1, 2);
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-type-mismatch.yl > build/tuple-type-mismatch.out 2>&1; then
+    echo "FAIL: tuple annotation accepted an element with the wrong type" >&2
+    exit 1
+fi
+grep -Fq "Tuple element" build/tuple-type-mismatch.out
