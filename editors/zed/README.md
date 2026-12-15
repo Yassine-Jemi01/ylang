@@ -33,7 +33,7 @@ Set `YLANG_COMPILER` to the compiler executable path if your compiler is install
 - Completion for YLang 2.4 keywords (including `fn` and `match`), built-in and fixed-width types, and symbols in the current file.
 - Hover information for local declarations and built-in symbols.
 - Go to definition for declarations in the current file.
-- Document symbols for functions, structs, enums, and variables.
+- Document symbols for functions, structs, enums, variables, and typed constants.
 
 ## Current limitations
 
