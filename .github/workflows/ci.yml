@@ -136,6 +136,40 @@ jobs:
           ./build/ylang.exe build build/windows-smoke/hello.yl -o build/windows-smoke/hello.exe
           output="$(./build/windows-smoke/hello.exe)"
           test "$output" = "Windows smoke: 42"
+      - name: Verify YLang 2.4 syntax, mutability, and fixed-width operators
+        run: |
+          cat > build/windows-smoke/syntax-2.4.yl <<'EOF'
+          const LIMIT: int = 6;
+          fn int add(left: int, right: int) {
+              return left + right;
+          }
+          fn int main() {
+              let base: int = 10;
+              mut score: int = base;
+              score = add(score, 5);
+              let flags: i8 = 6;
+              let mask: i8 = flags & i8(3);
+              let shifted: i8 = flags << i8(1);
+              print(score, mask, shifted, LIMIT);
+              return 0;
+          }
+          EOF
+          ./build/ylang.exe check build/windows-smoke/syntax-2.4.yl
+          ./build/ylang.exe build build/windows-smoke/syntax-2.4.yl -o build/windows-smoke/syntax-2.4.exe
+          output="$(./build/windows-smoke/syntax-2.4.exe)"
+          test "$output" = "15 2 12 6"
+          cat > build/windows-smoke/immutable.yl <<'EOF'
+          fn int main() {
+              let immutable: int = 1;
+              immutable = 2;
+              return 0;
+          }
+          EOF
+          if ./build/ylang.exe check build/windows-smoke/immutable.yl > build/windows-smoke/immutable.out 2>&1; then
+            echo "FAIL: immutable let binding accepted reassignment" >&2
+            exit 1
+          fi
+          grep -Fq "Cannot assign to an immutable binding." build/windows-smoke/immutable.out
       - name: Check multi-file imports with Windows paths
         run: |
           mkdir -p build/windows-imports
