@@ -237,7 +237,9 @@ fn int main() {
 - Integer bitwise and shift operators are supported by the C backend. The
   NASM backend subset does not claim parity for these operators.
 - General borrowing and a lifetime checker are not part of 2.4.
-- FFI v1, raw pointers/unsafe blocks, generics/traits/Option/Result, owned dynamic arrays/slices/tuples, and a general async/concurrency/socket runtime remain design proposals, not 2.4 features. See the [2.4.0 release gate](docs/ROADMAP-2.4.0.md) and follow-ups [#144–#148](https://github.com/Yassine-Jemi01/ylang/issues).
+- **FFI is partial and import-only:** the C backend imports supported scalar C ABI functions through `extern "C"`; `--link-dir`/`--link-lib` are explicit, and C plus Rust `extern "C"` fixtures exercise the boundary. C exports, structs, callbacks, variadic functions, and generated headers remain deferred.
+- **Raw pointers are a restricted C-backend subset:** only `*int` and `*mut int` are supported; dereference, write, and offset require `unsafe`. There is no general borrow checker, pointer provenance, null, bounds, alignment, aliasing, or lifetime analysis.
+- Generics/traits/`Option`/`Result`, owned dynamic arrays/slices/tuples, and a general async/concurrency/socket runtime remain deferred design work. See the [2.4.0 release gate](docs/ROADMAP-2.4.0.md) and follow-ups [#138](https://github.com/Yassine-Jemi01/ylang/issues/138), [#144–#148](https://github.com/Yassine-Jemi01/ylang/issues).
 
 See the [language specification](docs/language-spec.md), the [2.4 roadmap](docs/ROADMAP-2.4.0.md),
 and the [unreleased 2.4 changelog](docs/CHANGELOG-2.4.0.md) for exact scope.
