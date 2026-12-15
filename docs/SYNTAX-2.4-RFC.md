@@ -1,11 +1,11 @@
 # YLang 2.4 Syntax Redesign — RFC
 
 **Status:** Draft — design decisions recorded, grammar not yet frozen
-**Target:** YLang 2.4 experimental development
+**Target:** broader syntax design; not a complete 2.4.0 release commitment
 **Branch:** `feat/2.4-syntax-redesign`
 **Stable line:** YLang 2.3 remains unchanged
 
-This RFC defines the direction of the syntax redesign. The approved feature and memory-model decisions are recorded in [YLANG-2.4-DECISIONS.md](YLANG-2.4-DECISIONS.md). Neither document claims that the listed features are implemented.
+This RFC records possible syntax direction, not a list of features promised in YLang 2.4.0. The actual release subset is defined by [ROADMAP-2.4.0.md](ROADMAP-2.4.0.md). Raw pointers/unsafe ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generics ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), dynamic collections ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and general async/concurrency ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)) remain deferred design work. The approved design notes are recorded in [YLANG-2.4-DECISIONS.md](YLANG-2.4-DECISIONS.md). Neither document claims that the listed features are implemented.
 
 ## 1. Goals
 
