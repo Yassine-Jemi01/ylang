@@ -65,4 +65,4 @@ jobs:
           nix profile install .#default --profile "$profile"
           "$profile/bin/ylang" --version
       - name: Build optional runtimes in the development shell
-        run: nix develop --command bash -c 'make clean all && make test && make gui voice'
+        run: nix develop --command bash -c 'export YLANG_PATH="$PWD/stdlib"; make clean all && make test && make gui voice gui-test voice-test'
