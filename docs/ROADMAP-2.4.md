@@ -1,10 +1,12 @@
 # YLang 2.4 — General-Purpose Capability Expansion
 
-**Status:** development roadmap  
-**Base:** YLang 2.3 development line  
+**Status:** aspirational capability roadmap; not a committed 2.4.0 release checklist  
+**Base:** YLang 2.3.0 stable compatibility line  
 **Goal:** remove artificial language and toolchain limitations that prevent users from implementing real-world systems, application, game, networking, and tooling projects in YLang.
 
-This roadmap is a capability target, not a claim that every project can be built without platform, hardware, algorithmic, or ecosystem constraints. YLang must expose the capabilities needed to implement such projects directly, with documented safety rules and tested platform support.
+This roadmap is a long-term capability target, not a claim that every project can be built without platform, hardware, algorithmic, or ecosystem constraints. It predates the narrower 2.4.0 release acceptance gate and must not be read as a promise that every P0/P1/P2 workstream ships in 2.4. YLang must expose the capabilities needed to implement such projects directly, with documented safety rules and tested platform support.
+
+**For the actual YLang 2.4.0 release scope, use [ROADMAP-2.4.0.md](ROADMAP-2.4.0.md).** Design-only workstreams not explicitly promoted there are deferred: FFI v1 ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), raw pointers/unsafe ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generics ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), dynamic collections ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and general async/concurrency/networking ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)). General borrowing/lifetime analysis is separately tracked in [#138](https://github.com/Yassine-Jemi01/ylang/issues/138).
 
 ## Product principles
 
