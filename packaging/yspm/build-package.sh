@@ -56,7 +56,6 @@ doc_files=(
     docs/CHANGELOG-2.0-BETA.md
     docs/MEMORY-MODEL.md
     docs/GAME2D.md
-    docs/WINDOWS.md
     docs/HTTP.md
     docs/PERFORMANCE.md
     docs/SECURITY.md
@@ -100,9 +99,12 @@ mkdir -p "$OUTPUT_DIR"
 test -s "$OUTPUT"
 printf 'Built YSPM package: %s\n' "$OUTPUT"
 
-# Ship the roadmap matching the source version; never label a 2.3 package
-# with the in-progress 2.4 release gate (or omit it from a 2.4 package).
-case "$VERSION" in
-    2.4*) doc_files+=(docs/ROADMAP-2.4.0.md) ;;
-    2.3*) doc_files+=(docs/ROADMAP-2.3.0.md) ;;
-esac
+# Include the roadmap that matches the package version. The roadmap must be
+# copied before invoking YSPM; appending it after package creation omits it.
+roadmap="docs/ROADMAP-$VERSION.md"
+if [[ -f "$ROOT/$roadmap" ]]; then
+    doc_files+=("$roadmap")
+else
+    echo "build-yspm-package: missing version-matched roadmap: $roadmap" >&2
+    exit 1
+fi
