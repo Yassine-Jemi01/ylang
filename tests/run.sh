@@ -214,6 +214,19 @@ if ./build/ylang check build/invalid-constant-shift-count.yl > build/invalid-con
 fi
 grep -Fq "Bitwise shift count is outside the valid range" build/invalid-constant-shift-count.out
 
+cat > build/invalid-computed-shift-count.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 << (32 + 32);
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-computed-shift-count.yl > build/invalid-computed-shift-count.out 2>&1; then
+    echo "FAIL: computed constant shift count outside 0..63 was accepted" >&2
+    exit 1
+fi
+grep -Fq "Bitwise shift count is outside the valid range" build/invalid-computed-shift-count.out
+
+
 
 cat > build/invalid-bitwise-operands.yl <<'EOF'
 fn int main() {
