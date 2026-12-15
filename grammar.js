@@ -132,13 +132,14 @@ module.exports = grammar({
       const table = [
         [prec.left, 11, choice("*", "/", "%")],
         [prec.left, 10, choice("+", "-")],
-        [prec.left, 9, choice("<", "<=", ">", ">=")],
-        [prec.left, 8, choice("==", "!=")],
-        [prec.left, 7, "&"],
-        [prec.left, 6, "^"],
-        [prec.left, 5, "|"],
-        [prec.left, 4, "and"],
-        [prec.left, 3, "or"],
+        [prec.left, 9, choice("<<", ">>")],
+        [prec.left, 8, choice("<", "<=", ">", ">=")],
+        [prec.left, 7, choice("==", "!=")],
+        [prec.left, 6, "&"],
+        [prec.left, 5, "^"],
+        [prec.left, 4, "|"],
+        [prec.left, 3, "and"],
+        [prec.left, 2, "or"],
       ];
       return choice(...table.map(([fn, precedence, operator]) =>
         fn(precedence, seq(
