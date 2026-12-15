@@ -90,7 +90,7 @@ function Header() {
         </button>
         <nav className={`site-nav ${menuOpen ? 'site-nav--open' : ''}`} aria-label="Main navigation">
           <a href="#language" onClick={() => setMenuOpen(false)}>Language</a>
-          <a href="#preview" onClick={() => setMenuOpen(false)}>2.2 features</a>
+          <a href="#preview" onClick={() => setMenuOpen(false)}>2.4 development</a>
           <a href="#install" onClick={() => setMenuOpen(false)}>Get started</a>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
@@ -110,7 +110,7 @@ function Header() {
                   <a href={`${SITE}learn/reference/HTTP.html`}><FiCode /> HTTP & API requests <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}learn/reference/DEBUGGER.html`}><FiTerminal /> Debugger (experimental) <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`${SITE}learn/reference/DEBUGGER.html`}><FiTerminal /> Debugger CLI subset <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
                   <a href={`${SITE}learn/reference/CLI.html`}><FiTerminal /> CLI reference <FiArrowUpRight className="menu-external" /></a>
@@ -122,7 +122,13 @@ function Header() {
                   <a href={`${SITE}learn/reference/JSON.html`}><FiCode /> JSON support <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}learn/reference/CHANGELOG-2.3.0.html`}><FiLayers /> 2.3 release notes <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`${SITE}learn/reference/CHANGELOG-2.3.0.html`}><FiLayers /> 2.3 stable release notes <FiArrowUpRight className="menu-external" /></a>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className="resource-menu-item" asChild>
+                  <a href={`${SITE}learn/reference/CHANGELOG-2.4.0.html`}><FiLayers /> 2.4 development changelog <FiArrowUpRight className="menu-external" /></a>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className="resource-menu-item" asChild>
+                  <a href={`${SITE}learn/reference/ROADMAP-2.4.0.html`}><FiLayers /> 2.4 completion roadmap <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
                   <a href={`${SITE}classic.html`}><FiLayers /> Classic homepage <FiArrowUpRight className="menu-external" /></a>
@@ -274,65 +280,70 @@ function LanguageSection() {
 }
 
 
-function ExperimentalSection() {
+function DevelopmentSection() {
   return (
     <section className="section preview-section" id="preview">
       <div className="container">
         <div className="section-heading">
-          <p className="eyebrow"><span className="eyebrow-mark" /> 2.2 / RELEASED</p>
-          <h2>Build beyond the stable core.</h2>
-          <p>YLang 2.2.0 adds these capabilities while keeping their experimental boundaries explicit. Read the release notes and guides before relying on them in production.</p>
+          <p className="eyebrow"><span className="eyebrow-mark" /> 2.4 / IN DEVELOPMENT</p>
+          <h2>More control. Clear boundaries.</h2>
+          <p>YLang 2.4 is under development; 2.3.0 remains the latest stable release. These cards describe the bounded 2.4 development scope, not a released compatibility promise. Check the roadmap for pending verification gates.</p>
         </div>
         <div className="feature-grid preview-grid">
           <FeatureCard
             number="01"
-            icon={<FiLayers />}
-            title="HTTP and API requests"
-            description="Call HTTP/HTTPS endpoints with custom headers, request bodies, status codes, response headers, and bounded responses."
-            meta="EXPERIMENTAL · LIBCURL"
+            icon={<FiCheck />}
+            title="Explicit mutability"
+            description="Bindings declared with let are immutable by default. Use mut or let mut when reassignment is intended; immutable reassignment is rejected."
+            meta="LET · MUT · COMPILE-TIME CHECKS"
           />
           <FeatureCard
             number="02"
             icon={<FiCode />}
-            title="Async HTTP tasks"
-            description="Queue concurrent HTTP tasks, await their response bodies, or cancel requests before consuming the result."
-            meta="FIRST ASYNC SLICE"
+            title="Integer bitwise operators"
+            description="The C backend supports AND, OR, XOR, complement, and shifts with integer type checks, defined precedence, and checked shift counts."
+            meta="C BACKEND · INTEGER ONLY"
           />
           <FeatureCard
             number="03"
-            icon={<FiTerminal />}
-            title="Source-aware debugging"
-            description="Build with debug symbols and use GDB or LLDB with YLang source-line mappings from the command line."
-            meta="GDB · LLDB · CLI"
+            icon={<FiLayers />}
+            title="Structs and enums"
+            description="The documented subset includes typed structs, unit enums, and exhaustive matching. Payload variants, methods, and recursive by-value layouts are excluded."
+            meta="BOUNDED LANGUAGE SUBSET"
           />
           <FeatureCard
             number="04"
-            icon={<FiCode />}
-            title="JSON text API"
-            description="Parse, validate, inspect, escape, and format bounded JSON documents with native standard-library helpers."
-            meta="NATIVE JSON · 16 MiB LIMIT"
+            icon={<FiCpu />}
+            title="Ownership and binary I/O"
+            description="The C backend includes move-and-cleanup owned strings and synchronous byte-oriented file and buffer APIs. General borrowing and lifetime checking are not included."
+            meta="C BACKEND · OWNED STRINGS"
           />
           <FeatureCard
             number="05"
+            icon={<FiCode />}
+            title="HTTP and JSON"
+            description="Use bounded libcurl HTTP tasks and pull streams alongside native JSON parsing and immutable raw-text builders. This is not general-purpose async/await."
+            meta="LIBCURL · JSON · BOUNDED TASKS"
+          />
+          <FeatureCard
+            number="06"
             icon={<FiMonitor />}
-            title="Measured tooling"
-            description="Run repeatable compile/runtime benchmarks, expand regression coverage, and use editor commands for diagnostics and debugging."
-            meta="BENCHMARKS · EDITORS"
+            title="GUI, Voice and editors"
+            description="The 2.4 test scope covers Linux SDL2 dummy-video GUI/Game2D and mock/headless Voice lifecycle paths. Editor syntax support is improving; full Zed runtime packaging is deferred."
+            meta="HEADLESS TEST SCOPE · EDITOR TOOLING"
           />
         </div>
         <div className="preview-links">
-          <a className="text-link" href={SITE + 'learn/reference/HTTP.html'}>HTTP and async task guide <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/ROADMAP-2.4.0.html'}>2.4 completion roadmap <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.4.0.html'}>2.4 development changelog <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/HTTP.html'}>HTTP and streaming guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/JSON.html'}>JSON standard-library guide <FiArrowUpRight aria-hidden="true" /></a>
-          <a className="text-link" href={SITE + 'learn/reference/DEBUGGER.html'}>Debugger guide <FiArrowUpRight aria-hidden="true" /></a>
-          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.2.0.html'}>YLang 2.2.0 release notes <FiArrowUpRight aria-hidden="true" /></a>
-          <a className="text-link" href={SITE + 'learn/reference/SECURITY.html'}>Security model and HTTP defaults <FiArrowUpRight aria-hidden="true" /></a>
-          <a className="text-link" href={SITE + 'learn/reference/PERFORMANCE.html'}>Performance benchmarks <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/DEBUGGER.html'}>Debugger CLI guide <FiArrowUpRight aria-hidden="true" /></a>
         </div>
       </div>
     </section>
   );
 }
-
 function InstallSection() {
   return (
     <section className="section install-section" id="install">
@@ -342,7 +353,7 @@ function InstallSection() {
           <h2>From source to<br /><span>your first build.</span></h2>
           <p>Build the compiler, check a program, then produce a native executable. The repository includes the compiler, tests, and language documentation.</p>
           <a className="text-link" href={BOOK}>Follow the getting-started guide <FiArrowUpRight aria-hidden="true" /></a>
-          <div className="install-note"><span className="note-mark">i</span><p>The default workflow uses the C backend. The NASM backend, GUI/Game2D APIs, and native Windows path are experimental.</p></div>
+          <div className="install-note"><span className="note-mark">i</span><p>The default workflow uses the C backend. NASM has a limited documented subset; GUI/Game2D and Voice 2.4 checks cover Linux headless/mock lifecycles only. Full Windows parity, NixOS runtime validation, general borrowing, and full YSPM security lifecycle remain deferred.</p></div>
         </div>
         <div className="install-panel">
           <div className="install-panel-heading">
@@ -439,7 +450,7 @@ export default function App() {
         <Hero />
         <Ecosystem />
         <LanguageSection />
-        <ExperimentalSection />
+        <DevelopmentSection />
         <InstallSection />
         <NextSteps />
       </main>
