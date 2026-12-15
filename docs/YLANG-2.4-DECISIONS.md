@@ -4,7 +4,7 @@
 **Branch:** `feat/2.4-syntax-redesign`
 **Compatibility:** YLang 2.3 remains the stable compatibility line. No 2.4 change may silently alter 2.3 behavior.
 
-This document records decisions approved for YLang 2.4. Approval at the design level does not mean a feature is implemented. A feature is complete only after lexer/parser, semantic analysis, code generation/runtime, diagnostics, tests, and documentation support it.
+This document records design decisions proposed for the broader YLang 2.4 development effort. Approval at the design level does not mean a feature is implemented or committed to the 2.4.0 stable release. The authoritative release scope is [ROADMAP-2.4.0.md](ROADMAP-2.4.0.md); proposals not explicitly promoted there are deferred. In particular, FFI v1 ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), raw pointers/unsafe ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generics ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), dynamic collections ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and general async/concurrency ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)) remain design work. A feature is complete only after lexer/parser, semantic analysis, code generation/runtime, diagnostics, tests, and documentation support it.
 
 ## 1. Surface syntax
 
