@@ -2789,3 +2789,87 @@ if ./build/ylang check build/tuple-type-mismatch.yl > build/tuple-type-mismatch.
     exit 1
 fi
 grep -Fq "Variable initializer type mismatch" build/tuple-type-mismatch.out
+
+
+# YLang 2.4 tuple return values and evaluation-order guarantees.
+# Calls nested inside tuple literals must execute from left to right, even
+# when the tuple is nested and returned by value from a function.
+cat > build/tuple-return-order.yl <<'EOF'
+fn int tuple_first() {
+    print(1);
+    return 10;
+}
+
+fn int tuple_second() {
+    print(2);
+    return 20;
+}
+
+fn int tuple_third() {
+    print(3);
+    return 30;
+}
+
+fn (int, int) tuple_pair_from_calls() {
+    return (tuple_first(), tuple_second());
+}
+
+fn ((int, int), int) tuple_nested_from_calls() {
+    return ((tuple_first(), tuple_second()), tuple_third());
+}
+
+fn int main() {
+    let pair: (int, int) = tuple_pair_from_calls();
+    print(pair.0, pair.1);
+
+    let nested: ((int, int), int) = tuple_nested_from_calls();
+    print(nested.0.0, nested.0.1, nested.1);
+    print(nested == ((10, 20), 30));
+    return 0;
+}
+EOF
+./build/ylang check build/tuple-return-order.yl >/dev/null
+./build/ylang build build/tuple-return-order.yl -o build/tuple-return-order >/dev/null
+cat > build/tuple-return-order.expected <<'EOF'
+1
+2
+10 20
+1
+2
+3
+10 20 30
+true
+EOF
+./build/tuple-return-order > build/tuple-return-order.out
+diff -u build/tuple-return-order.expected build/tuple-return-order.out
+
+# An immutable tuple binding does not become mutable through element access.
+cat > build/tuple-immutable-element-write.yl <<'EOF'
+fn int main() {
+    let pair: (int, int) = (1, 2);
+    pair.0 = 3;
+    return pair.0;
+}
+EOF
+if ./build/ylang check build/tuple-immutable-element-write.yl > build/tuple-immutable-element-write.out 2>&1; then
+    echo "FAIL: tuple element assignment bypassed immutable binding checks" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to an immutable binding." build/tuple-immutable-element-write.out
+
+# Tuple type declarations are capped at the same 64-element limit as tuple values.
+{
+    printf 'fn int main() {\n    let too_many: ('
+    i=0
+    while [ "$i" -lt 65 ]; do
+        [ "$i" -eq 0 ] || printf ', '
+        printf 'int'
+        i=$((i + 1))
+    done
+    printf ') = 0;\n    return 0;\n}\n'
+} > build/tuple-too-many-type-elements.yl
+if ./build/ylang check build/tuple-too-many-type-elements.yl > build/tuple-too-many-type-elements.out 2>&1; then
+    echo "FAIL: a tuple type with more than 64 elements was accepted" >&2
+    exit 1
+fi
+grep -Fq "A tuple type cannot contain more than 64 element types." build/tuple-too-many-type-elements.out

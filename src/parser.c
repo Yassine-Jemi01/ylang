@@ -254,8 +254,13 @@ static YType parse_type(Parser *p)
                            "Tuple elements must be scalar, struct, enum, pointer, or nested tuple values.");
                 valid = false;
             }
-            elements = arena_vector_append(&p->compiler->arena, elements, count,
-                                           sizeof(*elements), &element);
+            /* Keep malformed or adversarial tuple type lists from growing
+               the compiler's type vector without bound. The parser still
+               consumes every element so it can recover at the closing ')'. */
+            if (count < 64U) {
+                elements = arena_vector_append(&p->compiler->arena, elements, count,
+                                               sizeof(*elements), &element);
+            }
             count++;
             if (!match(p, TOKEN_COMMA)) break;
         } while (p->current.type != TOKEN_RIGHT_PAREN);
@@ -265,6 +270,12 @@ static YType parse_type(Parser *p)
             diagnostic(p->compiler, opening, "error", "E2171",
                        "A tuple type must contain at least two element types.",
                        "Use a tuple type such as (int, string).");
+            return TYPE_ERROR;
+        }
+        if (count > 64U) {
+            diagnostic(p->compiler, opening, "error", "E2171",
+                       "A tuple type cannot contain more than 64 element types.",
+                       "Keep tuple types at 64 elements or fewer, or declare a struct for larger records.");
             return TYPE_ERROR;
         }
         if (!valid || p->compiler->had_error) {

@@ -215,7 +215,7 @@ const char *ylang_type_name(Compiler *compiler, YType type)
 
 YType ylang_type_make_tuple(Compiler *compiler, YType *elements, size_t count)
 {
-    if (!compiler || !elements || count < 2U) return TYPE_ERROR;
+    if (!compiler || !elements || count < 2U || count > 64U) return TYPE_ERROR;
     for (size_t i = 0; i < compiler->composite_count; i++) {
         CompositeType *existing = compiler->composites[i];
         if (existing->kind != COMPOSITE_TUPLE ||
