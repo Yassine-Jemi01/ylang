@@ -51,7 +51,7 @@ jobs:
       - name: Build compiler
         run: ${{ steps.compiler.outputs.make }} clean all CC="${{ steps.compiler.outputs.cc }}"
       - name: Build optional GUI runtime
-        run: ${{ steps.compiler.outputs.make }} gui gui-example game2d-example CC="${{ steps.compiler.outputs.cc }}"
+        run: ${{ steps.compiler.outputs.make }} gui gui-example game2d-example gui-test CC="${{ steps.compiler.outputs.cc }}"
       - name: Build responsive TUI example
         run: ${{ steps.compiler.outputs.make }} tui-example CC="${{ steps.compiler.outputs.cc }}"
       - name: Build optional Voice runtime and YLang example
