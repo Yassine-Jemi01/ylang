@@ -2902,3 +2902,22 @@ cat > build/tuple-array.expected <<'EOF'
 EOF
 ./build/tuple-array > build/tuple-array.out
 diff -u build/tuple-array.expected build/tuple-array.out
+
+
+# Type nesting is bounded and produces a source diagnostic instead of exhausting
+# the parser's C stack on deeply nested tuple types.
+{
+    type='(int, int)'
+    i=0
+    while [ "$i" -lt 66 ]; do
+        type="($type, int)"
+        i=$((i + 1))
+    done
+    printf 'fn int main() {\\n    let value: %s = 0;\\n    return 0;\\n}\\n' "$type" \
+        > build/type-depth.yl
+}
+if ./build/ylang check build/type-depth.yl > build/type-depth.out 2>&1; then
+    echo "FAIL: an excessively nested tuple type was accepted" >&2
+    exit 1
+fi
+grep -Fq "Type nesting exceeds the maximum supported depth of 64." build/type-depth.out

@@ -30,6 +30,7 @@ typedef struct {
     int base_column;
     unsigned expression_depth;
     unsigned statement_depth;
+    unsigned type_depth;
     bool statement_depth_reported;
 } Parser;
 
@@ -230,7 +231,35 @@ static bool parser_type_contains_struct(Compiler *compiler, YType type,
     return false;
 }
 
-static YType parse_type(Parser *p)
+static YType parse_type(Parser *p);
+
+static void skip_excessive_type(Parser *p)
+{
+    if (p->current.type == TOKEN_LEFT_PAREN) {
+        unsigned nesting = 0U;
+        do {
+            if (p->current.type == TOKEN_LEFT_PAREN) nesting++;
+            else if (p->current.type == TOKEN_RIGHT_PAREN && nesting > 0U)
+                nesting--;
+            advance_parser(p);
+        } while (p->current.type != TOKEN_EOF && nesting > 0U);
+        return;
+    }
+
+    /* The other recursive form currently supported is a chain of raw pointer
+       modifiers ending in one named base type. Consume it iteratively. */
+    while (match(p, TOKEN_STAR)) (void)match(p, TOKEN_MUT);
+    if (p->current.type == TOKEN_IDENTIFIER) {
+        advance_parser(p);
+    } else if (p->current.type != TOKEN_COMMA &&
+               p->current.type != TOKEN_RIGHT_PAREN &&
+               p->current.type != TOKEN_SEMICOLON &&
+               p->current.type != TOKEN_EOF) {
+        advance_parser(p);
+    }
+}
+
+static YType parse_type_impl(Parser *p)
 {
     if (match(p, TOKEN_LEFT_PAREN)) {
         Token opening = p->previous;
@@ -328,6 +357,22 @@ static YType parse_type(Parser *p)
     diagnostic(p->compiler, token, "error", "E2002", "Unknown type name.",
                "Available built-in types are int, i8, i16, i32, i64, u8, u16, u32, u64, byte, float, bool, char, string, and void; user-defined enums and structs must be declared before use.");
     return TYPE_ERROR;
+}
+
+static YType parse_type(Parser *p)
+{
+    enum { YLANG_MAX_TYPE_NESTING = 64 };
+    if (p->type_depth >= YLANG_MAX_TYPE_NESTING) {
+        diagnostic(p->compiler, p->current, "error", "E2174",
+                   "Type nesting exceeds the maximum supported depth of 64.",
+                   "Simplify the nested type or declare an intermediate struct.");
+        skip_excessive_type(p);
+        return TYPE_ERROR;
+    }
+    p->type_depth++;
+    YType type = parse_type_impl(p);
+    p->type_depth--;
+    return type;
 }
 
 const char *type_name(YType type)
