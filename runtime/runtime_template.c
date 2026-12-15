@@ -1753,6 +1753,23 @@ static int64_t yl_mod_i64(int64_t a, int64_t b) {
     if (a == INT64_MIN && b == -1) return 0;
     return a % b;
 }
+static int64_t yl_shift_left_i64(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("bitwise shift count must be between 0 and 63");
+    uint64_t bits = (uint64_t)value << (unsigned)count;
+    int64_t result;
+    memcpy(&result, &bits, sizeof(result));
+    return result;
+}
+static int64_t yl_shift_right_i64(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("bitwise shift count must be between 0 and 63");
+    if (count == 0) return value;
+    uint64_t bits = (uint64_t)value;
+    uint64_t shifted = bits >> (unsigned)count;
+    if (value < 0) shifted |= UINT64_MAX << (64U - (unsigned)count);
+    int64_t result;
+    memcpy(&result, &shifted, sizeof(result));
+    return result;
+}
 static double yl_div_f64(double a, double b) {
     if (b == 0.0) yl_runtime_error("floating-point division by zero");
     return a / b;
