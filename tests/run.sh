@@ -120,6 +120,32 @@ for feature_flag in YLANG_USE_JSON YLANG_USE_BINARY YLANG_USE_TUI YLANG_USE_VOIC
     grep -Fxq -- "-D${feature_flag}=1" build/optional-feature-imports-argv
 done
 
+
+# YLang 2.4 mutability contract: let is immutable, mut is explicitly reassignable.
+cat > build/immutable-let.yl <<'EOF'
+fn int main() {
+    let count: int = 0;
+    count = 1;
+    return count;
+}
+EOF
+if ./build/ylang check build/immutable-let.yl > build/immutable-let.out 2>&1; then
+    echo "FAIL: 2.4 let binding unexpectedly allowed reassignment" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to an immutable binding" build/immutable-let.out
+cat > build/mutable-binding.yl <<'EOF'
+fn int main() {
+    mut count: int = 0;
+    count = count + 1;
+    count = count + 1;
+    print(count);
+    return 0;
+}
+EOF
+./build/ylang build build/mutable-binding.yl -o build/mutable-binding >/dev/null
+[ "$(./build/mutable-binding)" = "2" ]
+
 # Explicit fixed-size array types must agree with their initializer length.
 cat > build/fixed-array-size.yl <<'EOF'
 fn int main() {
