@@ -180,7 +180,7 @@ are not supported yet. The established C backend remains the default. A backend-
 
 ## Structs (2.4 development scope)
 
-This experimental feature set includes typed struct declarations, positional construction, field reads, struct values passed to or returned from functions, and type-checked mutable field assignment in the C backend. NASM deliberately rejects struct values for now. See [struct reference](docs/STRUCTS.md) and [runnable example](examples/structs.yl).
+This feature set includes typed struct declarations, positional construction, field reads, struct values passed to or returned from functions, and type-checked mutable field assignment in the C backend. NASM deliberately rejects struct values for now. See [struct reference](docs/STRUCTS.md) and [runnable example](examples/structs.yl).
 
 ## Typed enums (2.4 development scope)
 
@@ -202,6 +202,43 @@ function main() -> int {
 ```
 
 See [enum reference](docs/ENUMS.md) and [runnable example](examples/enums.yl). Payload variants, generic enums, and matching bindings are not implemented in this milestone.
+
+## YLang 2.4 language additions
+
+The 2.4 development branch adds the following syntax and C-backend behavior;
+these additions do not change the stable 2.3.0 release contract.
+
+```yl
+const LIMIT: int = 100;
+
+fn int add(left: int, right: int) {
+    return left + right;
+}
+
+fn int main() {
+    let initial: int = 10;
+    mut score: int = initial;
+    score = add(score, 5);
+
+    let mask: int = score & 0xff;
+    let shifted: int = mask << 1;
+    let small: i16 = 120;
+
+    print(shifted, small, LIMIT);
+    return 0;
+}
+```
+
+- `let name: Type` is immutable; `mut name: Type` and `let mut name: Type`
+  allow reassignment.
+- `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, and `u64` are
+  fixed-width integer types; `byte` is the unsigned 8-bit alias.
+- Integer bitwise and shift operators are supported by the C backend. The
+  experimental NASM backend does not claim parity for these operators.
+- General borrowing and a lifetime checker are not part of 2.4.
+
+See the [language specification](docs/language-spec.md), the [2.4 roadmap](docs/ROADMAP-2.4.0.md),
+and the [unreleased 2.4 changelog](docs/CHANGELOG-2.4.0.md) for exact scope.
 
 ## Terminal input and output
 
