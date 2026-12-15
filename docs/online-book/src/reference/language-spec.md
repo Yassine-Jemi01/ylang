@@ -72,6 +72,43 @@ function main() -> int {
 
 Declare an enum before using its type. Refer to variants with `EnumName.Variant`. Values of different enum types cannot be mixed, and a variant can be passed to or returned from a function with the same enum type. Variants currently have no payloads. A statement `match (value) { EnumName.Variant -> { ... } }` must contain exactly one arm for every variant; missing and duplicate arms are errors. For this milestone, the matched expression must not contain calls or assignments. Enum formatting with `print`, importing enum types across module boundaries, payload variants, and explicit numeric discriminants are not implemented yet. The C backend and the experimental NASM backend represent these unit variants as integer values while semantic analysis preserves their distinct YLang types.
 
+## YLang 2.4 development additions
+
+The following syntax is being developed for 2.4 and is not part of the 2.3 stable-core compatibility contract.
+
+### Function declaration syntax
+
+The 2.4 parser accepts a return-type-first function form with name-first typed parameters:
+
+```yl
+fn int add(left: int, right: int) {
+    return left + right;
+}
+```
+
+The existing `function name(Type value) -> Type` spelling remains accepted for migration compatibility.
+
+### Explicit mutability
+
+Bindings are immutable by default. Use `mut name: Type` or `let mut name: Type` when reassignment is required. `let name: Type` creates an immutable binding. The legacy `let const Type NAME` spelling remains accepted during the migration window.
+
+```yl
+let limit: int = 10;
+let mut score: int = 0;
+score = score + 1;
+```
+
+### Bitwise integer operators
+
+The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), and complement (`~`). Binary operators require two `int` operands, and complement requires one `int`; using floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators, matching the conventional C-like precedence order. These operators are not currently supported by the experimental NASM backend.
+
+```yl
+let int flags = 6 | 1 & 3; // 7
+let int masked = flags & 3; // 3
+let int changed = flags ^ 1;
+let int inverted = ~0; // -1
+```
+
 ## 5. Literals and strings
 
 ```ylang
