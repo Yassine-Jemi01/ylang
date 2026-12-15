@@ -812,6 +812,14 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             expr->as.assign.variable = var;
+            if (ylang_type_is_dynamic_array(c, target_type)) {
+                diagnostic(c, expr->token, "error", "E2178",
+                           "Array<int> bindings cannot be reassigned.",
+                           "Use array.push/array.resize to change contents, or create a new owner with move(name).");
+                (void)check_expr(checker, expr->as.assign.right);
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (expr->as.assign.is_compound &&
                 target_type != TYPE_INT && target_type != TYPE_FLOAT) {
                 diagnostic(c, expr->token, "error", "E2095",
@@ -1196,6 +1204,88 @@ static YType check_expr(Checker *checker, Expr *expr)
             return expr->type;
         }
         case EXPR_CALL: {
+            if (strncmp(expr->as.call.name, "array.", 6U) == 0) {
+                const char *name = expr->as.call.name;
+                size_t expected = strcmp(name, "array.new") == 0 ? 1U :
+                    (strcmp(name, "array.push") == 0 || strcmp(name, "array.get") == 0 ||
+                     strcmp(name, "array.resize") == 0 ? 2U :
+                    (strcmp(name, "array.set") == 0 ? 3U :
+                    (strcmp(name, "array.length") == 0 || strcmp(name, "array.free") == 0 ? 1U : SIZE_MAX)));
+                if (expected == SIZE_MAX) {
+                    diagnostic(c, expr->token, "error", "E2176",
+                               "Unknown dynamic array operation.",
+                               "Use array.new, array.push, array.get, array.set, array.resize, array.length, or array.free.");
+                    for (size_t i = 0; i < expr->as.call.count; i++)
+                        (void)check_expr(checker, expr->as.call.args[i]);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                if (expr->as.call.count != expected) {
+                    char suggestion[256];
+                    (void)snprintf(suggestion, sizeof(suggestion),
+                        "%s expects %zu argument(s), but received %zu.",
+                        name, expected, expr->as.call.count);
+                    diagnostic(c, expr->token, "error", "E2176",
+                               "Incorrect number of dynamic array arguments.", suggestion);
+                }
+
+                if (strcmp(name, "array.new") == 0) {
+                    YType capacity_type = expr->as.call.count
+                        ? check_expr(checker, expr->as.call.args[0]) : TYPE_ERROR;
+                    if (capacity_type != TYPE_INT && capacity_type != TYPE_ERROR) {
+                        diagnostic(c, expr->as.call.args[0]->token, "error", "E2176",
+                                   "array.new expects an int initial capacity.",
+                                   "Use array.new(0) or array.new(capacity).");
+                    }
+                    c->uses_dynamic_array = true;
+                    expr->type = ylang_type_make_dynamic_array(c, TYPE_INT);
+                    return expr->type;
+                }
+
+                Expr *owner_expr = expr->as.call.count ? expr->as.call.args[0] : NULL;
+                YType owner_type = owner_expr ? check_expr(checker, owner_expr) : TYPE_ERROR;
+                if (!owner_expr || owner_expr->kind != EXPR_NAME ||
+                    !owner_expr->as.name.variable ||
+                    !ylang_type_is_dynamic_array(c, owner_type)) {
+                    diagnostic(c, expr->token, "error", "E2176",
+                               "This array operation requires a named Array<int> owner.",
+                               "Store the result of array.new(...) or a function returning Array<int> in a variable first.");
+                    for (size_t i = 1; i < expr->as.call.count; i++)
+                        (void)check_expr(checker, expr->as.call.args[i]);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+
+                c->uses_dynamic_array = true;
+                bool valid = true;
+                for (size_t i = 1; i < expr->as.call.count; i++) {
+                    YType actual = check_expr(checker, expr->as.call.args[i]);
+                    if (actual != TYPE_INT && actual != TYPE_ERROR) {
+                        diagnostic(c, expr->as.call.args[i]->token, "error", "E2176",
+                                   "Array indices, lengths, and Array<int> values must have type int.",
+                                   "Pass an int value to this operation.");
+                        valid = false;
+                    }
+                }
+                if (!valid) {
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+
+                if (strcmp(name, "array.free") == 0) {
+                    VarDecl *owner = owner_expr->as.name.variable;
+                    owner->moved = true;
+                    owner->initialized = false;
+                    expr->type = TYPE_BOOL;
+                } else if (strcmp(name, "array.get") == 0 ||
+                           strcmp(name, "array.length") == 0) {
+                    expr->type = TYPE_INT;
+                } else {
+                    expr->type = TYPE_BOOL;
+                }
+                return expr->type;
+            }
+
             if (strcmp(expr->as.call.name, "move") == 0 &&
                 !resolve_function(checker, "move")) {
                 if (expr->as.call.count != 1U) {
@@ -1222,10 +1312,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
-                if (!is_movable_string_type(argument_type) || source->is_array) {
+                bool movable_string = is_movable_string_type(argument_type) &&
+                                      !source->is_array;
+                bool movable_array = ylang_type_is_dynamic_array(c, argument_type);
+                if (!movable_string && !movable_array) {
                     diagnostic(c, argument->token, "error", "E2112",
-                               "Only scalar string or owned_string variables can be moved.",
-                               "Use move(name) with a local variable whose type is string or owned_string.");
+                               "move() requires a supported owned string or Array<int> variable.",
+                               "Use move(name) to transfer an owned value to a new binding, function parameter, or return value.");
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
@@ -1239,10 +1332,10 @@ static YType check_expr(Checker *checker, Expr *expr)
                     }
                 }
                 if (source->is_global ||
-                    (argument_type != TYPE_OWNED_STRING && is_parameter)) {
+                    (movable_string && argument_type != TYPE_OWNED_STRING && is_parameter)) {
                     diagnostic(c, argument->token, "error", "E2113",
                                "move() cannot transfer a global or a borrowed string parameter.",
-                               "Use move() on a local string, or on an owned_string parameter that the function owns.");
+                               "Use move() on a local owned value, or on an owned function parameter.");
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
@@ -1875,6 +1968,16 @@ static YType check_expr(Checker *checker, Expr *expr)
                                    "Function array element type mismatch.",
                                    "Pass an array whose element type matches the parameter declaration.");
                     }
+                } else if (ylang_type_is_dynamic_array(c, param->type)) {
+                    if (arg_type != param->type) {
+                        diagnostic(c, arg->token, "error", "E2177",
+                                   "Function parameter expects Array<int>.",
+                                   "Pass an Array<int> value.");
+                    } else if (arg->kind == EXPR_NAME) {
+                        diagnostic(c, arg->token, "error", "E2177",
+                                   "Passing an Array<int> variable copies ownership.",
+                                   "Transfer the array explicitly with move(name).");
+                    }
                 } else if (param->type == TYPE_OWNED_STRING &&
                            arg_type == TYPE_OWNED_STRING && arg->kind == EXPR_NAME) {
                     diagnostic(c, arg->token, "error", "E2115",
@@ -2154,6 +2257,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         }
         case STMT_VAR: {
             VarDecl *var = stmt->as.variable;
+            if (ylang_type_is_dynamic_array(c, var->type)) c->uses_dynamic_array = true;
             if (var->type == TYPE_OWNED_STRING && var->is_array) {
                 diagnostic(c, var->token, "error", "E2118",
                            "Arrays of owned_string are not supported yet.",
@@ -2221,6 +2325,14 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, var->initializer->token, "error", "E2115",
                                "Initializing an owned_string from another variable copies ownership.",
                                "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
+                }
+                if (ylang_type_is_dynamic_array(c, var->type)) {
+                    c->uses_dynamic_array = true;
+                    if (var->initializer->kind == EXPR_NAME) {
+                        diagnostic(c, var->initializer->token, "error", "E2177",
+                                   "Initializing Array<int> from another variable copies ownership.",
+                                   "Use move(name) to transfer the array into its new owner.");
+                    }
                 }
                 if (var->is_compile_time_const &&
                     !global_initializer_is_constant(var->initializer)) {
@@ -2498,6 +2610,13 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, stmt->as.return_value->token, "error", "E2116",
                                "Returning an owned_string variable copies ownership.",
                                "Return move(name) to transfer it to the caller.");
+                } else if (ylang_type_is_dynamic_array(c, expected)) {
+                    c->uses_dynamic_array = true;
+                    if (actual == expected && stmt->as.return_value->kind == EXPR_NAME) {
+                        diagnostic(c, stmt->as.return_value->token, "error", "E2177",
+                                   "Returning an Array<int> variable copies ownership.",
+                                   "Return move(name) to transfer the array to the caller.");
+                    }
                 } else if (actual != TYPE_ERROR && actual != expected) {
                     char suggestion[192];
                     (void)snprintf(suggestion, sizeof(suggestion),
@@ -2533,6 +2652,38 @@ bool check_program(Compiler *c)
         .allowed_assignment = NULL, .allow_array_name = false, .module = NULL,
         .unsafe_depth = 0
     };
+
+    for (size_t m = 0; m < c->module_count; m++) {
+        Module *module = c->modules[m];
+        for (size_t i = 0; i < module->program->global_count; i++) {
+            VarDecl *global = module->program->globals[i];
+            if (ylang_type_is_dynamic_array(c, global->type)) {
+                c->uses_dynamic_array = true;
+                diagnostic(c, global->token, "error", "E2178",
+                           "Global Array<int> owners are not supported.",
+                           "Create owned arrays inside functions so cleanup is tied to a lexical scope.");
+            }
+        }
+        for (size_t i = 0; i < module->program->function_count; i++) {
+            Function *function = module->program->functions[i];
+            if (ylang_type_is_dynamic_array(c, function->return_type))
+                c->uses_dynamic_array = true;
+            for (size_t j = 0; j < function->param_count; j++) {
+                if (ylang_type_is_dynamic_array(c, function->params[j]->type))
+                    c->uses_dynamic_array = true;
+            }
+        }
+    }
+    for (size_t i = 0; i < c->struct_count; i++) {
+        StructDecl *structure = c->structs[i];
+        for (size_t j = 0; j < structure->field_count; j++) {
+            if (ylang_type_is_dynamic_array(c, structure->fields[j]->type)) {
+                diagnostic(c, structure->fields[j]->token, "error", "E2178",
+                           "Array<int> struct fields are not supported yet.",
+                           "Keep dynamic arrays in local bindings or owned function parameters until aggregate drop glue is implemented.");
+            }
+        }
+    }
 
     /* Each source module gets its own global scope. Imported variables are
        added explicitly; private globals remain module-local. */
