@@ -73,6 +73,19 @@ When the generated program exits normally, it writes a line to standard error wi
 
 The test suite includes an opt-in fixture and checks that enabling the diagnostic does not alter normal program output. This instrumentation is diagnostic only; it does not implement borrowing or replace the ownership checks above.
 
+## Raw pointers and unsafe operations — partial C-backend subset
+
+The current 2.4 development branch has a deliberately narrow raw-pointer subset. It is **not** a general reference or borrowing system.
+
+- Pointer types are limited to `*int` and `*mut int`; the C backend represents them as `const int64_t *` and `int64_t *`.
+- `ptr.address_of(name)` and `ptr.address_of_mut(name)` accept only a named `int` variable. The mutable form requires a mutable source binding.
+- `ptr.deref(pointer)`, `ptr.write(pointer, value)`, and `ptr.offset(pointer, count)` must appear inside an `unsafe { ... }` block. The compiler diagnoses an offset outside `unsafe` with `E2170`.
+- Raw pointers are non-owning. Creating one does not extend the source variable's lifetime, keep its storage alive, or prevent later mutation through another path.
+- `unsafe` is an explicit review boundary, not a proof of correctness. The compiler does not check nullness, provenance, alignment, dangling pointers, bounds, aliasing, or lifetime. A pointer offset must remain within the same object or exactly one past it; dereferencing a null, dangling, misaligned, or one-past pointer is undefined behavior in the generated C program.
+- The NASM backend rejects raw-pointer values. Raw pointers are not accepted by the current FFI v1 boundary.
+
+Prefer fixed arrays, checked buffer APIs, or `owned_string` where possible. Use this subset only when the program author can establish and maintain the pointer's validity manually. General references, borrow checking, and lifetime analysis remain deferred to [issue #138](https://github.com/Yassine-Jemi01/ylang/issues/138); the pointer subset remains partial and tracked in [issue #145](https://github.com/Yassine-Jemi01/ylang/issues/145).
+
 ## Deferred borrowing and ownership expansion
 
 Implement this in small, reviewable steps:
