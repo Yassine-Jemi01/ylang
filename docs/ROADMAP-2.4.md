@@ -1,7 +1,7 @@
 # YLang 2.4 — General-Purpose Capability Expansion
 
-**Status:** aspirational capability roadmap; not a committed 2.4.0 release checklist  
-**Base:** YLang 2.3.0 stable compatibility line  
+**Status:** aspirational capability roadmap; not a committed 2.4.0 release checklist
+**Base:** YLang 2.3.0 stable compatibility line
 **Goal:** remove artificial language and toolchain limitations that prevent users from implementing real-world systems, application, game, networking, and tooling projects in YLang.
 
 This roadmap is a long-term capability target, not a claim that every project can be built without platform, hardware, algorithmic, or ecosystem constraints. It predates the narrower 2.4.0 release acceptance gate and must not be read as a promise that every P0/P1/P2 workstream ships in 2.4. YLang must expose the capabilities needed to implement such projects directly, with documented safety rules and tested platform support.
