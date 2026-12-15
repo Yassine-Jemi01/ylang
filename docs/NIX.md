@@ -55,7 +55,7 @@ make
 make test
 ```
 
-The development shell sets `YLANG_PATH=./stdlib`, so named imports can find the source modules in this checkout. SDL2 and SDL2_mixer development dependencies are available for GUI/Game2D and Voice builds. Run `make gui voice` to build the optional runtimes and `SDL_AUDIODRIVER=dummy make voice-test` for the headless Voice lifecycle test. The flake itself remains deferred until a real Nix build, test, install, and run job has passed.
+The development shell sets `YLANG_PATH=./stdlib`, so named imports can find the source modules in this checkout. SDL2 and SDL2_mixer development dependencies are available for GUI/Game2D and Voice builds. In the 2.4 development branch, the documented SDL2 Linux headless lifecycle and mock/headless Voice lifecycle are promoted; physical display, real audio-device playback, and native macOS/Windows behavior remain platform-specific verification items. Run `make gui voice` to build the optional runtimes and `SDL_AUDIODRIVER=dummy make voice-test` for the headless Voice lifecycle test. Nix support remains deferred until the Nix workflow completes successfully.
 
 ## Install the package in a Nix profile
 
