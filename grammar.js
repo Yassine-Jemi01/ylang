@@ -149,16 +149,16 @@ module.exports = grammar({
         ))
       ));
     },
-    unary_expression: $ => prec(12, seq(choice("!", "-", "~", "not"), $._expression)),
-    await_expression: $ => prec(12, seq("await", $._expression)),
-    call_expression: $ => prec(9, seq(
+    unary_expression: $ => prec(13, seq(choice("!", "-", "~", "not"), $._expression)),
+    await_expression: $ => prec(13, seq("await", $._expression)),
+    call_expression: $ => prec(14, seq(
       field("function", choice($.identifier, $.member_expression, $.qualified_identifier)),
       "(", optional($.argument_list), ")"
     )),
     argument_list: $ => commaSep1($._expression),
-    member_expression: $ => prec.left(10, seq($._expression, ".", field("property", $.identifier))),
-    qualified_identifier: $ => prec(11, seq($.identifier, ".", $.identifier)),
-    index_expression: $ => prec.left(10, seq($._expression, "[", $._expression, "]")),
+    member_expression: $ => prec.left(14, seq($._expression, ".", field("property", $.identifier))),
+    qualified_identifier: $ => prec(14, seq($.identifier, ".", $.identifier)),
+    index_expression: $ => prec.left(14, seq($._expression, "[", $._expression, "]")),
     struct_initializer: $ => prec(2, seq($.type_identifier, "(", optional($.argument_list), ")")),
     array_expression: $ => seq("[", optional(commaSep1($._expression)), "]"),
     parenthesized_expression: $ => seq("(", $._expression, ")"),
