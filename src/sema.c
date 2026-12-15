@@ -1584,8 +1584,10 @@ static bool constant_integer_value(Expr *expr, int64_t *value)
 {
     if (!expr || !value) return false;
     if (expr->kind == EXPR_INT) {
-        char *literal = strndup(expr->token.start, expr->token.length);
+        char *literal = malloc(expr->token.length + 1U);
         if (!literal) return false;
+        memcpy(literal, expr->token.start, expr->token.length);
+        literal[expr->token.length] = '\0';
         errno = 0;
         char *end = NULL;
         long long parsed = strtoll(literal, &end,
@@ -1598,10 +1600,11 @@ static bool constant_integer_value(Expr *expr, int64_t *value)
     }
     if (expr->kind == EXPR_UNARY && expr->as.unary.op.type == TOKEN_MINUS &&
         expr->as.unary.right && expr->as.unary.right->kind == EXPR_INT) {
-        char *literal = expr->as.unary.right->token.start
-            ? strndup(expr->as.unary.right->token.start, expr->as.unary.right->token.length)
-            : NULL;
+        Token number = expr->as.unary.right->token;
+        char *literal = malloc(number.length + 1U);
         if (!literal) return false;
+        memcpy(literal, number.start, number.length);
+        literal[number.length] = '\0';
         errno = 0;
         char *end = NULL;
         unsigned long long magnitude = strtoull(literal, &end,
