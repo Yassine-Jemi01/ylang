@@ -53,6 +53,13 @@
           cp -R stdlib "$out/share/ylang/stdlib"
           cp -R include/ylang/. "$out/include/ylang/"
           install -m 0644 README.md CHANGELOG.md LICENSE "$out/share/doc/ylang/"
+          version="$(tr -d '\\r\\n' < VERSION)"
+          for doc in "docs/CHANGELOG-$version.md" "docs/ROADMAP-$version.md" \\
+                     docs/language-spec.md docs/NIX.md docs/WINDOWS.md docs/GUI-API-SPEC.md; do
+            if [ -f "$doc" ]; then
+              install -m 0644 "$doc" "$out/share/doc/ylang/"
+            fi
+          done
 
           wrapProgram "$out/bin/ylang" \
             --set YLANG_PATH "$out/share/ylang/stdlib" \
