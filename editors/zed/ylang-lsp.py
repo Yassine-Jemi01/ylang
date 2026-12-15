@@ -5,8 +5,8 @@ from pathlib import Path
 from urllib.parse import urlparse, unquote
 
 DOCS = {}
-KEYWORDS = "function return let const mut if else loop for in while break continue struct enum import as true false and or not null print".split()
-TYPES = "int float double bool char string void".split()
+KEYWORDS = "fn function return let const mut if else loop for in while break continue struct enum import as true false and or not null print".split()
+TYPES = "int i8 i16 i32 i64 u8 u16 u32 u64 byte float double bool char string void".split()
 
 def send(obj):
     data = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
@@ -39,25 +39,40 @@ def file_path(uri):
 def symbols(source):
     out = []
     patterns = [
-        (r"\bfunction\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([A-Za-z_]\w*(?:\[\])?))?", "function"),
-        (r"\bstruct\s+([A-Za-z_]\w*)", "struct"),
-        (r"\benum\s+([A-Za-z_]\w*)", "enum"),
-        (r"\blet\s+(?:(?:const|mut)\s+)?([A-Za-z_]\w*)\s+([A-Za-z_]\w*)", "typed variable"),
-        (r"\blet\s+([A-Za-z_]\w*)\s*=", "variable"),
+        (r"\\bfn\\s+([A-Za-z_]\\w*)\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)", "typed function"),
+        (r"\\bfunction\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)\\s*(?:->\\s*([A-Za-z_]\\w*(?:\\[\\])?))?", "function"),
+        (r"\\b(?:let\\s+(?:mut\\s+)?|mut\\s+)([A-Za-z_]\\w*)\\s*:\\s*([A-Za-z_]\\w*)", "annotated variable"),
+        (r"\\blet\\s+([A-Za-z_]\\w*)\\s+([A-Za-z_]\\w*)", "typed variable"),
+        (r"\\blet\\s+([A-Za-z_]\\w*)\\s*=", "variable"),
+        (r"\\bstruct\\s+([A-Za-z_]\\w*)", "struct"),
+        (r"\\benum\\s+([A-Za-z_]\\w*)", "enum"),
     ]
     for pattern, kind in patterns:
         for m in re.finditer(pattern, source):
-            if kind == "function":
-                name, detail = m.group(1), "function(" + (m.group(2) or "").strip() + ") -> " + (m.group(3) or "unknown")
+            if kind == "typed function":
+                name = m.group(2)
+                detail = "function(" + (m.group(3) or "").strip() + ") -> " + m.group(1)
+            elif kind == "function":
+                name = m.group(1)
+                detail = "function(" + (m.group(2) or "").strip() + ") -> " + (m.group(3) or "unknown")
+            elif kind == "annotated variable":
+                name, detail = m.group(1), "variable: " + m.group(2)
             elif kind == "typed variable":
                 name, detail = m.group(2), "variable: " + m.group(1)
+            elif kind == "variable":
+                name, detail = m.group(1), "variable"
             else:
                 name, detail = m.group(1), kind
             offset = source.find(name, m.start(), m.end())
             prefix = source[:offset]
-            out.append({"name":name, "detail":detail, "kind":kind,
-                        "line":prefix.count("\n"), "character":len(prefix.rsplit("\n",1)[-1])})
-    return sorted(out, key=lambda x:(x["line"],x["character"]))
+            out.append({"name":name, "detail":detail, "kind":"function" if "function" in kind else kind,
+                        "line":prefix.count("\\n"), "character":len(prefix.rsplit("\\n",1)[-1])})
+    # A name may match more than one lightweight pattern; keep its first source occurrence.
+    unique = {}
+    for item in out:
+        key = (item["name"], item["line"], item["character"])
+        unique[key] = item
+    return sorted(unique.values(), key=lambda x:(x["line"],x["character"]))
 
 def word_at(source, line, col):
     lines = source.splitlines()
