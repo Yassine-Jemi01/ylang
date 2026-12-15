@@ -36,6 +36,12 @@ class YLangLspSymbolsTests(unittest.TestCase):
         self.assertEqual(by_name["age"]["detail"], "variable: int")
         self.assertEqual(by_name["LIMIT"]["detail"], "variable: int")
 
+    def test_2_4_keyword_and_fixed_width_type_completion(self):
+        self.assertIn("fn", LSP.KEYWORDS)
+        self.assertIn("match", LSP.KEYWORDS)
+        for type_name in ("i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "byte"):
+            self.assertIn(type_name, LSP.TYPES)
+
     def test_struct_enum_and_inferred_binding(self):
         source = "struct Point {}\nenum Direction { North }\nlet answer = 42;"
         found = {item["name"]: item for item in LSP.symbols(source)}
