@@ -574,7 +574,7 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
             left = indexed;
             continue;
         }
-        if (p->current.type == TOKEN_DOT && min_precedence <= 8) {
+        if (p->current.type == TOKEN_DOT && min_precedence <= 10) {
             Token dot = p->current;
             advance_parser(p);
             Token member = consume(p, TOKEN_IDENTIFIER,
