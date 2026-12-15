@@ -71,8 +71,10 @@ For the optional GUI runtime, also install SDL2 and pkg-config:
 brew install sdl2 pkg-config
 ```
 
-For the experimental Voice playback runtime, install SDL2_mixer and pkg-config,
-then follow the [Voice and Audio Playback guide](docs/online-book/src/voice-audio.md):
+Build and run the Linux/macOS headless lifecycle check with `make gui-test`; use `make gui gui-example game2d-example` to build the optional runtime and examples. The dummy-video check does not replace testing on a real desktop session.
+
+For the optional Voice playback runtime, install SDL2_mixer and pkg-config,
+then follow the [Voice and Audio Playback guide](docs/online-book/src/voice-audio.md). Run `make voice voice-test` to build the runtime and exercise its dummy-audio lifecycle: 
 
 ```sh
 # Fedora
