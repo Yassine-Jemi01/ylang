@@ -25,6 +25,7 @@ class YLangLspSymbolsTests(unittest.TestCase):
         source = "let limit: int = 10;\nlet mut score: int = 0;\nmut count: u64;"
         found = LSP.symbols(source)
         by_name = {item["name"]: item for item in found}
+        self.assertEqual(by_name["LIMIT"]["detail"], "constant: int")
         self.assertEqual(by_name["limit"]["detail"], "variable: int")
         self.assertEqual(by_name["score"]["detail"], "variable: int")
         self.assertEqual(by_name["count"]["detail"], "variable: u64")
