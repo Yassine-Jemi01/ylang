@@ -1252,7 +1252,7 @@ static void emit_constant_initializer(StringBuilder *sb, Expr *expr)
                 emit_constant_initializer(sb, expr->as.binary.left);
                 sb_append(sb, ") >> (unsigned)(");
                 emit_constant_initializer(sb, expr->as.binary.right);
-                sb_append(sb, ")) | (UINT64_MAX << (64U - (unsigned)(");
+                sb_append(sb, ")) | ~(UINT64_MAX >> (unsigned)(");
                 emit_constant_initializer(sb, expr->as.binary.right);
                 sb_append(sb, ")))) : (int64_t)((uint64_t)(");
                 emit_constant_initializer(sb, expr->as.binary.left);
