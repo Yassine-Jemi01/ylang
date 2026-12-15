@@ -28,7 +28,7 @@ def _homebrew_prefixes(platform_name: str) -> dict[str, Path]:
     if platform_name != "darwin":
         return {}
     prefixes: dict[str, Path] = {}
-    for formula in ("sdl2_mixer", "sdl2"):
+    for formula in ("sdl2_mixer", "sdl2-compat", "sdl2"):
         result = _run(["brew", "--prefix", formula])
         if result and result.returncode == 0 and result.stdout.strip():
             path = Path(result.stdout.strip()).expanduser()
@@ -95,15 +95,26 @@ def _find_file(prefix: Optional[Path], names: tuple[str, ...], roots: tuple[str,
 
 def _homebrew_fallback(prefixes: dict[str, Path]) -> Optional[dict[str, object]]:
     mixer_prefix = prefixes.get("sdl2_mixer")
-    sdl_prefix = prefixes.get("sdl2")
     mixer_header = _find_file(mixer_prefix, ("SDL_mixer.h",), ("include",))
-    sdl_header = _find_file(sdl_prefix, ("SDL.h",), ("include",))
     mixer_library = _find_file(
         mixer_prefix, ("libSDL2_mixer.dylib", "libSDL2_mixer.a"), ("lib",)
     )
-    sdl_library = _find_file(
-        sdl_prefix, ("libSDL2.dylib", "libSDL2.a"), ("lib",)
-    )
+
+    # Current Homebrew SDL2_mixer builds can use sdl2-compat (the SDL2 API
+    # compatibility layer backed by SDL3); older installations may still
+    # provide the standalone sdl2 formula. Prefer the actual installed files.
+    sdl_header = None
+    sdl_library = None
+    for formula in ("sdl2-compat", "sdl2"):
+        prefix = prefixes.get(formula)
+        candidate_header = _find_file(prefix, ("SDL.h",), ("include",))
+        candidate_library = _find_file(
+            prefix, ("libSDL2.dylib", "libSDL2.a"), ("lib",)
+        )
+        if candidate_header and candidate_library:
+            sdl_header = candidate_header
+            sdl_library = candidate_library
+            break
     if not all((mixer_header, sdl_header, mixer_library, sdl_library)):
         return None
 
