@@ -465,6 +465,36 @@ set -e
 test "$negative_conversion_status" -eq 70
 grep -Fq "fixed-width integer conversion out of range" build/fixed-width-negative-to-unsigned.out
 
+cat > build/fixed-width-u64-to-u32-overflow.yl <<'EOF'
+function main() -> int {
+    let too_large: u64 = u64(4294967296);
+    let invalid: u32 = u32(too_large);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-u64-to-u32-overflow.yl -o build/fixed-width-u64-to-u32-overflow >/dev/null
+set +e
+./build/fixed-width-u64-to-u32-overflow > build/fixed-width-u64-to-u32-overflow.out 2>&1
+u32_conversion_status=$?
+set -e
+test "$u32_conversion_status" -eq 70
+grep -Fq "fixed-width integer conversion out of range" build/fixed-width-u64-to-u32-overflow.out
+
+cat > build/fixed-width-u64-to-byte-overflow.yl <<'EOF'
+function main() -> int {
+    let too_large: u64 = u64(256);
+    let invalid: byte = byte(too_large);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-u64-to-byte-overflow.yl -o build/fixed-width-u64-to-byte-overflow >/dev/null
+set +e
+./build/fixed-width-u64-to-byte-overflow > build/fixed-width-u64-to-byte-overflow.out 2>&1
+byte_conversion_status=$?
+set -e
+test "$byte_conversion_status" -eq 70
+grep -Fq "byte conversion is outside the range 0..255" build/fixed-width-u64-to-byte-overflow.out
+
 cat > build/fixed-width-i8-overflow.yl <<'EOF'
 function main() -> int {
     let mut value: i8 = 127;
