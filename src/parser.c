@@ -1032,11 +1032,17 @@ static Function *parse_function(Parser *p)
     bool new_syntax = start.type == TOKEN_FN;
     YType declared_return_type = TYPE_ERROR;
     if (new_syntax) declared_return_type = parse_type(p);
-    Token name_token = consume(p, TOKEN_IDENTIFIER,
-        new_syntax ? "Expected a function name after its return type."
-                   : "Expected a function name after 'function'.",
-        new_syntax ? "For example: fn int add(a: int, b: int) { ... }"
-                   : "For example: function add(int a, int b) -> int { ... }");
+    Token name_token;
+    if (p->current.type == TOKEN_MOVE) {
+        advance_parser(p);
+        name_token = p->previous;
+    } else {
+        name_token = consume(p, TOKEN_IDENTIFIER,
+            new_syntax ? "Expected a function name after its return type."
+                       : "Expected a function name after 'function'.",
+            new_syntax ? "For example: fn int add(a: int, b: int) { ... }"
+                       : "For example: function add(int a, int b) -> int { ... }");
+    }
     Function *function = arena_alloc(&p->compiler->arena, sizeof(*function));
     function->token = name_token;
     function->name = token_copy(p->compiler, name_token);

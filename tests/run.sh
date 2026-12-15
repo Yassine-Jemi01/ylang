@@ -594,7 +594,7 @@ diff -u tests/expected-conditions.txt build/test-conditions.out
 # Definite initialization merges nested if/else paths, but not a one-sided assignment.
 cat > build/branch-init-nested.yl <<'EOF'
 function main() -> int {
-    let int score;
+    let mut int score;
     if (true) {
         if (false) {
             score = 10;
@@ -612,7 +612,7 @@ EOF
 
 cat > build/branch-init-missing-else.yl <<'EOF'
 function main() -> int {
-    let int score;
+    let mut int score;
     if (true) {
         score = 10;
     }
@@ -847,7 +847,7 @@ grep -q 'E2094' build/array-argument-type.out
 
 cat > build/plus-equal-bool.yl <<'EOF'
 function main() -> int {
-    let bool enabled = true;
+    let mut bool enabled = true;
     enabled += false;
     return 0;
 }
@@ -1038,7 +1038,7 @@ diff -u build/structs-example.expected build/structs-example.out
 cat > build/struct-field-assignment.yl <<'EOF'
 struct Point { int x; int y; }
 function main() -> int {
-    let Point p = Point(2, 7);
+    let mut Point p = Point(2, 7);
     p.x = 12;
     p.x += 3;
     p.y++;
@@ -1057,7 +1057,7 @@ cat > build/nested-struct-field-assignment.yl <<'EOF'
 struct Position { int x; int y; }
 struct Hero { Position pos; int hp; }
 function main() -> int {
-    let Hero hero = Hero(Position(2, 7), 100);
+    let mut Hero hero = Hero(Position(2, 7), 100);
     hero.pos.x = 9;
     hero.pos.y += 3;
     hero.pos.x++;
@@ -1305,11 +1305,11 @@ grep -q 'Unterminated block comment' build/unterminated-comment.out
 # Compound addition and postfix increment.
 cat > build/compound-operators.yl <<'EOF'
 function main() -> int {
-    let int count = 2;
+    let mut int count = 2;
     count += 3;
     count++;
     print(count);
-    let float ratio = 1.5;
+    let mut float ratio = 1.5;
     ratio += 0.5;
     print(ratio);
     return 0;
@@ -1342,7 +1342,7 @@ function system_data() -> string {
 function private_helper() -> string {
     return "data-private";
 }
-let int imported_counter = 4;
+let mut int imported_counter = 4;
 function bump_counter(int amount) -> int {
     imported_counter += amount;
     return imported_counter;
@@ -1468,7 +1468,7 @@ grep -q 'E1023' build/imports/cycle.out
 
 # Repeated imports of one canonical file should reuse the module and bind different names.
 cat > build/imports/reusable.yl <<'EOF'
-let int reusable_counter = 3;
+let mut int reusable_counter = 3;
 function reusable_one() -> int { return 11; }
 function reusable_two() -> int { return 22; }
 function increment_reusable(int amount) -> int {
@@ -2434,5 +2434,5 @@ EOF
 ./build/ylang check build/syntax-2.4-move.yl >/dev/null
 ./build/ylang build build/syntax-2.4-move.yl -o build/test-syntax-2.4-move >/dev/null
 ./build/test-syntax-2.4-move > build/syntax-2.4-move.out
-printf 'YLang\\n' > build/syntax-2.4-move.expected
+printf 'YLang\n' > build/syntax-2.4-move.expected
 diff -u build/syntax-2.4-move.expected build/syntax-2.4-move.out

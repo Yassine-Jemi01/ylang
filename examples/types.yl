@@ -1,7 +1,7 @@
-let string global_note;
-let bool global_enabled;
-let char global_grade;
-let float global_rate;
+let mut string global_note;
+let mut bool global_enabled;
+let mut char global_grade;
+let mut float global_rate;
 
 function main() -> int {
     let float rate = 5.0 / 2.0;

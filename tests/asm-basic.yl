@@ -4,7 +4,7 @@ function add(int left, int right) -> int {
 
 function main() -> int {
     let int answer = add(20, 22);
-    let int count = 0;
+    let mut int count = 0;
 
     let int negative = -7;
     print("Answer:", answer);

@@ -756,9 +756,15 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             if (var->is_const) {
-                diagnostic(c, expr->token, "error", "E2022",
-                           "Cannot assign to an immutable binding.",
-                           "Use 'mut' when the binding must be reassigned.");
+                if (var->is_compile_time_const) {
+                    diagnostic(c, expr->token, "error", "E2022",
+                               "Cannot assign to an immutable binding.",
+                               "Keep 'const' and remove this assignment, or declare it mutable.");
+                } else {
+                    diagnostic(c, expr->token, "error", "E2022",
+                               "Cannot assign to an immutable binding.",
+                               "Use 'mut' when the binding must be reassigned.");
+                }
             }
             if (target_type == TYPE_OWNED_STRING && right == TYPE_OWNED_STRING &&
                 right_expr && right_expr->kind == EXPR_NAME) {

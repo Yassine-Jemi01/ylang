@@ -15,7 +15,7 @@ function consume_owned(owned_string value) -> int {
 
 function main() -> int {
     let owned_string source = string.own("alpha");
-    let owned_string combined = owned_string.concat(source, "beta");
+    let mut owned_string combined = owned_string.concat(source, "beta");
     print(source, combined);
 
     combined = owned_string.upper(combined);
@@ -29,13 +29,13 @@ function main() -> int {
     print(local_return);
     consume_owned(string.own("temporary argument"));
 
-    let int count = 0;
+    let mut int count = 0;
     while (count < 20) {
         let owned_string temporary = owned_string.concat(returned, "x");
         count += 1;
     }
 
-    let int loops = 0;
+    let mut int loops = 0;
     loop() {
         let owned_string iteration = owned_string.concat(returned, "loop");
         loops += 1;

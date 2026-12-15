@@ -85,7 +85,7 @@ brew install sdl2 sdl2_mixer pkg-config
 
 ### Experimental Windows setup
 
-Native Windows builds are tested with MinGW-w64 in an MSYS2 MINGW64 shell. MSVC is not supported by this initial port.
+Native Windows builds are tested with MinGW-w64 UCRT64 packages in an MSYS2 UCRT64 shell. MSVC is not supported by this initial port.
 
 See [the Windows setup guide](docs/WINDOWS.md) for MSYS2 installation, SDL2 dependencies, native compile/run instructions, and the current limitations.
 
