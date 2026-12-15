@@ -76,7 +76,9 @@ typedef enum {
     TOKEN_PIPE,
     TOKEN_DOUBLE_COLON,
     TOKEN_CARET,
-    TOKEN_TILDE
+    TOKEN_TILDE,
+    TOKEN_SHIFT_LEFT,
+    TOKEN_SHIFT_RIGHT
 } TokenType;
 
 typedef struct {
