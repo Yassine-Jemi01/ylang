@@ -1,6 +1,6 @@
-# YLang Core Language Specification — 2.0.0
+# YLang Core Language Specification — stable core (2.3.0)
 
-This document defines the stable core language contract for YLang 2.0.0. Named imports, structs, enums, GUI/Game2D APIs, the NASM backend, native Windows support, and YSPM packaging are documented separately and remain experimental; their behavior is not covered by the stable-core compatibility guarantee. Syntax not listed here is not part of the stable core contract.
+This document defines the stable core language contract as of YLang 2.3.0. Named imports, structs, enums, GUI/Game2D APIs, the NASM backend, native Windows support, and YSPM packaging are documented separately from that core contract. Some documented subsets are promoted for the unreleased 2.4 development scope; they do not change stable 2.3 compatibility. Syntax not listed here is not part of the stable core contract.
 
 ## Explicit conversions
 
@@ -45,13 +45,21 @@ let const int LIMIT = 100;
 | `float` | 64-bit floating-point value |
 | `bool` | `true` or `false` |
 | `char` | One byte; ASCII-oriented character value |
-| `byte` | Unsigned 8-bit integer (0–255); experimental Binary I/O type |
+| `byte` | Unsigned 8-bit integer (0–255); existing Binary I/O alias included in the 2.4 fixed-width type set |
+| `i8` | Signed 8-bit integer (-128–127) |
+| `i16` | Signed 16-bit integer (-32768–32767) |
+| `i32` | Signed 32-bit integer (-2147483648–2147483647) |
+| `i64` | Signed 64-bit integer (-9223372036854775808–9223372036854775807) |
+| `u8` | Unsigned 8-bit integer (0–255); `byte` remains an equivalent Binary I/O alias |
+| `u16` | Unsigned 16-bit integer (0–65535) |
+| `u32` | Unsigned 32-bit integer (0–4294967295) |
+| `u64` | Unsigned 64-bit integer (0–18446744073709551615) |
 | `string` | Immutable string data represented as a C string by the current backend |
 | `void` | Function return type only; cannot be used as a variable type |
 
 No implicit numeric conversions are performed. Arithmetic operands must have compatible matching types. `%` is available only for `int`. Conditions must have type `bool`. Strings support equality and lexicographic ordering comparisons. String values are immutable.
 
-### User-defined enums (experimental)
+### User-defined enums — YLang 2.4 subset
 
 Unit enums are supported as named, distinct types:
 
@@ -70,7 +78,7 @@ function main() -> int {
 }
 ```
 
-Declare an enum before using its type. Refer to variants with `EnumName.Variant`. Values of different enum types cannot be mixed, and a variant can be passed to or returned from a function with the same enum type. Variants currently have no payloads. A statement `match (value) { EnumName.Variant -> { ... } }` must contain exactly one arm for every variant; missing and duplicate arms are errors. For this milestone, the matched expression must not contain calls or assignments. Enum formatting with `print`, importing enum types across module boundaries, payload variants, and explicit numeric discriminants are not implemented yet. The C backend and the experimental NASM backend represent these unit variants as integer values while semantic analysis preserves their distinct YLang types.
+Declare an enum before using its type. Refer to variants with `EnumName.Variant`. Values of different enum types cannot be mixed, and a variant can be passed to or returned from a function with the same enum type. Variants currently have no payloads. A statement `match (value) { EnumName.Variant -> { ... } }` must contain exactly one arm for every variant; missing and duplicate arms are errors. For this milestone, the matched expression must not contain calls or assignments. Enum formatting with `print`, importing enum types across module boundaries, payload variants, and explicit numeric discriminants are not implemented yet. The C backend and the documented NASM backend subset represent these unit variants as integer values while semantic analysis preserves their distinct YLang types.
 
 ## YLang 2.4 development additions
 
@@ -98,15 +106,28 @@ let mut score: int = 0;
 score = score + 1;
 ```
 
+### Fixed-width integer types
+
+YLang 2.4 provides exact C-backed fixed-width integer types: `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, plus `byte` as the existing unsigned 8-bit Binary I/O type.
+
+- Fixed-width values use `int8_t`, `int16_t`, `int32_t`, `int64_t`, `uint8_t`, `uint16_t`, `uint32_t`, or `uint64_t` in generated C.
+- Integer literals are fitted to a fixed-width target when initialized, assigned, passed, or returned. Values outside the target range are compile-time errors.
+- Variables of different fixed-width types do not implicitly convert. Arithmetic and comparisons require matching types.
+- Signed fixed-width arithmetic, division, modulo, unary negation, and shifts are checked and exit with status 70 on overflow or invalid shifts. Unsigned fixed-width arithmetic follows the same overflow/trap policy.
+- Shift counts must be in the range 0–63 for fixed-width values. Fixed-width bitwise complement, AND, OR, and XOR use matching types.
+- Use explicit constructors for checked conversion from `int`: `i8(value)`, `i16(value)`, `i32(value)`, `i64(value)`, `u8(value)`, `u16(value)`, `u32(value)`, or `u64(value)`. Constructors trap if the value is outside the target range. Direct u64 literals and initializers support the full unsigned 64-bit range.
+- Fixed-width types are rejected by the documented NASM backend subset and remain a C-backend feature.
+
 ### Bitwise integer operators
 
-The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complement (`~`), left shift (`<<`), and right shift (`>>`). The `int` form requires `int` operands. Fixed-width forms require operands of the same fixed-width type; complement requires one integer operand and preserves its type. Mixing integer types, floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators. Shifts bind more tightly than comparisons and less tightly than addition/subtraction. Shift counts must be in the range 0–63; a negative count or count greater than 63 triggers a runtime error. Right shift is arithmetic and preserves the sign of negative values. These operators are not currently supported by the experimental NASM backend.
+The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complement (`~`), left shift (`<<`), and right shift (`>>`). The `int` form requires `int` operands. Fixed-width forms require operands of the same fixed-width type; complement requires one integer operand and preserves its type. Mixing integer types, floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators. Shifts bind more tightly than comparisons and less tightly than addition/subtraction. Shift counts must be in the range 0–63; a negative count or count greater than 63 triggers a runtime error. Right shift is arithmetic and preserves the sign of negative values. These operators are not currently supported by the documented NASM backend subset.
 
 ```yl
 let int flags = 6 | 1 & 3; // 7
 let int masked = flags & 3; // 3
 let int changed = flags ^ 1;
 let int inverted = ~0; // -1
+let int shifted = flags << 2;
 ```
 
 ## 5. Literals and strings
@@ -227,9 +248,9 @@ print(string.ends_with(name, "n"));
 
 The C runtime exposes synchronous command-line helpers through `terminal.*`. `terminal.read_line(prompt)` returns an `owned_string`; `terminal.read_int(prompt)`, `terminal.read_float(prompt)`, and `terminal.read_bool(prompt)` parse one line and terminate with a runtime error on invalid input. Boolean input accepts `true/false`, `yes/no`, and `1/0`. `terminal.write(text)` and `terminal.write_line(text)` return a boolean write status and flush stdout. `terminal.clear()` emits ANSI clear-screen sequences, while `terminal.is_interactive()` checks whether stdin is attached to a terminal. EOF in line input returns an empty string. Raw key events and password input are not supported. See [std.terminal](TERMINAL.md).
 
-## Experimental owned strings
+## Owned strings — YLang 2.4 C-backend subset
 
-The C backend has an experimental `owned_string` type. Unlike legacy `string`, an `owned_string` local owns its tracked heap allocation and is released automatically when its scope ends. This feature is not part of the stable 2.0.0 core compatibility contract and does not provide full Rust-style borrowing or lifetime checking.
+The C backend supports the documented `owned_string` subset in YLang 2.4. Unlike legacy `string`, an `owned_string` local owns its tracked heap allocation and is released automatically when its scope ends. This addition is outside the stable 2.3.0 core compatibility contract and does not provide full Rust-style borrowing or lifetime checking.
 
 ```yl
 let string text = "YLang";
@@ -243,7 +264,7 @@ Use `string.own(value)` to clone borrowed text into owned storage. `owned_string
 
 The compiler emits releases on normal scope exit and before `return`, `break`, and `continue`. Reassigning an owned variable releases its previous value. For allocation diagnostics, run the resulting program with `YLANG_MEMORY_STATS=1`; if all owned values have been released and the program created no other retained legacy strings, live tracked allocations and bytes should be zero at process exit.
 
-The experimental `borrowed_string` type can be used for function parameters that read text without taking ownership:
+The unpromoted, narrow `borrowed_string` view can be used for function parameters that read text without taking ownership:
 
 ```yl
 function report(borrowed_string text) -> int {
@@ -261,7 +282,7 @@ function main() -> int {
 
 A `borrowed_string` parameter is read-only. The type is rejected for local/global variables, struct fields, array parameters, and function return values. It does not free the passed value; the caller must keep the owner alive for the duration of the call. Passing an unbound `owned_string` temporary to a borrowed parameter is rejected. This is a limited immutable call-parameter view, not full lifetime inference or a general borrow checker.
 
-Current limits: owned strings require the C backend. Global owned strings, arrays of owned strings, and owned-string struct fields are rejected until cleanup for those storage forms exists. Mutable borrows (`&mut T`), lifetime annotations, escaping borrows, and general alias checking are not implemented. Legacy `string` remains a borrowed C-string representation, and allocations produced by legacy string helpers may live until process exit. Do not treat this experimental feature as a security boundary or a claim of complete Rust-level memory safety.
+Current limits: owned strings require the C backend. Global owned strings, arrays of owned strings, and owned-string struct fields are rejected until cleanup for those storage forms exists. Mutable borrows (`&mut T`), lifetime annotations, escaping borrows, and general alias checking are not implemented. Legacy `string` remains a borrowed C-string representation, and allocations produced by legacy string helpers may live until process exit. Do not treat these memory features as a security boundary or a claim of complete Rust-level memory safety.
 
 ## Path and desktop integration
 
@@ -354,8 +375,8 @@ Different modules may define private helpers with the same name.
 The compiler rejects unknown imported names, conflicting or repeated imports,
 imports of the program entry point, missing module files, and circular imports.
 The root source file must define `main()`; an imported module cannot define it.
-Imports are currently supported by the default C backend. The experimental NASM
-backend rejects multi-file imports explicitly until module-aware assembly
+Imports are currently supported by the default C backend. The NASM
+backend subset rejects multi-file imports explicitly until module-aware assembly
 lowering is implemented.
 
 ## 11. Diagnostics and tooling
@@ -376,9 +397,9 @@ The native `json.*` namespace parses and validates JSON without a third-party de
 - `json.stringify(raw)` validates and copies an already-serialized JSON value. `json.pretty(raw)` formats one with two-space indentation.
 - `json.escape(text)` encodes a YLang string as a JSON string literal; `json.last_error()` returns the latest diagnostic.
 
-This remains a raw-document API, not a mutable JSON DOM: it does not construct typed objects or arrays from YLang values. The unreleased 2.3 development line adds immutable raw-text builders (`json.object`, `json.array`, `json.set`, `json.remove`, and `json.push`); they accept validated JSON fragments and return new JSON strings, not a dynamic value tree. See [the JSON guide](JSON.md) for the current API and release boundary.
+This remains a raw-document API, not a mutable JSON DOM: it does not construct typed objects or arrays from YLang values. The YLang 2.4 development scope includes immutable raw-text builders (`json.object`, `json.array`, `json.set`, `json.remove`, and `json.push`); they accept validated JSON fragments and return new JSON strings, not a dynamic value tree. See [the JSON guide](JSON.md) for the current API and release boundary.
 
-## Binary file I/O (experimental)
+## Binary file I/O — YLang 2.4 C-backend subset
 
 The optional `byte` scalar type is an unsigned 8-bit integer. `byte(value)` checks that an `int` is in the range 0..255 and returns a byte; an out-of-range conversion terminates with a runtime error. Fixed arrays can be declared as `let byte data[] = [byte(0), byte(255)];`; byte-array parameters also work with the block and stream APIs.
 
@@ -390,10 +411,10 @@ Endian-aware scalar helpers are available for unsigned 16-, 32-, and 64-bit valu
 
 Streaming uses `io.stream_open_read(path)`, `io.stream_open_write(path)`, `io.stream_read(handle, byte_array)`, `io.stream_write(handle, byte_array)`, and `io.stream_close(handle)`. Stream reads return zero at EOF and `-1` on error. The runtime supports up to 64 simultaneous streams and closes remaining handles during normal cleanup. Streaming is synchronous and currently has no seek or async operation.
 
-All these facilities are experimental, synchronous, and supported by the C backend only. They do not yet provide memory-mapped files or asynchronous streams. Text file APIs remain separate.
+The documented 2.4 binary I/O facilities are synchronous and supported by the C backend only. They do not provide memory-mapped files or asynchronous streams. Text file APIs remain separate.
  
 ## 12. Unsupported features and implementation limits
 
-The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, raw pointers/references, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. Typed structs and enums are implemented as experimental extensions described in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they are not part of the stable-core compatibility guarantee. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
+The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, raw pointers/references, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
 
-The compiler generates C, so native code inherits ordinary process privileges and is not sandboxed. Some formatted string values are stored until process exit; creating many such values in a long-running loop can increase memory consumption. The language does not define ownership/borrowing or a garbage collector in this release. Do not assume Rust-like memory-safety guarantees.
+The compiler generates C, so native code inherits ordinary process privileges and is not sandboxed. Some formatted string values are stored until process exit; creating many such values in a long-running loop can increase memory consumption. YLang 2.4 includes a limited `owned_string` move/cleanup model, but does not provide general borrowing, lifetime checking, or a garbage collector. Do not assume Rust-like memory-safety guarantees.
