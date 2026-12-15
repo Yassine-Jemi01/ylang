@@ -38,6 +38,12 @@
 
 ## Runtime and standard library
 
+- Add an initial C-backend-only owned `Array<int>` subset with explicit move
+  transfers, `array.new/push/get/set/resize/length/free`, bounds checking,
+  zero-initialized growth, and local/function-parameter cleanup. This is partial
+  development support, not generic `Array<T>` or dynamic-slice support; keep it
+  out of stable 2.4 claims until same-head acceptance tests pass.
+
 - Promote the documented SDL2 GUI/Game2D Linux headless lifecycle subset, with a dummy-video smoke covering both the C runtime and a compiled YLang GUI program.
 - Promote the documented SDL2_mixer Voice playback and pull-stream lifecycle
   subset for mock/headless testing.
