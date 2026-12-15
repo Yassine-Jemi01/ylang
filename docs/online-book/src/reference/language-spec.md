@@ -100,7 +100,7 @@ score = score + 1;
 
 ### Bitwise integer operators
 
-The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complement (`~`), left shift (`<<`), and right shift (`>>`). Binary operators require two `int` operands, and complement requires one `int`; using floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators. Shifts bind more tightly than comparisons and less tightly than addition/subtraction. Shift counts must be in the range 0–63; a negative count or count greater than 63 is invalid. These operators are not currently supported by the experimental NASM backend.
+The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complement (`~`), left shift (`<<`), and right shift (`>>`). Binary operators require two `int` operands, and complement requires one `int`; using floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators. Shifts bind more tightly than comparisons and less tightly than addition/subtraction. Shift counts must be in the range 0–63; a negative count or count greater than 63 triggers a runtime error. Right shift is arithmetic and preserves the sign of negative values. These operators are not currently supported by the experimental NASM backend.
 
 ```yl
 let int flags = 6 | 1 & 3; // 7
