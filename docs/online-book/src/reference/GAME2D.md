@@ -1,6 +1,6 @@
 # YLang Game2D: the first playable-game library
 
-The experimental game2d.yl module is a small, source-level helper layer over YLang's optional SDL2 GUI runtime. It is intended for learning and small 2D prototypes, not as a full game engine.
+The game2d.yl module is a small, source-level helper layer over YLang's optional SDL2 GUI runtime. It is intended for learning and small 2D prototypes, not as a full game engine.
 
 ## What is included
 
@@ -109,4 +109,4 @@ RGB channels must be between 0 and 255, and rectangle widths and heights must be
         return 0;
     }
 
-The API and helper implementation are experimental and may change before the stable YLang 2.0 release.
+In the YLang 2.4 development scope, the documented SDL2 Linux headless lifecycle is promoted and covered by `make gui-test`. This does not establish physical display, native Windows/macOS, or graphics-driver parity. The helper remains a small learning/prototype layer rather than a full game engine.

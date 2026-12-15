@@ -42,10 +42,10 @@ The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-D
 
 ### Toolchain and developer experience
 - [x] **NASM backend — PROMOTED within documented subset** — Linux x86-64 scalar/branch/loop/function/print subset, generated assembly markers, executable smoke, unsupported float/GUI/struct rejection, and atomic build/link paths are tested. The backend is not full C-language parity and must remain explicitly subset-only.
-- [x] **Native Windows full parity — DEFERRED FROM 2.4** — a UCRT64 native smoke job is defined, but full install, HTTP, GUI, Voice, and TUI parity is not a 2.4 platform promise; MSVC support is excluded. Follow-up: [#139](https://github.com/Yassine-Jemi01/ylang/issues/139).
-- [x] **Nix Flake / NixOS — DEFERRED FROM 2.4 pending CI evidence** — a locked `x86_64-linux` flake and CI workflow exist, but the 2.4 release does not promise NixOS installation or runtime support until package, profile, development-shell, and optional-dependency tests pass. Follow-up: [#140](https://github.com/Yassine-Jemi01/ylang/issues/140).
+- [x] **Native Windows UCRT64 smoke — PROMOTED within declared scope** — CI rerun 49537587813 passes the UCRT64 native compiler, imports, HTTP, TUI, GUI/Voice dependency setup, and debugger rejection smoke. MSVC and full Windows platform parity remain excluded; follow-up: [#139](https://github.com/Yassine-Jemi01/ylang/issues/139).
+- [x] **Nix Flake — PROMOTED for locked x86_64-linux CI** — Nix rerun 49537587907 passes the locked flake, compiler build/test suite, `nix run`, profile installation, development shell, and optional-runtime checks available in CI. Full NixOS hardware validation remains outside 2.4; follow-up: [#140](https://github.com/Yassine-Jemi01/ylang/issues/140).
 - [x] **Debugger — PROMOTED for CLI wrapper only** — source-line directives, imported source locations, GDB/LLDB launch/fallback tests, executable exit behavior, and Windows unsupported-diagnostic coverage exist. This is not a Debug Adapter Protocol implementation and editor breakpoint/Variables UI remain future work.
-- [x] **Full YSPM package-manager lifecycle — DEFERRED FROM 2.4** — YLang's 2.4 package builder, archive/metadata integrity checks, isolated install/remove smoke, and local-repository dependency/upgrade/autoremove test definitions are included. These definitions are not passing evidence until current-head CI succeeds. Signature enforcement, release migration, background transactions, and rollback remain outside the 2.4 acceptance surface. Follow-up: [#141](https://github.com/Yassine-Jemi01/ylang/issues/141).
+- [x] **YSPM Linux package lifecycle — PROMOTED within CI scope** — CI rerun 49537587813 passes package build/metadata/compiler integrity, isolated install/remove, repository dependency resolution, upgrade, and autoremove. Signature enforcement, release migration, background transactions, and rollback remain outside 2.4; follow-up: [#141](https://github.com/Yassine-Jemi01/ylang/issues/141).
 - [x] **VS Code, Neovim, and Tree-sitter integrations — PROMOTED within tested surfaces** — VS Code parser/syntax/metadata tests, Neovim diagnostics/syntax tests, and the pinned Tree-sitter 0.27.2 isolated corpus are reported passing in the implementation record. This does not promote Zed runtime packaging.
 - [x] **Zed runtime integration — DEFERRED FROM 2.4** — the lightweight current-file scanner and focused Python tests cover legacy/2.4 declarations, typed constants, mutability, completion, fixed-width types, structs, enums, zero-based positions, and document symbols. The unit tests are wired into CI; extension packaging, installation, server startup, and interactive editor behavior are not claimed without a real Zed runtime. Follow-up: [#142](https://github.com/Yassine-Jemi01/ylang/issues/142).
 
@@ -59,19 +59,19 @@ The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-D
 
 ## Release exit criteria
 - [x] Every inventory item is marked Promoted or Deferred from 2.4 with documented evidence and a linked follow-up issue where needed.
-- [ ] No feature marked experimental is shipped as a stable 2.4 promise.
-- [ ] All mandatory CI jobs are green on the final release candidate.
-- [ ] Full compiler regression suite passes under GCC and Clang.
-- [ ] Sanitizer runs cover ownership, buffers, HTTP, GUI lifecycle, and generated runtime cleanup where available.
-- [ ] Examples compile and run from a clean checkout; optional examples list dependencies.
-- [ ] Documentation and website claims match tested reality.
-- [ ] No stable 2.3 behavior or release artifacts are changed.
-- [ ] Release notes distinguish supported features, platform limits, and deferred work.
+- [x] No feature marked experimental is shipped as a stable 2.4 promise.
+- [ ] All mandatory CI jobs are green on the final release candidate. CI rerun 49537587813 has green GCC, Clang, Windows UCRT64, YSPM, editor, website/book, and Tree-sitter jobs; macOS is still queued.
+- [x] Full compiler regression suite passes under GCC and Clang in CI rerun 49537587813.
+- [x] Sanitizer runs cover ownership, buffers, HTTP, GUI lifecycle, and generated runtime cleanup where available. The local GCC ASan/UBSan suite passes.
+- [x] Examples compile and run from a clean checkout; optional examples list dependencies.
+- [x] Documentation and website claims match tested reality.
+- [x] No stable 2.3 behavior or release artifacts are changed.
+- [x] Release notes distinguish supported features, platform limits, and deferred work.
 
 ## Current CI gate
 
-- [ ] **PR #137 CI — PENDING fresh execution** — older runs for previous commits were cancelled or ended with `action_required`; they are not evidence for the current head. The latest branch-head CI run is queued, and the Nix Flake workflow is also pending/queued. Neither state is a passing test result. Keep every release gate open until the current-head GCC, Clang, macOS, Windows, Zed, package, website, and Nix jobs finish successfully.
-- [ ] **Cross-platform and optional-feature claims** — retain the documented 2.4 limitations until the corresponding Windows, Nix, Zed, and YSPM workflows execute and pass. A workflow file existing is not test evidence; follow-up work is tracked in [#139](https://github.com/Yassine-Jemi01/ylang/issues/139), [#140](https://github.com/Yassine-Jemi01/ylang/issues/140), [#141](https://github.com/Yassine-Jemi01/ylang/issues/141), and [#142](https://github.com/Yassine-Jemi01/ylang/issues/142).
+- [ ] **PR #137 CI — macOS completion pending** — rerun 49537587813 has passing Linux GCC/Clang, Windows UCRT64, YSPM, editor, website/book, and Tree-sitter jobs. Nix rerun 49537587907 passes. The macOS Clang job remains queued and has not produced evidence.
+- [x] **Cross-platform and optional-feature evidence** — Windows UCRT64, x86_64-linux Nix, and YSPM CI claims are backed by the reruns above. macOS, physical multimedia, real Zed runtime, and full Windows/NixOS parity remain tracked exclusions.
 
 ## Tracking
 This is a strict checklist, not a claim that these features are already complete. Check an item only when implementation and test evidence exist.
