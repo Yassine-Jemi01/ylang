@@ -1,6 +1,6 @@
 # YLang Debugger
 
-**Status: experimental 2.2 development feature.** The CLI can create a debug build and launch the system-native debugger. This is not yet a complete YLang Debug Adapter Protocol implementation, and it does not claim full debugger support on Windows or across both code-generation backends.
+**Status: promoted for YLang 2.4 as a CLI wrapper subset.** The CLI creates a C-backend debug build and launches GDB on Linux or LLDB on macOS. This is not a YLang Debug Adapter Protocol implementation and does not claim Windows or NASM debugger support.
 
 ## Requirements
 
