@@ -1,0 +1,48 @@
+import importlib.util
+import unittest
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "ylang-lsp.py"
+SPEC = importlib.util.spec_from_file_location("ylang_lsp", MODULE_PATH)
+LSP = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(LSP)
+
+
+class YLangLspSymbolsTests(unittest.TestCase):
+    def test_return_type_first_function(self):
+        found = LSP.symbols("fn int add(left: int, right: int) { return left + right; }")
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["name"], "add")
+        self.assertEqual(found[0]["kind"], "function")
+        self.assertEqual(found[0]["detail"], "function(left: int, right: int) -> int")
+
+    def test_legacy_function(self):
+        found = LSP.symbols("function add(int left, int right) -> int { return left + right; }")
+        self.assertEqual(found[0]["name"], "add")
+        self.assertEqual(found[0]["kind"], "function")
+
+    def test_immutable_and_mutable_annotated_bindings(self):
+        source = "let limit: int = 10;\nlet mut score: int = 0;\nmut count: u64;"
+        found = LSP.symbols(source)
+        by_name = {item["name"]: item for item in found}
+        self.assertEqual(by_name["limit"]["detail"], "variable: int")
+        self.assertEqual(by_name["score"]["detail"], "variable: int")
+        self.assertEqual(by_name["count"]["detail"], "variable: u64")
+
+    def test_legacy_typed_and_const_bindings(self):
+        source = "let int age = 16;\nlet const int LIMIT = 100;"
+        found = LSP.symbols(source)
+        by_name = {item["name"]: item for item in found}
+        self.assertEqual(by_name["age"]["detail"], "variable: int")
+        self.assertEqual(by_name["LIMIT"]["detail"], "variable: int")
+
+    def test_struct_enum_and_inferred_binding(self):
+        source = "struct Point {}\nenum Direction { North }\nlet answer = 42;"
+        found = {item["name"]: item for item in LSP.symbols(source)}
+        self.assertEqual(found["Point"]["kind"], "struct")
+        self.assertEqual(found["Direction"]["kind"], "enum")
+        self.assertEqual(found["answer"]["kind"], "variable")
+
+
+if __name__ == "__main__":
+    unittest.main()
