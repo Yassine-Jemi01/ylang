@@ -2483,3 +2483,50 @@ EOF
 ./build/test-syntax-2.4-move > build/syntax-2.4-move.out
 printf 'YLang\n' > build/syntax-2.4-move.expected
 diff -u build/syntax-2.4-move.expected build/syntax-2.4-move.out
+
+# Fixed-width bitwise operations preserve the operand type and reject mixed widths.
+cat > build/fixed-width-bitwise.yl <<'EOF'
+fn int main() {
+    let a: i8 = 6;
+    let b: i8 = 3;
+    let and_value: i8 = a & b;
+    let or_value: i8 = a | b;
+    let xor_value: i8 = a ^ b;
+    let not_value: i8 = ~a;
+    let left_value: i8 = a << i8(1);
+    let right_value: i8 = i8(-8) >> i8(2);
+    print(and_value, or_value, xor_value, not_value, left_value, right_value);
+    return 0;
+}
+EOF
+./build/ylang check build/fixed-width-bitwise.yl >/dev/null
+./build/ylang build build/fixed-width-bitwise.yl -o build/fixed-width-bitwise >/dev/null
+[ "$(./build/fixed-width-bitwise)" = "2 7 5 -7 12 -2" ]
+
+cat > build/mixed-fixed-width-bitwise.yl <<'EOF'
+fn int main() {
+    let a: i8 = 1;
+    let b: i16 = 2;
+    let invalid: i8 = a & b;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/mixed-fixed-width-bitwise.yl > build/mixed-fixed-width-bitwise.out 2>&1; then
+    echo "FAIL: bitwise operator accepted mixed fixed-width types" >&2
+    exit 1
+fi
+grep -Fq "Fixed-width bitwise operands require the same integer type" build/mixed-fixed-width-bitwise.out
+
+cat > build/mixed-fixed-width-shift.yl <<'EOF'
+fn int main() {
+    let a: i8 = 1;
+    let count: i16 = 2;
+    let invalid: i8 = a << count;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/mixed-fixed-width-shift.yl > build/mixed-fixed-width-shift.out 2>&1; then
+    echo "FAIL: shift operator accepted mixed fixed-width types" >&2
+    exit 1
+fi
+grep -Fq "Fixed-width shift operands require the same integer type" build/mixed-fixed-width-shift.out
