@@ -13,6 +13,9 @@ on:
       - "stdlib/**"
       - "tests/**"
       - "tools/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
       - ".github/workflows/nix-flake.yml"
   push:
     branches: [main]
@@ -27,6 +30,9 @@ on:
       - "stdlib/**"
       - "tests/**"
       - "tools/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
       - ".github/workflows/nix-flake.yml"
 
 permissions:
