@@ -1,6 +1,8 @@
-# YLang Voice and Audio API (experimental)
+# YLang Voice and Audio API
 
 YLang's optional Voice runtime plays local audio files and progressive HTTP audio streams through SDL2_mixer. It is intended for narration, recitation playback, and game audio. It is **not** a text-to-speech engine and does not synthesize speech from text.
+
+In the 2.4 development branch, the runtime is promoted for the documented mock/headless lifecycle, including stream ownership and error-path coverage. This does not claim verified playback on every physical audio device or codec build; use `make voice-test` for the dummy-audio lifecycle check.
 
 ## Requirements
 
