@@ -115,7 +115,7 @@ YLang 2.4 provides exact C-backed fixed-width integer types: `i8`, `i16`, `i32`,
 - Variables of different fixed-width types do not implicitly convert. Arithmetic and comparisons require matching types.
 - Signed fixed-width arithmetic, division, modulo, unary negation, and shifts are checked and exit with status 70 on overflow or invalid shifts. Unsigned fixed-width arithmetic follows the same overflow/trap policy.
 - Shift counts must be in the range 0–63 for fixed-width values. Fixed-width bitwise complement, AND, OR, and XOR use matching types.
-- Use explicit constructors for checked conversion from `int`: `i8(value)`, `i16(value)`, `i32(value)`, `i64(value)`, `u8(value)`, `u16(value)`, `u32(value)`, or `u64(value)`. Constructors trap if the value is outside the target range. Direct u64 literals and initializers support the full unsigned 64-bit range.
+- Use explicit constructors for checked conversion from `int` or another fixed-width integer: `i8(value)`, `i16(value)`, `i32(value)`, `i64(value)`, `u8(value)`, `u16(value)`, `u32(value)`, `u64(value)`, and `byte(value)`. Conversions check the complete source range at runtime: negative-to-unsigned and values too large for the destination trap instead of wrapping or truncating. Direct `u64` literals and initializers support the full unsigned 64-bit range, including `18446744073709551615`.
 - Fixed-width types are rejected by the documented NASM backend subset and remain a C-backend feature.
 
 ### Bitwise integer operators
