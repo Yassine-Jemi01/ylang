@@ -411,7 +411,7 @@ static Expr *parse_primary(Parser *p)
                 "Close the array literal, for example [1, 2, 3].");
         return array;
     }
-    if (match(p, TOKEN_IDENTIFIER)) {
+    if (match(p, TOKEN_IDENTIFIER) || match(p, TOKEN_MOVE)) {
         Expr *expr = new_expr(p->compiler, EXPR_NAME, token);
         char *name = token_copy(p->compiler, token);
         /* Namespaced standard-library calls use the familiar module.function form. */
