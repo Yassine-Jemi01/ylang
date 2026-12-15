@@ -92,10 +92,16 @@ module.exports = grammar({
       $.primitive_type, $.type_identifier,
       $.array_type, $.qualified_type
     ),
-    primitive_type: $ => choice("int", "float", "bool", "char", "string", "void", "http_task"),
+    primitive_type: $ => choice(
+      "int", "float", "bool", "char", "byte", "string",
+      "borrowed_string", "owned_string", "void", "http_task", "http_stream"
+    ),
     type_identifier: $ => /[A-Z][A-Za-z0-9_]*/,
     qualified_type: $ => seq($.type_identifier, ".", $.type_identifier),
-    array_type: $ => seq(choice($.primitive_type, $.type_identifier), "[]"),
+    array_type: $ => seq(
+      choice($.primitive_type, $.type_identifier), "[",
+      optional($.integer), "]"
+    ),
 
     _expression: $ => choice(
       $.assignment_expression,
