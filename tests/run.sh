@@ -333,6 +333,29 @@ fi
 grep -Fq "C ABI external declarations" build/ffi/nasm.out
 test ! -e build/ffi/program.asm
 
+# Rust cdylib proof: Rust i64 values cross the same C ABI boundary as YLang int.
+case "$(uname -s)" in
+    Linux*)
+        if command -v rustc >/dev/null 2>&1; then
+            mkdir -p build/ffi/rust
+            rustc --edition=2021 --crate-type cdylib --crate-name yffi_rust \
+                tests/ffi/rust_add.rs -o build/ffi/rust/libyffi_rust.so
+            ./build/ylang check tests/ffi-rust.yl >/dev/null
+            ./build/ylang build tests/ffi-rust.yl -o build/ffi/rust/program \
+                --link-dir build/ffi/rust --link-lib yffi_rust >/dev/null
+            rust_output="$(LD_LIBRARY_PATH="$PWD/build/ffi/rust${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+                ./build/ffi/rust/program)"
+            test "$rust_output" = "42"
+        else
+            echo "FAIL: Linux FFI proof requires rustc; install rustc in the CI toolchain." >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "SKIP: Rust cdylib integration is currently required on Linux CI only."
+        ;;
+esac
+
 # Raw int pointers and unsafe blocks: positive C emission/deref/write and negative boundary checks.
 cat > build/raw-pointer.yl <<'EOF'
 function main() -> int {
