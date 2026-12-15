@@ -59,14 +59,7 @@ required_docs=(
     WINDOWS.md
     GUI-API-SPEC.md
 )
-case "$VERSION" in
-    2.4*)
-        required_docs+=(ROADMAP-2.4.0.md)
-        ;;
-    2.3*)
-        required_docs+=(ROADMAP-2.3.0.md)
-        ;;
-esac
+required_docs+=("ROADMAP-$VERSION.md")
 if [[ "$VERSION" != "2.3.0" ]]; then
     required_docs+=(CHANGELOG-2.3.0.md)
 fi
