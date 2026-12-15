@@ -33,14 +33,18 @@ module.exports = grammar({
       $.block
     ),
 
-    function_declaration: $ => seq(
-      "function", field("name", $.identifier),
-      "(", optional($.parameter_list), ")",
-      optional(seq("->", field("return_type", $._type))),
-      $.block
+    function_declaration: $ => choice(
+      seq("function", field("name", $.identifier),
+        "(", optional($.parameter_list), ")", "->",
+        field("return_type", $._type), $.block),
+      seq("fn", field("return_type", $._type), field("name", $.identifier),
+        "(", optional($.parameter_list), ")", $.block)
     ),
     parameter_list: $ => commaSep1($.parameter),
-    parameter: $ => seq(field("type", $._type), field("name", $.identifier)),
+    parameter: $ => choice(
+      seq(field("type", $._type), field("name", $.identifier)),
+      seq(field("name", $.identifier), ":", field("type", $._type))
+    ),
     struct_declaration: $ => seq(
       "struct", field("name", $.type_identifier), "{",
       repeat($.field_declaration), "}"
@@ -52,9 +56,14 @@ module.exports = grammar({
     ),
     enum_variant: $ => $.identifier,
     variable_declaration: $ => seq(
-      "let", optional("const"), field("type", $._type),
-      field("name", $.identifier), optional("[]"),
-      optional(seq("=", $._expression)), ";"
+      choice(
+        seq("let", optional(choice("const", "mut")),
+          field("type", $._type), field("name", $.identifier)),
+        seq(choice("let", "mut"), optional("mut"),
+          field("name", $.identifier), ":", field("type", $._type)),
+        seq("const", field("type", $._type), field("name", $.identifier))
+      ),
+      optional("[]"), optional(seq("=", $._expression)), ";"
     ),
     import_declaration: $ => seq("import", $.string, ";"),
     from_import_declaration: $ => seq(
@@ -115,12 +124,15 @@ module.exports = grammar({
     )),
     binary_expression: $ => {
       const table = [
-        [prec.left, 7, choice("*", "/", "%")],
-        [prec.left, 6, choice("+", "-")],
-        [prec.left, 5, choice("<", "<=", ">", ">=")],
-        [prec.left, 4, choice("==", "!=")],
-        [prec.left, 3, "and"],
-        [prec.left, 2, "or"],
+        [prec.left, 11, choice("*", "/", "%")],
+        [prec.left, 10, choice("+", "-")],
+        [prec.left, 9, choice("<", "<=", ">", ">=")],
+        [prec.left, 8, choice("==", "!=")],
+        [prec.left, 7, "&"],
+        [prec.left, 6, "^"],
+        [prec.left, 5, "|"],
+        [prec.left, 4, "and"],
+        [prec.left, 3, "or"],
       ];
       return choice(...table.map(([fn, precedence, operator]) =>
         fn(precedence, seq(
@@ -130,8 +142,8 @@ module.exports = grammar({
         ))
       ));
     },
-    unary_expression: $ => prec(8, seq(choice("!", "-", "not"), $._expression)),
-    await_expression: $ => prec(8, seq("await", $._expression)),
+    unary_expression: $ => prec(12, seq(choice("!", "-", "~", "not"), $._expression)),
+    await_expression: $ => prec(12, seq("await", $._expression)),
     call_expression: $ => prec(9, seq(
       field("function", choice($.identifier, $.member_expression, $.qualified_identifier)),
       "(", optional($.argument_list), ")"
