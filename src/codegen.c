@@ -2164,8 +2164,7 @@ static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
             case COMPOSITE_REFERENCE:
             case COMPOSITE_OPTION:
             case COMPOSITE_RESULT:
-                fprintf(out, "struct %s { int yl_placeholder; };\n\n",
-                        composite->c_name);
+                /* These kinds are rejected by generate_c() before emission. */
                 break;
         }
         return;
@@ -2215,6 +2214,18 @@ static void append_tuple_equality_expr(StringBuilder *sb, Compiler *c,
 
 bool generate_c(Compiler *c, const char *path)
 {
+    /* Do not emit fake C layouts for composite kinds that lack a complete
+       parser, semantic, runtime, ownership, and code-generation path. */
+    for (size_t i = 0; i < c->composite_count; i++) {
+        CompositeType *composite = c->composites[i];
+        if (composite->kind == COMPOSITE_TUPLE) continue;
+        fprintf(stderr,
+                "ylang: C backend cannot generate composite type '%s'; "
+                "its representation is not implemented yet\\n",
+                ylang_type_name(c, composite->type));
+        return false;
+    }
+
     size_t next_codegen_id = 1U;
     for (size_t i = 0; i < c->program->global_count; i++)
         assign_expr_codegen_ids(c->program->globals[i]->initializer, &next_codegen_id);
