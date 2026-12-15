@@ -104,5 +104,6 @@ YLang diagnostics include stable codes to help users search documentation and re
 | E2133 | Binary I/O argument type mismatch. | Pass a string path, integer offset/value, or integer stream handle as documented. |
 | E2134 | Invalid byte conversion. | Pass one integer in the inclusive range 0..255 to `byte(value)`. |
 | E2135 | Binary buffer is not a byte array. | Pass a named `byte[]` variable to a buffer or streaming operation. |
+| E2155 | Bitwise operator operands are not valid `int` values. | Use `&`, `|`, and `^` with two integer operands, or `~` with one integer operand. |
 
 Runtime arithmetic and bounds failures currently use descriptive text rather than compiler error codes. Runtime source line and function attribution are not yet implemented.
