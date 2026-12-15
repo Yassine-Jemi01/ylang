@@ -3,7 +3,7 @@
  * This module requires the optional SDL2 GUI runtime when linked.
  */
 
-let int game2d_previous_tick = 0;
+mut game2d_previous_tick: int = 0;
 
 function game2d_open(string title, int width, int height) -> bool {
     if (not gui.init()) {
