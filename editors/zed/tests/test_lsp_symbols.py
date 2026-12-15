@@ -46,6 +46,28 @@ class YLangLspSymbolsTests(unittest.TestCase):
         for name, item in found.items():
             self.assertEqual(item["character"], source.splitlines()[item["line"]].index(name))
 
+    def test_document_symbol_protocol_classifies_constants(self):
+        uri = "file:///tmp/ylang-symbols.yl"
+        LSP.DOCS[uri] = "fn int first() { return 1; }\\nconst LIMIT: int = 10;"
+        responses = []
+        original_respond = LSP.respond
+        LSP.respond = lambda request_id, result: responses.append((request_id, result))
+        try:
+            LSP.handle({
+                "jsonrpc": "2.0",
+                "id": 7,
+                "method": "textDocument/documentSymbol",
+                "params": {"textDocument": {"uri": uri}},
+            })
+        finally:
+            LSP.respond = original_respond
+            LSP.DOCS.pop(uri, None)
+        self.assertEqual(responses[0][0], 7)
+        symbols = {item["name"]: item for item in responses[0][1]}
+        self.assertEqual(symbols["LIMIT"]["kind"], 14)
+        self.assertEqual(symbols["LIMIT"]["range"]["start"]["line"], 1)
+        self.assertEqual(symbols["first"]["kind"], 12)
+
     def test_2_4_keyword_and_fixed_width_type_completion(self):
         self.assertIn("fn", LSP.KEYWORDS)
         self.assertIn("match", LSP.KEYWORDS)
