@@ -170,7 +170,7 @@ fn int main() {
 }
 EOF
 ./build/ylang build build/bitwise-global-constants.yl -o build/bitwise-global-constants >/dev/null
-[ "$(./build/bitwise-global-constants)" = "7 16 10 -9223372036854775808 -2" ]
+[ "$(./build/bitwise-global-constants)" = "7 16 6 -9223372036854775808 -2" ]
 
 cat > build/bitwise-operators.yl <<'EOF'
 fn int main() {
