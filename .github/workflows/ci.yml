@@ -40,9 +40,10 @@ jobs:
           brew list sdl2 >/dev/null 2>&1 || brew install sdl2
           brew list sdl2_mixer >/dev/null 2>&1 || brew install sdl2_mixer
           brew list curl >/dev/null 2>&1 || brew install curl
+          brew list readline >/dev/null 2>&1 || brew install readline
           brew list pkg-config >/dev/null 2>&1 || brew install pkg-config
           brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
-          echo "PKG_CONFIG_PATH=$(brew --prefix sdl2_mixer)/lib/pkgconfig:$(brew --prefix sdl2_mixer)/share/pkgconfig:$(brew --prefix sdl2-compat)/lib/pkgconfig:$(brew --prefix sdl2-compat)/share/pkgconfig:$(brew --prefix curl)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$(brew --prefix sdl2_mixer)/lib/pkgconfig:$(brew --prefix sdl2_mixer)/share/pkgconfig:$(brew --prefix sdl2-compat)/lib/pkgconfig:$(brew --prefix sdl2-compat)/share/pkgconfig:$(brew --prefix curl)/lib/pkgconfig:$(brew --prefix readline)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
       - name: Select compiler
         id: compiler
         shell: bash
