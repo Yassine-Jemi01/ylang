@@ -69,7 +69,7 @@ def symbols(source):
             offset = source.find(name, m.start(), m.end())
             prefix = source[:offset]
             out.append({"name":name, "detail":detail, "kind":"function" if "function" in kind else kind,
-                        "line":prefix.count("\\n"), "character":len(prefix.rsplit("\\n",1)[-1])})
+                        "line":prefix.count("\n"), "character":len(prefix.rsplit("\n",1)[-1])})
     # A name may match more than one lightweight pattern; keep its first source occurrence.
     unique = {}
     for item in out:
