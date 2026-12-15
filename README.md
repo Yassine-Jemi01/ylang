@@ -237,6 +237,7 @@ fn int main() {
 - Integer bitwise and shift operators are supported by the C backend. The
   NASM backend subset does not claim parity for these operators.
 - General borrowing and a lifetime checker are not part of 2.4.
+- FFI v1, raw pointers/unsafe blocks, generics/traits/Option/Result, owned dynamic arrays/slices/tuples, and a general async/concurrency/socket runtime remain design proposals, not 2.4 features. See the [2.4.0 release gate](docs/ROADMAP-2.4.0.md) and follow-ups [#144–#148](https://github.com/Yassine-Jemi01/ylang/issues).
 
 See the [language specification](docs/language-spec.md), the [2.4 roadmap](docs/ROADMAP-2.4.0.md),
 and the [unreleased 2.4 changelog](docs/CHANGELOG-2.4.0.md) for exact scope.
