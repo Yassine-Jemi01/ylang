@@ -680,6 +680,9 @@ static Stmt *parse_variable(Parser *p, bool global)
         /* Accept the 2.3 spelling during the 2.4 migration window. */
         is_const = true;
         is_compile_time_const = true;
+    } else if (start.type == TOKEN_LET && match(p, TOKEN_MUT)) {
+        /* Also accept the familiar Rust-style spelling: let mut name: Type. */
+        is_const = false;
     }
     Parser lookahead = *p;
     if (lookahead.current.type == TOKEN_IDENTIFIER) advance_parser(&lookahead);
