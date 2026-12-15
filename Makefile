@@ -120,11 +120,12 @@ gui-test: check-sdl2 build/gui-runtime-test build/gui-headless
 	SDL_VIDEODRIVER=dummy ./build/gui-runtime-test
 	SDL_VIDEODRIVER=dummy ./build/gui-headless
 
-VOICE_CFLAGS := $(shell pkg-config --cflags SDL2_mixer 2>/dev/null || pkg-config --cflags sdl2_mixer 2>/dev/null || { test "$$(uname)" = Darwin && printf '%s' "-I$$(brew --prefix 2>/dev/null)/include/SDL2"; })
-VOICE_LIBS := $(shell pkg-config --libs SDL2_mixer 2>/dev/null || pkg-config --libs sdl2_mixer 2>/dev/null || { test "$$(uname)" = Darwin && printf '%s' "-L$$(brew --prefix 2>/dev/null)/lib -lSDL2_mixer -lSDL2"; })
+SDL2_MIXER_CONFIG := $(PYTHON) tools/sdl2_mixer_config.py
+VOICE_CFLAGS := $(shell $(SDL2_MIXER_CONFIG) --cflags 2>/dev/null)
+VOICE_LIBS := $(shell $(SDL2_MIXER_CONFIG) --libs 2>/dev/null)
 
 check-voice:
-	@{ pkg-config --exists SDL2_mixer || pkg-config --exists sdl2_mixer || { test "$$(uname)" = Darwin && test -f "$$(brew --prefix 2>/dev/null)/include/SDL2/SDL_mixer.h" && test -e "$$(brew --prefix 2>/dev/null)/lib/libSDL2_mixer.dylib"; }; } || { echo 'SDL2_mixer development files and pkg-config are required (Fedora: SDL2_mixer-devel; Debian/Ubuntu: libsdl2-mixer-dev; macOS: brew install sdl2_mixer).' >&2; exit 1; }
+	@$(SDL2_MIXER_CONFIG) --check
 
 voice: check-voice build/libylang_voice.a
 
@@ -132,14 +133,14 @@ voice-example: check-voice $(BIN)
 	@mkdir -p build
 	./build/ylang build examples/voice.yl -o build/voice-example
 
-build/voice-runtime-test: tests/voice_runtime.c stdlib/voice/voice.c include/ylang/voice.h
+build/voice-runtime-test: tests/voice_runtime.c stdlib/voice/voice.c include/ylang/voice.h tools/sdl2_mixer_config.py
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(VOICE_CFLAGS) tests/voice_runtime.c stdlib/voice/voice.c $(VOICE_LIBS) -o $@
 
 voice-test: check-voice build/voice-runtime-test
 	SDL_AUDIODRIVER=dummy ./build/voice-runtime-test
 
-build/ylang_voice.o: stdlib/voice/voice.c include/ylang/voice.h
+build/ylang_voice.o: stdlib/voice/voice.c include/ylang/voice.h tools/sdl2_mixer_config.py
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(VOICE_CFLAGS) -c stdlib/voice/voice.c -o $@
 
