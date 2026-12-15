@@ -2873,3 +2873,32 @@ if ./build/ylang check build/tuple-too-many-type-elements.yl > build/tuple-too-m
     exit 1
 fi
 grep -Fq "A tuple type cannot contain more than 64 element types." build/tuple-too-many-type-elements.out
+
+
+# Fixed-size arrays can store tuple values and pass them to array parameters.
+# Each tuple stays a value type: indexing an array yields the complete tuple.
+cat > build/tuple-array.yl <<'EOF'
+fn int sum_pairs(pairs: (int, int)[]) {
+    return pairs[0].0 + pairs[0].1 + pairs[1].0 + pairs[1].1;
+}
+
+fn int main() {
+    let pairs: (int, int)[2] = [(1, 2), (3, 4)];
+    let first: (int, int) = pairs[0];
+    let second: (int, int) = pairs[1];
+
+    print(first.0, first.1);
+    print(second.0, second.1);
+    print(sum_pairs(pairs));
+    return 0;
+}
+EOF
+./build/ylang check build/tuple-array.yl >/dev/null
+./build/ylang build build/tuple-array.yl -o build/tuple-array >/dev/null
+cat > build/tuple-array.expected <<'EOF'
+1 2
+3 4
+10
+EOF
+./build/tuple-array > build/tuple-array.out
+diff -u build/tuple-array.expected build/tuple-array.out
