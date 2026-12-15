@@ -34,6 +34,41 @@ class SDL2MixerConfigTests(unittest.TestCase):
             self.assertIn(str(mixer_library), found["libs"])
             self.assertIn(str(sdl_library), found["libs"])
 
+    def test_modern_homebrew_prefers_sdl2_compat(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            mixer = root / "opt" / "sdl2_mixer"
+            compat = root / "opt" / "sdl2-compat"
+            legacy = root / "opt" / "sdl2"
+            mixer_header = mixer / "include" / "SDL2" / "SDL_mixer.h"
+            compat_header = compat / "include" / "SDL2" / "SDL.h"
+            compat_library = compat / "lib" / "libSDL2.dylib"
+            legacy_header = legacy / "include" / "SDL2" / "SDL.h"
+            legacy_library = legacy / "lib" / "libSDL2.dylib"
+            for path in (
+                mixer_header, compat_header, compat_library,
+                legacy_header, legacy_library,
+            ):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture", encoding="utf-8")
+
+            with patch.object(
+                sdl2_mixer_config, "_homebrew_prefixes",
+                return_value={
+                    "sdl2_mixer": mixer,
+                    "sdl2-compat": compat,
+                    "sdl2": legacy,
+                },
+            ), patch.object(sdl2_mixer_config, "_try_pkg_config", return_value=None):
+                found = sdl2_mixer_config.discover("darwin")
+
+            self.assertIsNotNone(found)
+            assert found is not None
+            self.assertIn(f"-I{compat_header.parent}", found["cflags"])
+            self.assertIn(str(compat_library), found["libs"])
+            self.assertNotIn(f"-I{legacy_header.parent}", found["cflags"])
+            self.assertNotIn(str(legacy_library), found["libs"])
+
     def test_pkg_config_is_preferred_when_available(self):
         pkg_config_result = {
             "mode": "pkg-config",
