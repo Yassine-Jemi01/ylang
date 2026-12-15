@@ -43,6 +43,8 @@ REFERENCE_DOCS = (
     "JSON.md",
     "CHANGELOG-2.3.0.md",
     "ROADMAP-2.3.0.md",
+    "CHANGELOG-2.4.0.md",
+    "ROADMAP-2.4.0.md",
     "PERFORMANCE.md",
     "CLI.md",
     "TERMINAL.md",
