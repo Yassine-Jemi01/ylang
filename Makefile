@@ -113,8 +113,12 @@ build/gui-example: examples/gui.c build/libylang_gui.a
 build/gui-runtime-test: tests/gui_runtime.c build/libylang_gui.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(GUI_CFLAGS) $< build/libylang_gui.a $(GUI_LIBS) -o $@
 
-gui-test: check-sdl2 build/gui-runtime-test
+build/gui-headless: tests/gui_headless.yl $(BIN) build/libylang_gui.a
+	YLANG_PATH=stdlib ./build/ylang build $< -o $@
+
+gui-test: check-sdl2 build/gui-runtime-test build/gui-headless
 	SDL_VIDEODRIVER=dummy ./build/gui-runtime-test
+	SDL_VIDEODRIVER=dummy ./build/gui-headless
 
 VOICE_CFLAGS := $(shell pkg-config --cflags SDL2_mixer 2>/dev/null)
 VOICE_LIBS := $(shell pkg-config --libs SDL2_mixer 2>/dev/null)
