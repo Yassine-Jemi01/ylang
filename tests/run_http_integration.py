@@ -67,8 +67,8 @@ def main():
             '    print(f"stream={stream}");\n'
             "    print(http.stream_status(stream));\n"
             '    print(string.contains(http.stream_headers(stream), "Content-Type: text/plain; charset=utf-8"));\n'
-            '    let string collected = "";\n'
-            "    let int reads = 0;\n"
+            '    mut collected: string = "";\n'
+            "    mut reads: int = 0;\n"
             "    while (!http.stream_done(stream)) {\n"
             "        let owned_string chunk = http.stream_read(stream, 3);\n"
             "        if (string.length(chunk) > 0) {\n"
@@ -96,7 +96,7 @@ def main():
             "    print(http.stream_status(empty));\n"
             "    http.stream_close(empty);\n"
             '    let http_stream large = http.stream_open("GET", string.concat(base, "/stream-large"), "", "");\n'
-            "    let int total = 0;\n"
+            "    mut total: int = 0;\n"
             "    while (!http.stream_done(large)) {\n"
             "        let owned_string chunk = http.stream_read(large, 8192);\n"
             "        total = total + string.length(chunk);\n"
