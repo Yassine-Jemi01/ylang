@@ -70,7 +70,7 @@ In PowerShell, use:
 
 ## 5. Optional GUI and Game2D
 
-The compiler can validate GUI calls without SDL2 or libcurl, but GUI builds require SDL2 development files and pkg-config. Programs using the experimental HTTP namespace additionally require the MinGW-w64 libcurl package and pkg-config; see [HTTP and API Requests](HTTP.md). The UCRT64 package command above installs both.
+The compiler can validate GUI calls without SDL2 or libcurl, but GUI builds require SDL2 development files and pkg-config. Programs using the documented HTTP namespace additionally require the UCRT64 libcurl package and pkg-config; see [HTTP and API Requests](HTTP.md). The UCRT64 package command above installs both.
 
 The initial GUI runtime supports one active window, event polling, keyboard/mouse state, timing, background clearing, and filled rectangles. Game2D is intended for simple 2D prototypes and examples. Sprites, audio, in-window text rendering, scene management, and a full physics engine are not part of this milestone.
 
@@ -78,7 +78,7 @@ The initial GUI runtime supports one active window, event polling, keyboard/mous
 
 - Windows support is experimental and the CI smoke tests cover only a focused path through the compiler/runtime.
 - MSVC is not supported by this build recipe; use MinGW-w64 GCC.
-- The experimental NASM backend is Linux x86-64-only and does not compile all language features.
+- The documented NASM backend subset is Linux x86-64-only and does not compile all language features.
 - Some developer tests and installation scripts still need platform-specific follow-up.
 - Installing YLang system-wide and packaging all optional runtime dependencies on Windows is still future work.
 
