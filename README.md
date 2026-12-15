@@ -10,12 +10,12 @@
 
 YLang is implemented in C17. Its compiler tokenizes and parses `.yl` files, checks names, initialization and types, generates C, and invokes GCC or Clang to produce a native executable. Linux and macOS are the primary tested targets; experimental native Windows support is available for 64-bit Windows with MinGW-w64. Windows support currently has a focused CI smoke suite and is not yet a claim of complete platform parity. It is a compiled language toolchain, not an interpreter.
 
-YLang **2.3.0** is the latest stable release. The documented core language and default C-backend workflow remain the compatibility foundation. The stable compatibility commitment covers the documented core language and the default C-backend workflow. Newer subsystems—named imports, typed enums and structs, SDL2-backed GUI/Game2D APIs, the NASM backend, native Windows support, and optional YSPM packaging—remain explicitly experimental and may change independently of the stable core. Linux and macOS are the primary tested targets; native Windows x86-64 uses a limited MinGW-w64 smoke-tested path. YLang does not claim Rust-level memory safety or provide a security sandbox.
+YLang **2.3.0** remains the latest stable release; this branch develops the unreleased 2.4 milestone and does not change the stable release claim. The documented core language and default C-backend workflow remain the compatibility foundation. The 2.4 work promotes a documented subset of structs, unit enums and exhaustive `match`, fixed-width integers, ownership via `owned_string`, mutability, integer bitwise/shift operators, and selected runtime/editor integrations. Each promotion is limited to the backend and platforms named in the [2.4 completion roadmap](docs/ROADMAP-2.4.0.md); deferred platform and packaging work is not implied to be complete. Linux and macOS remain the primary tested targets, while native Windows x86-64 and Nix remain limited/deferred. YLang does not claim Rust-level memory safety or provide a security sandbox.
 
 ## Release status
 
 - **Latest stable release: 2.3.0.** Compiler hardening, bounded JSON builders, safer HTTP and binary streaming, a more robust YLanglings learning track, terminal/UI improvements, bilingual documentation, and expanded platform/editor checks are included. See the [2.3.0 release notes](docs/CHANGELOG-2.3.0.md).
-- **Next development milestone: LLVM backend exploration.** LLVM completion is not part of 2.3.0; follow the [backend roadmap](docs/BACKEND-ROADMAP.md) for the current design boundaries.
+- **Next development milestone: YLang 2.4.** The current development branch focuses on completing and validating the language-syntax redesign, mutability, fixed-width types, ownership, bitwise operators, runtime APIs, and editor tooling. See the [2.4 completion roadmap](docs/ROADMAP-2.4.0.md). LLVM backend exploration remains a separate future direction; follow the [backend roadmap](docs/BACKEND-ROADMAP.md).
 - HTTP/API requests, the first asynchronous HTTP-task API, environment-variable access, source-aware native debugging, and the initial editor tooling were introduced in 2.2.0. See the [2.2.0 release notes](docs/CHANGELOG-2.2.0.md), [HTTP guide](docs/HTTP.md), [debugger guide](docs/DEBUGGER.md), [security model](docs/SECURITY.md), and [performance benchmark guide](docs/PERFORMANCE.md).
 - Async/await currently applies only to HTTP task handles; general async functions, a complete VS Code Debug Adapter Protocol integration, and Windows interactive debugging are not implemented. The 2.1.0 ownership proposal and its limits remain documented in the [2.1.0 candidate notes](docs/CHANGELOG-2.1.0.md) and [memory model](docs/MEMORY-MODEL.md).
 
@@ -26,9 +26,11 @@ The [YLang Book](https://yassine-jemi01.github.io/ylang/learn/index.html) is a s
 ## Editor support
 
 YLang includes integrations for [VS Code](editors/vscode/README.md) and
-[Neovim](editors/nvim/README.md). Initial [Zed support](editors/zed/README.md)
-provides Tree-sitter highlighting and editor configuration; compiler diagnostics
-and language-server features are not yet available in Zed.
+[Neovim](editors/nvim/README.md). The 2.4 branch adds [Zed support](editors/zed/README.md)
+with Tree-sitter highlighting, compiler diagnostics, and an initial current-file
+LSP for completion, hover, definition, and document symbols. Zed's LSP is a
+lightweight source scanner rather than compiler-semantic analysis; cross-file
+navigation, rename, formatting, and a published extension are not included.
 
 ## Nix Flakes (experimental)
 
@@ -176,13 +178,13 @@ loops, returns, and `print`. Global declarations, arrays, floats, f-strings,
 string comparisons, short-circuit `and`/`or`, and standard-library calls
 are not supported yet. The established C backend remains the default. A backend-neutral IR and general-purpose native backend are future work; see the [backend roadmap](docs/BACKEND-ROADMAP.md).
 
-## Structs (experimental)
+## Structs (2.4 development scope)
 
 This experimental feature set includes typed struct declarations, positional construction, field reads, struct values passed to or returned from functions, and type-checked mutable field assignment in the C backend. NASM deliberately rejects struct values for now. See [struct reference](docs/STRUCTS.md) and [runnable example](examples/structs.yl).
 
-## Typed enums (experimental)
+## Typed enums (2.4 development scope)
 
-Typed unit enums and exhaustive `match` statements are available as an experimental 2.0 extension; they are not part of the stable 2.0.0 core compatibility guarantee.
+Typed unit enums and exhaustive `match` statements are part of the documented 2.4 development scope; they are not part of the stable 2.3.0 compatibility guarantee.
 
 ```yl
 enum Direction { North, East, South, West }
