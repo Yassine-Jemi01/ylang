@@ -208,8 +208,32 @@ static const char *nearest_function(Checker *checker, const char *name)
 static bool same_numeric_type(YType a, YType b)
 {
     return (a == TYPE_INT && b == TYPE_INT) ||
-           (a == TYPE_FLOAT && b == TYPE_FLOAT);
+           (a == TYPE_FLOAT && b == TYPE_FLOAT) ||
+           (a == TYPE_BYTE && b == TYPE_BYTE) ||
+           (a == TYPE_I8 && b == TYPE_I8) ||
+           (a == TYPE_I16 && b == TYPE_I16) ||
+           (a == TYPE_I32 && b == TYPE_I32) ||
+           (a == TYPE_I64 && b == TYPE_I64) ||
+           (a == TYPE_U8 && b == TYPE_U8) ||
+           (a == TYPE_U16 && b == TYPE_U16) ||
+           (a == TYPE_U32 && b == TYPE_U32) ||
+           (a == TYPE_U64 && b == TYPE_U64);
 }
+
+static bool is_fixed_integer_type(YType type)
+{
+    return type == TYPE_BYTE || type == TYPE_I8 || type == TYPE_I16 ||
+           type == TYPE_I32 || type == TYPE_I64 || type == TYPE_U8 ||
+           type == TYPE_U16 || type == TYPE_U32 || type == TYPE_U64;
+}
+
+static bool is_unsigned_fixed_integer_type(YType type)
+{
+    return type == TYPE_BYTE || type == TYPE_U8 || type == TYPE_U16 ||
+           type == TYPE_U32 || type == TYPE_U64;
+}
+
+static bool fit_fixed_integer_literal(Compiler *c, Expr *expr, YType target);
 
 static bool is_string_type(YType type)
 {
@@ -563,9 +587,18 @@ static YType check_expr(Checker *checker, Expr *expr)
             char *text = token_copy(c, expr->token);
             errno = 0;
             char *end = NULL;
-            (void)strtoll(text, &end,
-                text[0] == '0' && (text[1] == 'x' || text[1] == 'X') ? 16 : 10);
+            int base = text[0] == '0' &&
+                       (text[1] == 'x' || text[1] == 'X') ? 16 : 10;
+            (void)strtoll(text, &end, base);
             if (errno == ERANGE || !end || *end != '\0') {
+                errno = 0;
+                end = NULL;
+                unsigned long long unsigned_value = strtoull(text, &end, base);
+                if (errno != ERANGE && end && *end == '\0' &&
+                    unsigned_value <= (unsigned long long)UINT64_MAX) {
+                    expr->type = TYPE_U64;
+                    return expr->type;
+                }
                 diagnostic(c, expr->token, "error", "E2010",
                            "Integer literal is outside the signed 64-bit range.",
                            "Use a value between -9223372036854775808 and 9223372036854775807.");
@@ -773,6 +806,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                            "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
             }
             if (right != TYPE_ERROR && target_type != TYPE_ERROR && right != target_type) {
+                if (is_fixed_integer_type(target_type) &&
+                    (right_expr->kind == EXPR_INT || right_expr->kind == EXPR_UNARY) &&
+                    fit_fixed_integer_literal(c, right_expr, target_type)) {
+                    right = target_type;
+                }
+            }
+            if (right != TYPE_ERROR && target_type != TYPE_ERROR && right != target_type) {
                 char suggestion[256];
                 (void)snprintf(suggestion, sizeof(suggestion),
                     "The assignment target has type %s, but the assigned expression has type %s.",
@@ -814,14 +854,20 @@ static YType check_expr(Checker *checker, Expr *expr)
                     expr->type = TYPE_OWNED_STRING;
                 }
             } else if (op == TOKEN_TILDE) {
-                if (right != TYPE_INT && right != TYPE_ERROR) {
+                if (right != TYPE_INT && !is_fixed_integer_type(right) && right != TYPE_ERROR) {
                     diagnostic(c, expr->token, "error", "E2155",
-                               "Bitwise complement '~' requires an int operand.",
-                               "Use '~' with an integer value.");
+                               "Bitwise complement '~' requires an int operand or a fixed-width integer operand.",
+                               "Use '~' with int or a fixed-width integer value.");
                     expr->type = TYPE_ERROR;
-                } else expr->type = TYPE_INT;
+                } else expr->type = right;
             } else if (op == TOKEN_MINUS) {
-                if (right != TYPE_INT && right != TYPE_FLOAT && right != TYPE_ERROR) {
+                if (is_unsigned_fixed_integer_type(right)) {
+                    diagnostic(c, expr->token, "error", "E2030",
+                               "Unary '-' cannot be used with an unsigned fixed-width integer.",
+                               "Use an unsigned value without a sign or an explicit signed type.");
+                    expr->type = TYPE_ERROR;
+                } else if (right != TYPE_INT && right != TYPE_FLOAT &&
+                           !is_fixed_integer_type(right) && right != TYPE_ERROR) {
                     diagnostic(c, expr->token, "error", "E2030",
                                "Unary '-' requires a numeric value.",
                                "Use int or float, or remove the minus sign.");
@@ -855,8 +901,37 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
+            if (is_fixed_integer_type(left) &&
+                (expr->as.binary.right->kind == EXPR_INT ||
+                 expr->as.binary.right->kind == EXPR_UNARY) &&
+                fit_fixed_integer_literal(c, expr->as.binary.right, left)) {
+                right = left;
+            } else if (is_fixed_integer_type(right) &&
+                       (expr->as.binary.left->kind == EXPR_INT ||
+                        expr->as.binary.left->kind == EXPR_UNARY) &&
+                       fit_fixed_integer_literal(c, expr->as.binary.left, right)) {
+                left = right;
+            }
             if (op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT) {
-                if (left != TYPE_INT || right != TYPE_INT) {
+                if (is_fixed_integer_type(left) || is_fixed_integer_type(right)) {
+                    if (!is_fixed_integer_type(left) ||
+                        !is_fixed_integer_type(right) ||
+                        left != right) {
+                        diagnostic(c, expr->token, "error", "E2155",
+                                   "Fixed-width shift operands require the same integer type.",
+                                   "Use matching fixed-width values on both sides of a shift.");
+                        expr->type = TYPE_ERROR;
+                    } else {
+                        int64_t shift_count = 0;
+                        if (constant_integer_value(expr->as.binary.right, &shift_count) &&
+                            (shift_count < 0 || shift_count >= 64)) {
+                            diagnostic(c, expr->as.binary.right->token, "error", "E2155",
+                                       "Bitwise shift count is outside the valid range.",
+                                       "Use a shift count between 0 and 63.");
+                            expr->type = TYPE_ERROR;
+                        } else expr->type = left;
+                    }
+                } else if (left != TYPE_INT || right != TYPE_INT) {
                     diagnostic(c, expr->token, "error", "E2155",
                                "Shift operators '<<' and '>>' require two int operands.",
                                "Use integer values on both sides of a shift operator.");
@@ -874,7 +949,16 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE || op == TOKEN_CARET) {
-                if (left != TYPE_INT || right != TYPE_INT) {
+                if (is_fixed_integer_type(left) || is_fixed_integer_type(right)) {
+                    if (!is_fixed_integer_type(left) ||
+                        !is_fixed_integer_type(right) ||
+                        left != right) {
+                        diagnostic(c, expr->token, "error", "E2155",
+                                   "Fixed-width bitwise operands require the same integer type.",
+                                   "Use matching fixed-width values on both sides.");
+                        expr->type = TYPE_ERROR;
+                    } else expr->type = left;
+                } else if (left != TYPE_INT || right != TYPE_INT) {
                     diagnostic(c, expr->token, "error", "E2155",
                                "Bitwise operators '&', '|', and '^' require two int operands.",
                                "Use integer values on both sides of a bitwise operator.");
@@ -894,7 +978,16 @@ static YType check_expr(Checker *checker, Expr *expr)
             if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
                 op == TOKEN_SLASH || op == TOKEN_PERCENT) {
                 if (op == TOKEN_PERCENT) {
-                    if (left != TYPE_INT || right != TYPE_INT) {
+                    if (is_fixed_integer_type(left) || is_fixed_integer_type(right)) {
+                        if (!is_fixed_integer_type(left) ||
+                            !is_fixed_integer_type(right) ||
+                            left != right) {
+                            diagnostic(c, expr->token, "error", "E2033",
+                                       "Fixed-width modulo operands require the same integer type.",
+                                       "Use matching fixed-width values on both sides of '%'.");
+                            expr->type = TYPE_ERROR;
+                        } else expr->type = left;
+                    } else if (left != TYPE_INT || right != TYPE_INT) {
                         diagnostic(c, expr->token, "error", "E2033",
                                    "The '%' operator requires two int operands.",
                                    "Use int values on both sides of '%'.");
@@ -1308,6 +1401,44 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_BOOL;
                 return expr->type;
             }
+            if (strcmp(expr->as.call.name, "i8") == 0 ||
+                strcmp(expr->as.call.name, "i16") == 0 ||
+                strcmp(expr->as.call.name, "i32") == 0 ||
+                strcmp(expr->as.call.name, "i64") == 0 ||
+                strcmp(expr->as.call.name, "u8") == 0 ||
+                strcmp(expr->as.call.name, "u16") == 0 ||
+                strcmp(expr->as.call.name, "u32") == 0 ||
+                strcmp(expr->as.call.name, "u64") == 0 ||
+                strcmp(expr->as.call.name, "byte") == 0) {
+                YType target =
+                    strcmp(expr->as.call.name, "i8") == 0 ? TYPE_I8 :
+                    strcmp(expr->as.call.name, "i16") == 0 ? TYPE_I16 :
+                    strcmp(expr->as.call.name, "i32") == 0 ? TYPE_I32 :
+                    strcmp(expr->as.call.name, "i64") == 0 ? TYPE_I64 :
+                    strcmp(expr->as.call.name, "u8") == 0 ? TYPE_U8 :
+                    strcmp(expr->as.call.name, "u16") == 0 ? TYPE_U16 :
+                    strcmp(expr->as.call.name, "u32") == 0 ? TYPE_U32 :
+                    strcmp(expr->as.call.name, "u64") == 0 ? TYPE_U64 :
+                    TYPE_BYTE;
+                if (expr->as.call.count != 1U) {
+                    char message[160];
+                    (void)snprintf(message, sizeof(message),
+                        "%s() expects exactly one integer argument.", expr->as.call.name);
+                    diagnostic(c, expr->token, "error", "E2134",
+                               message,
+                               "Use an explicit fixed-width conversion.");
+                    expr->type = target;
+                    return expr->type;
+                }
+                YType input = check_expr(checker, expr->as.call.args[0]);
+                if (input != TYPE_INT && input != TYPE_ERROR) {
+                    diagnostic(c, expr->as.call.args[0]->token, "error", "E2134",
+                               "Fixed-width constructors require an integer argument.",
+                               "Convert only int or fixed-width integer values explicitly.");
+                }
+                expr->type = target;
+                return expr->type;
+            }
             if (strcmp(expr->as.call.name, "byte") == 0) {
                 if (expr->as.call.count != 1U) {
                     diagnostic(c, expr->token, "error", "E2134",
@@ -1508,6 +1639,11 @@ static YType check_expr(Checker *checker, Expr *expr)
                 checker->allow_array_name = previous_allow_array;
                 if (i >= shared || arg_type == TYPE_ERROR) continue;
                 VarDecl *param = function->params[i];
+                if (is_fixed_integer_type(param->type) &&
+                    (arg->kind == EXPR_INT || arg->kind == EXPR_UNARY) &&
+                    fit_fixed_integer_literal(c, arg, param->type)) {
+                    arg_type = param->type;
+                }
                 if (param->is_array) {
                     if (arg->kind != EXPR_NAME || !arg->as.name.variable ||
                         !arg->as.name.variable->is_array) {
@@ -1712,6 +1848,72 @@ static bool global_initializer_is_constant(Expr *expr)
     }
 }
 
+static bool fit_fixed_integer_literal(Compiler *c, Expr *expr, YType target)
+{
+    if (!expr || !is_fixed_integer_type(target)) return true;
+
+    Expr *literal = expr;
+    bool negative = false;
+    if (literal->kind == EXPR_UNARY &&
+        literal->as.unary.op.type == TOKEN_MINUS &&
+        literal->as.unary.right &&
+        literal->as.unary.right->kind == EXPR_INT) {
+        negative = true;
+        literal = literal->as.unary.right;
+    } else if (literal->kind != EXPR_INT) {
+        return false;
+    }
+
+    char *text = token_copy(c, literal->token);
+    errno = 0;
+    char *end = NULL;
+    int base = text[0] == '0' &&
+               (text[1] == 'x' || text[1] == 'X') ? 16 : 10;
+    unsigned long long magnitude = strtoull(text, &end, base);
+    if (errno == ERANGE || !end || *end != '\0') {
+        diagnostic(c, expr->token, "error", "E2010",
+                   "Fixed-width integer literal is out of range.",
+                   "Use a value within the destination type's signed or unsigned range.");
+        expr->type = TYPE_ERROR;
+        return false;
+    }
+    if (is_unsigned_fixed_integer_type(target) && negative) {
+        diagnostic(c, expr->token, "error", "E2010",
+                   "A negative literal cannot initialize an unsigned fixed-width integer.",
+                   "Use a non-negative value or an explicitly signed type.");
+        expr->type = TYPE_ERROR;
+        return false;
+    }
+
+    bool in_range = true;
+    switch (target) {
+        case TYPE_BYTE:
+        case TYPE_U8: in_range = magnitude <= 255ULL; break;
+        case TYPE_I8: in_range = negative ? magnitude <= 128ULL : magnitude <= 127ULL; break;
+        case TYPE_U16: in_range = magnitude <= 65535ULL; break;
+        case TYPE_I16: in_range = negative ? magnitude <= 32768ULL : magnitude <= 32767ULL; break;
+        case TYPE_U32: in_range = magnitude <= 4294967295ULL; break;
+        case TYPE_I32: in_range = negative ? magnitude <= 2147483648ULL : magnitude <= 2147483647ULL; break;
+        case TYPE_U64: in_range = magnitude <= UINT64_MAX; break;
+        case TYPE_I64: in_range = negative ? magnitude <= (unsigned long long)INT64_MAX + 1ULL
+                                            : magnitude <= (unsigned long long)INT64_MAX; break;
+        default: in_range = true; break;
+    }
+    if (!in_range) {
+        diagnostic(c, expr->token, "error", "E2010",
+                   "Fixed-width integer literal is out of range.",
+                   "Use a value within the destination type's signed or unsigned range.");
+        expr->type = TYPE_ERROR;
+        return false;
+    }
+    expr->type = target;
+    if (negative && expr->kind == EXPR_UNARY &&
+        expr->as.unary.right && expr->as.unary.right->kind == EXPR_INT) {
+        expr->as.unary.right->type = target;
+    }
+    return true;
+}
+
 static void check_stmt(Checker *checker, Stmt *stmt)
 {
     if (!stmt) return;
@@ -1750,6 +1952,37 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             }
             if (var->initializer) {
                 YType init_type = check_expr(checker, var->initializer);
+                if (is_fixed_integer_type(var->type) &&
+                    var->initializer->kind == EXPR_INT) {
+                    if (!fit_fixed_integer_literal(c, var->initializer, var->type)) {
+                        init_type = TYPE_ERROR;
+                    } else {
+                        init_type = var->type;
+                    }
+                } else if (is_fixed_integer_type(var->type) &&
+                           var->initializer->kind == EXPR_UNARY) {
+                    if (fit_fixed_integer_literal(c, var->initializer, var->type)) {
+                        init_type = var->type;
+                    } else {
+                        init_type = TYPE_ERROR;
+                    }
+                } else if (is_fixed_integer_type(var->type) &&
+                           var->initializer->kind == EXPR_ARRAY) {
+                    for (size_t i = 0; i < var->initializer->as.array.count; i++) {
+                        Expr *item = var->initializer->as.array.items[i];
+                        YType item_type = check_expr(checker, item);
+                        if ((item->kind == EXPR_INT || item->kind == EXPR_UNARY) &&
+                            fit_fixed_integer_literal(c, item, var->type)) {
+                            item_type = var->type;
+                        }
+                        if (item_type != TYPE_ERROR && item_type != var->type) {
+                            diagnostic(c, item->token, "error", "E2001",
+                                       "Fixed-width array element type mismatch.",
+                                       "Use elements that match the declared fixed-width element type.");
+                        }
+                    }
+                    init_type = var->type;
+                }
                 if (init_type != TYPE_ERROR && init_type != var->type) {
                     char suggestion[256];
                     (void)snprintf(suggestion, sizeof(suggestion),
@@ -2017,6 +2250,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 }
             } else {
                 YType actual = check_expr(checker, stmt->as.return_value);
+                if (is_fixed_integer_type(expected) &&
+                    (stmt->as.return_value->kind == EXPR_INT ||
+                     stmt->as.return_value->kind == EXPR_UNARY) &&
+                    fit_fixed_integer_literal(c, stmt->as.return_value, expected)) {
+                    actual = expected;
+                }
                 if (expected == TYPE_VOID) {
                     diagnostic(c, stmt->token, "error", "E2054",
                                "A void function cannot return a value.",

@@ -3,6 +3,7 @@
 #endif
 #include <stdbool.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -1661,6 +1662,7 @@ static const char *yl_env_get(const char *name) {
 static const char *yl_boolstr(bool value) { return value ? "true" : "false"; }
 static const char *yl_format(const char *format, ...);
 static const char *yl_to_string_int(int64_t value) { return yl_format("%lld", (long long)value); }
+static const char *yl_to_string_uint(uint64_t value) { return yl_format("%llu", (unsigned long long)value); }
 static const char *yl_to_string_float(double value) { return yl_format("%.17g", value); }
 static const char *yl_to_string_char(char value) { return yl_format("%c", (int)value); }
 static int64_t yl_to_int(double value) {
@@ -1769,6 +1771,108 @@ static int64_t yl_shift_right_i64(int64_t value, int64_t count) {
     int64_t result;
     memcpy(&result, &shifted, sizeof(result));
     return result;
+}
+static int64_t yl_fixed_s_add(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_add_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in addition");
+    return result;
+}
+static int64_t yl_fixed_s_sub(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_sub_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in subtraction");
+    return result;
+}
+static int64_t yl_fixed_s_mul(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_mul_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in multiplication");
+    return result;
+}
+static int64_t yl_fixed_s_div(int64_t a, int64_t b, int64_t min, int64_t max) {
+    if (b == 0) yl_runtime_error("fixed-width integer division by zero");
+    if (a == INT64_MIN && b == -1) yl_runtime_error("fixed-width integer overflow in division");
+    int64_t result = a / b;
+    if (result < min || result > max) yl_runtime_error("fixed-width integer overflow in division");
+    return result;
+}
+static int64_t yl_fixed_s_mod(int64_t a, int64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer modulo by zero");
+    if (a == INT64_MIN && b == -1) return 0;
+    return a % b;
+}
+static int64_t yl_fixed_s_neg(int64_t value, int64_t min, int64_t max) {
+    (void)max;
+    if (value == INT64_MIN || value == min) yl_runtime_error("fixed-width integer overflow in negation");
+    int64_t result = -value;
+    if (result < min) yl_runtime_error("fixed-width integer overflow in negation");
+    return result;
+}
+static int64_t yl_fixed_s_from_int(int64_t value, int64_t min, int64_t max) {
+    if (value < min || value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return value;
+}
+static uint64_t yl_fixed_u_from_int(int64_t value, uint64_t max) {
+    if (value < 0 || (uint64_t)value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return (uint64_t)value;
+}
+static int64_t yl_fixed_s_shift_left(int64_t value, int64_t count, int64_t min, int64_t max) {
+    if (count < 0 || count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    int64_t result;
+    uint64_t bits = (uint64_t)value << (unsigned)count;
+    memcpy(&result, &bits, sizeof(result));
+    if (result < min || result > max) yl_runtime_error("fixed-width integer overflow in shift");
+    return result;
+}
+static int64_t yl_fixed_s_shift_right(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    if (count == 0) return value;
+    uint64_t bits = (uint64_t)value;
+    uint64_t shifted = bits >> (unsigned)count;
+    if (value < 0) shifted |= UINT64_MAX << (64U - (unsigned)count);
+    int64_t result;
+    memcpy(&result, &shifted, sizeof(result));
+    return result;
+}
+static uint64_t yl_fixed_u_add(uint64_t a, uint64_t b, uint64_t max) {
+    uint64_t result;
+    if (__builtin_add_overflow(a, b, &result) || result > max)
+        yl_runtime_error("fixed-width integer overflow in addition");
+    return result;
+}
+static uint64_t yl_fixed_u_sub(uint64_t a, uint64_t b, uint64_t max) {
+    (void)max;
+    uint64_t result;
+    if (__builtin_sub_overflow(a, b, &result))
+        yl_runtime_error("fixed-width integer overflow in subtraction");
+    return result;
+}
+static uint64_t yl_fixed_u_mul(uint64_t a, uint64_t b, uint64_t max) {
+    uint64_t result;
+    if (__builtin_mul_overflow(a, b, &result) || result > max)
+        yl_runtime_error("fixed-width integer overflow in multiplication");
+    return result;
+}
+static uint64_t yl_fixed_u_div(uint64_t a, uint64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer division by zero");
+    return a / b;
+}
+static uint64_t yl_fixed_u_mod(uint64_t a, uint64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer modulo by zero");
+    return a % b;
+}
+static uint64_t yl_fixed_u_shift_left(uint64_t value, uint64_t count, uint64_t max) {
+    if (count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    uint64_t result = value << (unsigned)count;
+    if (result > max) yl_runtime_error("fixed-width integer overflow in shift");
+    return result;
+}
+static uint64_t yl_fixed_u_shift_right(uint64_t value, uint64_t count) {
+    if (count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    return value >> (unsigned)count;
 }
 static double yl_div_f64(double a, double b) {
     if (b == 0.0) yl_runtime_error("floating-point division by zero");

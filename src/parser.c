@@ -209,13 +209,21 @@ static StructField *find_struct_field(StructDecl *structure, const char *name)
 static YType parse_type(Parser *p)
 {
     Token token = consume(p, TOKEN_IDENTIFIER,
-        "Expected a type name such as 'int', 'float', 'bool', 'char', 'byte', 'string', or 'void'.",
+        "Expected a type name such as 'int', 'fixed-width integer', 'float', 'bool', 'char', 'byte', 'string', or 'void'.",
         "Write the type before the variable or parameter name.");
     if (token_is(&token, "int")) return TYPE_INT;
     if (token_is(&token, "float")) return TYPE_FLOAT;
     if (token_is(&token, "bool")) return TYPE_BOOL;
     if (token_is(&token, "char")) return TYPE_CHAR;
     if (token_is(&token, "byte")) return TYPE_BYTE;
+    if (token_is(&token, "i8")) return TYPE_I8;
+    if (token_is(&token, "i16")) return TYPE_I16;
+    if (token_is(&token, "i32")) return TYPE_I32;
+    if (token_is(&token, "i64")) return TYPE_I64;
+    if (token_is(&token, "u8")) return TYPE_U8;
+    if (token_is(&token, "u16")) return TYPE_U16;
+    if (token_is(&token, "u32")) return TYPE_U32;
+    if (token_is(&token, "u64")) return TYPE_U64;
     if (token_is(&token, "string")) return TYPE_STRING;
     if (token_is(&token, "borrowed_string")) return TYPE_BORROWED_STRING;
     if (token_is(&token, "owned_string")) return TYPE_OWNED_STRING;
@@ -227,7 +235,7 @@ static YType parse_type(Parser *p)
     StructDecl *structure = find_struct(p->compiler, token_copy(p->compiler, token));
     if (structure) return structure->type;
     diagnostic(p->compiler, token, "error", "E2002", "Unknown type name.",
-               "Available built-in types are int, float, bool, char, byte, string, and void; user-defined enums and structs must be declared before use.");
+               "Available built-in types are int, i8, i16, i32, i64, u8, u16, u32, u64, byte, float, bool, char, string, and void; user-defined enums and structs must be declared before use.");
     return TYPE_ERROR;
 }
 
@@ -241,6 +249,14 @@ const char *type_name(YType type)
         case TYPE_BOOL: return "bool";
         case TYPE_CHAR: return "char";
         case TYPE_BYTE: return "byte";
+        case TYPE_I8: return "i8";
+        case TYPE_I16: return "i16";
+        case TYPE_I32: return "i32";
+        case TYPE_I64: return "i64";
+        case TYPE_U8: return "u8";
+        case TYPE_U16: return "u16";
+        case TYPE_U32: return "u32";
+        case TYPE_U64: return "u64";
         case TYPE_STRING: return "string";
         case TYPE_BORROWED_STRING: return "borrowed_string";
         case TYPE_OWNED_STRING: return "owned_string";

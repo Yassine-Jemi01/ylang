@@ -72,6 +72,15 @@ static bool asm_type_supported(AsmContext *ctx, YType type, Token token,
             return true;
         case TYPE_BYTE:
             return asm_reject(ctx, token, "byte values (use the C backend)");
+        case TYPE_I8:
+        case TYPE_I16:
+        case TYPE_I32:
+        case TYPE_I64:
+        case TYPE_U8:
+        case TYPE_U16:
+        case TYPE_U32:
+        case TYPE_U64:
+            return asm_reject(ctx, token, "fixed-width integer values (use the C backend)");
         case TYPE_STRING:
         case TYPE_BORROWED_STRING:
             return true;
@@ -747,6 +756,15 @@ static bool emit_print_value(AsmContext *ctx, Expr *expr)
         case TYPE_INT:
             fputs("    mov rdi, rax\n    call yl_print_i64\n", ctx->out);
             break;
+        case TYPE_I8:
+        case TYPE_I16:
+        case TYPE_I32:
+        case TYPE_I64:
+        case TYPE_U8:
+        case TYPE_U16:
+        case TYPE_U32:
+        case TYPE_U64:
+            return asm_reject(ctx, expr->token, "fixed-width integer print values (use the C backend)");
         case TYPE_BOOL: {
             unsigned false_label = new_label(ctx);
             unsigned end_label = new_label(ctx);

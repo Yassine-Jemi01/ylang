@@ -292,6 +292,53 @@ if ./build/ylang check build/invalid-fixed-array-size.yl > build/invalid-fixed-a
 fi
 grep -Fq "Fixed-size array length does not match its initializer" build/invalid-fixed-array-size.out
 
+# Fixed-width integer types use exact C representations and reject implicit narrowing.
+./build/ylang check tests/fixed-width.yl >/dev/null
+./build/ylang build tests/fixed-width.yl -o build/test-fixed-width >/dev/null
+./build/test-fixed-width > build/fixed-width.out
+diff -u tests/expected-fixed-width.txt build/fixed-width.out
+
+cat > build/fixed-width-i8-overflow.yl <<'EOF'
+function main() -> int {
+    let mut value: i8 = 127;
+    value = value + 1;
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-i8-overflow.yl -o build/fixed-width-i8-overflow >/dev/null
+set +e
+./build/fixed-width-i8-overflow > build/fixed-width-i8-overflow.out 2>&1
+fixed_status=$?
+set -e
+test "$fixed_status" -eq 70
+grep -Fq "fixed-width integer overflow in addition" build/fixed-width-i8-overflow.out
+
+cat > build/fixed-width-i8-negative.yl <<'EOF'
+function main() -> int {
+    let value: i8 = -129;
+    return 0;
+}
+EOF
+if ./build/ylang check build/fixed-width-i8-negative.yl > build/fixed-width-i8-negative.out 2>&1; then
+    echo "FAIL: i8 accepted a value below -128" >&2
+    exit 1
+fi
+grep -Fq "Fixed-width integer literal is out of range" build/fixed-width-i8-negative.out
+
+cat > build/fixed-width-mixed-arithmetic.yl <<'EOF'
+function main() -> int {
+    let i32 value = 1;
+    let u32 other = 2;
+    print(value + other);
+    return 0;
+}
+EOF
+if ./build/ylang check build/fixed-width-mixed-arithmetic.yl > build/fixed-width-mixed-arithmetic.out 2>&1; then
+    echo "FAIL: mixed signed and unsigned fixed-width arithmetic was accepted" >&2
+    exit 1
+fi
+grep -Fq "Arithmetic operands must have the same numeric type" build/fixed-width-mixed-arithmetic.out
+
 # String and character escapes must have the same byte semantics in generated C.
 ./build/ylang check tests/escape-parity.yl >/dev/null
 ./build/ylang build tests/escape-parity.yl -o build/test-escape-parity >/dev/null

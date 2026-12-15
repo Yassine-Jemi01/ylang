@@ -31,6 +31,14 @@ static const char *c_base_type(Compiler *compiler, YType type)
         case TYPE_BOOL: return "bool";
         case TYPE_CHAR: return "char";
         case TYPE_BYTE: return "uint8_t";
+        case TYPE_I8: return "int8_t";
+        case TYPE_I16: return "int16_t";
+        case TYPE_I32: return "int32_t";
+        case TYPE_I64: return "int64_t";
+        case TYPE_U8: return "uint8_t";
+        case TYPE_U16: return "uint16_t";
+        case TYPE_U32: return "uint32_t";
+        case TYPE_U64: return "uint64_t";
         case TYPE_STRING:
         case TYPE_BORROWED_STRING:
         case TYPE_OWNED_STRING: return "const char *";
@@ -87,6 +95,14 @@ static const char *format_for_type(YType type)
         case TYPE_BOOL: return "%s";
         case TYPE_CHAR: return "%c";
         case TYPE_BYTE: return "%u";
+        case TYPE_I8: return "%d";
+        case TYPE_I16: return "%d";
+        case TYPE_I32: return "%" PRId32;
+        case TYPE_I64: return "%lld";
+        case TYPE_U8: return "%u";
+        case TYPE_U16: return "%u";
+        case TYPE_U32: return "%" PRIu32;
+        case TYPE_U64: return "%" PRIu64;
         case TYPE_STRING:
         case TYPE_BORROWED_STRING:
         case TYPE_OWNED_STRING: return "%s";
@@ -459,13 +475,78 @@ static void emit_temp_assignment(StringBuilder *sb, Expr *owner,
     sb_append(sb, ")");
 }
 
+static bool is_fixed_integer_codegen(YType type)
+{
+    return type == TYPE_BYTE || type == TYPE_I8 || type == TYPE_I16 ||
+           type == TYPE_I32 || type == TYPE_I64 || type == TYPE_U8 ||
+           type == TYPE_U16 || type == TYPE_U32 || type == TYPE_U64;
+}
+
+static bool is_unsigned_fixed_codegen(YType type)
+{
+    return type == TYPE_BYTE || type == TYPE_U8 || type == TYPE_U16 ||
+           type == TYPE_U32 || type == TYPE_U64;
+}
+
+static void append_fixed_bounds(StringBuilder *sb, YType type)
+{
+    switch (type) {
+        case TYPE_BYTE:
+        case TYPE_U8: sb_append(sb, ", 255"); break;
+        case TYPE_I8: sb_append(sb, ", INT8_MIN, INT8_MAX"); break;
+        case TYPE_U16: sb_append(sb, ", 65535"); break;
+        case TYPE_I16: sb_append(sb, ", INT16_MIN, INT16_MAX"); break;
+        case TYPE_U32: sb_append(sb, ", UINT32_MAX"); break;
+        case TYPE_I32: sb_append(sb, ", INT32_MIN, INT32_MAX"); break;
+        case TYPE_U64: sb_append(sb, ", UINT64_MAX"); break;
+        case TYPE_I64: sb_append(sb, ", INT64_MIN, INT64_MAX"); break;
+        default: break;
+    }
+}
+
 static void emit_binary_operation_with_temps(StringBuilder *sb, Expr *expr)
 {
     Expr *left = expr->as.binary.left;
     Expr *right = expr->as.binary.right;
     TokenType op = expr->as.binary.op.type;
 
-    if (expr->type == TYPE_INT && op == TOKEN_SHIFT_LEFT) {
+    if (is_fixed_integer_codegen(expr->type) && is_unsigned_fixed_codegen(expr->type) &&
+        (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
+         op == TOKEN_SLASH || op == TOKEN_PERCENT ||
+         op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT)) {
+        const char *helper = op == TOKEN_PLUS ? "yl_fixed_u_add" :
+                             op == TOKEN_MINUS ? "yl_fixed_u_sub" :
+                             op == TOKEN_STAR ? "yl_fixed_u_mul" :
+                             op == TOKEN_SLASH ? "yl_fixed_u_div" :
+                             op == TOKEN_PERCENT ? "yl_fixed_u_mod" :
+                             op == TOKEN_SHIFT_LEFT ? "yl_fixed_u_shift_left" :
+                                                       "yl_fixed_u_shift_right";
+        sb_append(sb, helper); sb_append(sb, "(");
+        sb_append(sb, "(uint64_t)("); emit_temp_name(sb, expr, "left"); sb_append(sb, "), ");
+        sb_append(sb, "(uint64_t)("); emit_temp_name(sb, expr, "right"); sb_append(sb, ")");
+        if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
+            op == TOKEN_SHIFT_LEFT)
+            append_fixed_bounds(sb, expr->type);
+        sb_append(sb, ")");
+    } else if (is_fixed_integer_codegen(expr->type) &&
+               (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
+                op == TOKEN_SLASH || op == TOKEN_PERCENT ||
+                op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT)) {
+        const char *helper = op == TOKEN_PLUS ? "yl_fixed_s_add" :
+                             op == TOKEN_MINUS ? "yl_fixed_s_sub" :
+                             op == TOKEN_STAR ? "yl_fixed_s_mul" :
+                             op == TOKEN_SLASH ? "yl_fixed_s_div" :
+                             op == TOKEN_PERCENT ? "yl_fixed_s_mod" :
+                             op == TOKEN_SHIFT_LEFT ? "yl_fixed_s_shift_left" :
+                                                       "yl_fixed_s_shift_right";
+        sb_append(sb, helper); sb_append(sb, "(");
+        emit_temp_name(sb, expr, "left"); sb_append(sb, ", ");
+        emit_temp_name(sb, expr, "right");
+        if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
+            op == TOKEN_SLASH || op == TOKEN_SHIFT_LEFT)
+            append_fixed_bounds(sb, expr->type);
+        sb_append(sb, ")");
+    } else if (expr->type == TYPE_INT && op == TOKEN_SHIFT_LEFT) {
         sb_append(sb, "yl_shift_left_i64(");
         emit_temp_name(sb, expr, "left"); sb_append(sb, ", ");
         emit_temp_name(sb, expr, "right"); sb_append(sb, ")");
@@ -583,6 +664,26 @@ static void emit_fstring_expr(StringBuilder *sb, Expr *expr)
                     break;
                 case TYPE_BYTE:
                     sb_append(&args, "(unsigned int)("); emit_expr(&args, embedded); sb_append(&args, ")");
+                    break;
+                case TYPE_I8:
+                case TYPE_I16:
+                    sb_append(&args, "(int)("); emit_expr(&args, embedded); sb_append(&args, ")");
+                    break;
+                case TYPE_I32:
+                    sb_append(&args, "(int32_t)("); emit_expr(&args, embedded); sb_append(&args, ")");
+                    break;
+                case TYPE_I64:
+                    sb_append(&args, "(long long)("); emit_expr(&args, embedded); sb_append(&args, ")");
+                    break;
+                case TYPE_U8:
+                case TYPE_U16:
+                    sb_append(&args, "(unsigned int)("); emit_expr(&args, embedded); sb_append(&args, ")");
+                    break;
+                case TYPE_U32:
+                    sb_append(&args, "(uint32_t)("); emit_expr(&args, embedded); sb_append(&args, ")");
+                    break;
+                case TYPE_U64:
+                    sb_append(&args, "(uint64_t)("); emit_expr(&args, embedded); sb_append(&args, ")");
                     break;
                 case TYPE_STRING:
                 case TYPE_BORROWED_STRING:
@@ -825,6 +926,25 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
             if (!is_hex) {
                 while (digits_len > 1 && *digits == '0') { digits++; digits_len--; }
             }
+            if (expr->type == TYPE_I8 || expr->type == TYPE_I16 ||
+                expr->type == TYPE_I32 || expr->type == TYPE_I64 ||
+                expr->type == TYPE_BYTE || expr->type == TYPE_U8 ||
+                expr->type == TYPE_U16 || expr->type == TYPE_U32 ||
+                expr->type == TYPE_U64) {
+                sb_append(sb, "(");
+                sb_append(sb, c_base_type(NULL, expr->type));
+                sb_append(sb, ")(");
+                if (expr->type == TYPE_U64) {
+                    sb_append(sb, "UINT64_C(");
+                } else if (expr->type == TYPE_I64) {
+                    sb_append(sb, "INT64_C(");
+                } else {
+                    sb_append(sb, "INT64_C(");
+                }
+                sb_append_n(sb, digits, digits_len);
+                sb_append(sb, "))");
+                break;
+            }
             sb_append(sb, "INT64_C("); sb_append_n(sb, digits, digits_len); sb_append(sb, ")");
             break;
         }
@@ -989,6 +1109,16 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                     case TYPE_BOOL: sb_append(sb, "yl_boolstr("); emit_expr(sb, arg); sb_append(sb, ")"); break;
                     case TYPE_CHAR: sb_append(sb, "yl_to_string_char("); emit_expr(sb, arg); sb_append(sb, ")"); break;
                     case TYPE_BYTE: sb_append(sb, "yl_to_string_int((int64_t)("); emit_expr(sb, arg); sb_append(sb, "))"); break;
+                    case TYPE_I8:
+                    case TYPE_I16:
+                    case TYPE_I32:
+                    case TYPE_I64:
+                        sb_append(sb, "yl_to_string_int((int64_t)("); emit_expr(sb, arg); sb_append(sb, "))"); break;
+                    case TYPE_U8:
+                    case TYPE_U16:
+                    case TYPE_U32:
+                    case TYPE_U64:
+                        sb_append(sb, "yl_to_string_uint((uint64_t)("); emit_expr(sb, arg); sb_append(sb, "))"); break;
                     default: sb_append(sb, "\"\""); break;
                 }
                 break;
@@ -996,6 +1126,36 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
             if (strcmp(expr->as.call.name, "byte") == 0 && expr->as.call.count == 1U) {
                 sb_append(sb, "yl_to_byte(");
                 emit_expr(sb, expr->as.call.args[0]);
+                sb_append(sb, ")");
+                break;
+            }
+            if (expr->as.call.count == 1U &&
+                (strcmp(expr->as.call.name, "i8") == 0 ||
+                 strcmp(expr->as.call.name, "i16") == 0 ||
+                 strcmp(expr->as.call.name, "i32") == 0 ||
+                 strcmp(expr->as.call.name, "i64") == 0 ||
+                 strcmp(expr->as.call.name, "u8") == 0 ||
+                 strcmp(expr->as.call.name, "u16") == 0 ||
+                 strcmp(expr->as.call.name, "u32") == 0 ||
+                 strcmp(expr->as.call.name, "u64") == 0)) {
+                bool unsigned_type = expr->as.call.name[0] == 'u';
+                if (unsigned_type) {
+                    sb_append(sb, "yl_fixed_u_from_int((int64_t)(");
+                    emit_expr(sb, expr->as.call.args[0]);
+                    sb_append(sb, ")");
+                } else {
+                    sb_append(sb, "yl_fixed_s_from_int((int64_t)(");
+                    emit_expr(sb, expr->as.call.args[0]);
+                    sb_append(sb, ")");
+                }
+                if (strcmp(expr->as.call.name, "i8") == 0) sb_append(sb, ", INT8_MIN, INT8_MAX");
+                else if (strcmp(expr->as.call.name, "i16") == 0) sb_append(sb, ", INT16_MIN, INT16_MAX");
+                else if (strcmp(expr->as.call.name, "i32") == 0) sb_append(sb, ", INT32_MIN, INT32_MAX");
+                else if (strcmp(expr->as.call.name, "i64") == 0) sb_append(sb, ", INT64_MIN, INT64_MAX");
+                else if (strcmp(expr->as.call.name, "u8") == 0) sb_append(sb, ", UINT8_MAX");
+                else if (strcmp(expr->as.call.name, "u16") == 0) sb_append(sb, ", UINT16_MAX");
+                else if (strcmp(expr->as.call.name, "u32") == 0) sb_append(sb, ", UINT32_MAX");
+                else sb_append(sb, ", UINT64_MAX");
                 sb_append(sb, ")");
                 break;
             }
@@ -1087,10 +1247,40 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                 sb_append(sb, "))");
             } else if (expr->is_min_int) {
                 sb_append(sb, "INT64_MIN");
+            } else if (op == TOKEN_MINUS && is_fixed_integer_codegen(expr->type) &&
+                       !is_unsigned_fixed_codegen(expr->type)) {
+                if (expr->as.unary.right && expr->as.unary.right->kind == EXPR_INT) {
+                    sb_append(sb, "((");
+                    sb_append(sb, c_base_type(NULL, expr->type));
+                    sb_append(sb, ")(-INT64_C(");
+                    sb_append_n(sb, expr->as.unary.right->token.start,
+                                 expr->as.unary.right->token.length);
+                    sb_append(sb, ")))");
+                } else {
+                    sb_append(sb, "yl_fixed_s_neg(");
+                    emit_expr(sb, expr->as.unary.right);
+                    sb_append(sb, ", ");
+                    switch (expr->type) {
+                        case TYPE_I8: sb_append(sb, "INT8_MIN, INT8_MAX"); break;
+                        case TYPE_I16: sb_append(sb, "INT16_MIN, INT16_MAX"); break;
+                        case TYPE_I32: sb_append(sb, "INT32_MIN, INT32_MAX"); break;
+                        case TYPE_I64: sb_append(sb, "INT64_MIN, INT64_MAX"); break;
+                        default: sb_append(sb, "INT64_MIN, INT64_MAX"); break;
+                    }
+                    sb_append(sb, ")");
+                }
             } else if (op == TOKEN_TILDE) {
-                sb_append(sb, "(~");
-                emit_expr(sb, expr->as.unary.right);
-                sb_append(sb, ")");
+                if (is_fixed_integer_codegen(expr->type)) {
+                    sb_append(sb, "((");
+                    sb_append(sb, c_base_type(NULL, expr->type));
+                    sb_append(sb, ")~(");
+                    emit_expr(sb, expr->as.unary.right);
+                    sb_append(sb, "))");
+                } else {
+                    sb_append(sb, "(~");
+                    emit_expr(sb, expr->as.unary.right);
+                    sb_append(sb, ")");
+                }
             } else if (op == TOKEN_MINUS && expr->type == TYPE_INT) {
                 sb_append(sb, "yl_neg_i64("); emit_expr(sb, expr->as.unary.right); sb_append(sb, ")");
             } else {
@@ -1111,6 +1301,43 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                 emit_temp_assignment(sb, expr, "right", right);
                 sb_append(sb, ", ");
                 emit_binary_operation_with_temps(sb, expr);
+                sb_append(sb, ")");
+            } else if (is_fixed_integer_codegen(expr->type) &&
+                       is_unsigned_fixed_codegen(expr->type) &&
+                       (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
+                        op == TOKEN_SLASH || op == TOKEN_PERCENT ||
+                        op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT)) {
+                const char *helper = op == TOKEN_PLUS ? "yl_fixed_u_add" :
+                                     op == TOKEN_MINUS ? "yl_fixed_u_sub" :
+                                     op == TOKEN_STAR ? "yl_fixed_u_mul" :
+                                     op == TOKEN_SLASH ? "yl_fixed_u_div" :
+                                     op == TOKEN_PERCENT ? "yl_fixed_u_mod" :
+                                     op == TOKEN_SHIFT_LEFT ? "yl_fixed_u_shift_left" :
+                                                               "yl_fixed_u_shift_right";
+                sb_append(sb, helper); sb_append(sb, "(");
+                sb_append(sb, "(uint64_t)("); emit_expr(sb, left); sb_append(sb, "), ");
+                sb_append(sb, "(uint64_t)("); emit_expr(sb, right); sb_append(sb, ")");
+                if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
+                    op == TOKEN_SHIFT_LEFT)
+                    append_fixed_bounds(sb, expr->type);
+                sb_append(sb, ")");
+            } else if (is_fixed_integer_codegen(expr->type) &&
+                       (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
+                        op == TOKEN_SLASH || op == TOKEN_PERCENT ||
+                        op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT)) {
+                const char *helper = op == TOKEN_PLUS ? "yl_fixed_s_add" :
+                                     op == TOKEN_MINUS ? "yl_fixed_s_sub" :
+                                     op == TOKEN_STAR ? "yl_fixed_s_mul" :
+                                     op == TOKEN_SLASH ? "yl_fixed_s_div" :
+                                     op == TOKEN_PERCENT ? "yl_fixed_s_mod" :
+                                     op == TOKEN_SHIFT_LEFT ? "yl_fixed_s_shift_left" :
+                                                               "yl_fixed_s_shift_right";
+                sb_append(sb, helper); sb_append(sb, "(");
+                emit_expr(sb, left); sb_append(sb, ", ");
+                emit_expr(sb, right);
+                if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
+                    op == TOKEN_SLASH || op == TOKEN_SHIFT_LEFT)
+                    append_fixed_bounds(sb, expr->type);
                 sb_append(sb, ")");
             } else if (expr->type == TYPE_INT && op == TOKEN_SHIFT_LEFT) {
                 sb_append(sb, "yl_shift_left_i64("); emit_expr(sb, left); sb_append(sb, ", "); emit_expr(sb, right); sb_append(sb, ")");
@@ -1314,6 +1541,26 @@ static void emit_print_value(FILE *out, Expr *expr, unsigned indent)
             fputs("));\n", out); break;
         case TYPE_BYTE:
             fputs("printf(\"%u\", (unsigned)(", out); emit_expr_to_file(out, expr);
+            fputs("));\n", out); break;
+        case TYPE_I8:
+        case TYPE_I16:
+            fputs("printf(\"%d\", (int)(", out); emit_expr_to_file(out, expr);
+            fputs("));\n", out); break;
+        case TYPE_I32:
+            fputs("printf(\"%" PRId32 "\", (int32_t)(", out); emit_expr_to_file(out, expr);
+            fputs("));\n", out); break;
+        case TYPE_I64:
+            fputs("printf(\"%lld\", (long long)(", out); emit_expr_to_file(out, expr);
+            fputs("));\n", out); break;
+        case TYPE_U8:
+        case TYPE_U16:
+            fputs("printf(\"%u\", (unsigned)(", out); emit_expr_to_file(out, expr);
+            fputs("));\n", out); break;
+        case TYPE_U32:
+            fputs("printf(\"%" PRIu32 "\", (uint32_t)(", out); emit_expr_to_file(out, expr);
+            fputs("));\n", out); break;
+        case TYPE_U64:
+            fputs("printf(\"%" PRIu64 "\", (uint64_t)(", out); emit_expr_to_file(out, expr);
             fputs("));\n", out); break;
         case TYPE_FLOAT:
             fputs("printf(\"%.17g\", (double)(", out); emit_expr_to_file(out, expr);

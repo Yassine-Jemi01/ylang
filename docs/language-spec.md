@@ -46,6 +46,14 @@ let const int LIMIT = 100;
 | `bool` | `true` or `false` |
 | `char` | One byte; ASCII-oriented character value |
 | `byte` | Unsigned 8-bit integer (0–255); experimental Binary I/O type |
+| `i8` | Signed 8-bit integer (-128–127) |
+| `i16` | Signed 16-bit integer (-32768–32767) |
+| `i32` | Signed 32-bit integer (-2147483648–2147483647) |
+| `i64` | Signed 64-bit integer (-9223372036854775808–9223372036854775807) |
+| `u8` | Unsigned 8-bit integer (0–255); `byte` remains an equivalent Binary I/O alias |
+| `u16` | Unsigned 16-bit integer (0–65535) |
+| `u32` | Unsigned 32-bit integer (0–4294967295) |
+| `u64` | Unsigned 64-bit integer (0–18446744073709551615) |
 | `string` | Immutable string data represented as a C string by the current backend |
 | `void` | Function return type only; cannot be used as a variable type |
 
@@ -97,6 +105,18 @@ let limit: int = 10;
 let mut score: int = 0;
 score = score + 1;
 ```
+
+### Fixed-width integer types
+
+YLang 2.4 provides exact C-backed fixed-width integer types: `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, plus `byte` as the existing unsigned 8-bit Binary I/O type.
+
+- Fixed-width values use `int8_t`, `int16_t`, `int32_t`, `int64_t`, `uint8_t`, `uint16_t`, `uint32_t`, or `uint64_t` in generated C.
+- Integer literals are fitted to a fixed-width target when initialized, assigned, passed, or returned. Values outside the target range are compile-time errors.
+- Variables of different fixed-width types do not implicitly convert. Arithmetic and comparisons require matching types.
+- Signed fixed-width arithmetic, division, modulo, unary negation, and shifts are checked and exit with status 70 on overflow or invalid shifts. Unsigned fixed-width arithmetic follows the same overflow/trap policy.
+- Shift counts must be in the range 0–63 for fixed-width values. Fixed-width bitwise complement, AND, OR, and XOR use matching types.
+- Use explicit constructors for checked conversion from `int`: `i8(value)`, `i16(value)`, `i32(value)`, `i64(value)`, `u8(value)`, `u16(value)`, `u32(value)`, or `u64(value)`. Constructors trap if the value is outside the target range. Direct u64 literals and initializers support the full unsigned 64-bit range.
+- Fixed-width types are rejected by the experimental NASM backend and remain a C-backend feature.
 
 ### Bitwise integer operators
 
