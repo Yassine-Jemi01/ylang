@@ -47,7 +47,7 @@ The packaged compiler sets `YLANG_PATH` to its installed standard-library direct
 
 ## Development shell
 
-Enter a shell with the C toolchain, GNU Make, Python, SDL2, pkg-config, NASM, and binutils:
+Enter a shell with the C toolchain, GNU Make, Python, SDL2, SDL2_mixer, curl, pkg-config, NASM, and binutils:
 
 ```sh
 nix develop
@@ -55,7 +55,7 @@ make
 make test
 ```
 
-The development shell sets `YLANG_PATH=./stdlib`, so named imports can find the source modules in this checkout. GUI/Game2D development dependencies are available in the shell; the corresponding YLang APIs remain experimental.
+The development shell sets `YLANG_PATH=./stdlib`, so named imports can find the source modules in this checkout. SDL2 and SDL2_mixer development dependencies are available for GUI/Game2D and Voice builds. Run `make gui voice` to build the optional runtimes and `SDL_AUDIODRIVER=dummy make voice-test` for the headless Voice lifecycle test. The flake itself remains deferred until a real Nix build, test, install, and run job has passed.
 
 ## Install the package in a Nix profile
 
