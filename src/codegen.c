@@ -1138,9 +1138,12 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                 break;
             }
             if (strcmp(expr->as.call.name, "byte") == 0 && expr->as.call.count == 1U) {
-                sb_append(sb, "yl_to_byte(");
-                emit_expr(sb, expr->as.call.args[0]);
-                sb_append(sb, ")");
+                Expr *argument = expr->as.call.args[0];
+                sb_append(sb, is_unsigned_fixed_codegen(argument->type) ?
+                          "yl_to_byte_unsigned((uint64_t)(" :
+                          "yl_to_byte((int64_t)(");
+                emit_expr(sb, argument);
+                sb_append(sb, "))");
                 break;
             }
             if (expr->as.call.count == 1U &&
@@ -1152,20 +1155,28 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                  strcmp(expr->as.call.name, "u16") == 0 ||
                  strcmp(expr->as.call.name, "u32") == 0 ||
                  strcmp(expr->as.call.name, "u64") == 0)) {
-                bool unsigned_type = expr->as.call.name[0] == 'u';
-                if (unsigned_type) {
-                    sb_append(sb, "yl_fixed_u_from_int((int64_t)(");
-                    emit_expr(sb, expr->as.call.args[0]);
-                    sb_append(sb, ")");
+                Expr *argument = expr->as.call.args[0];
+                bool input_unsigned = is_unsigned_fixed_codegen(argument->type);
+                bool target_unsigned = expr->as.call.name[0] == 'u';
+                if (input_unsigned) {
+                    sb_append(sb, target_unsigned ?
+                              "yl_fixed_u_from_unsigned((uint64_t)(" :
+                              "yl_fixed_s_from_unsigned((uint64_t)(");
                 } else {
-                    sb_append(sb, "yl_fixed_s_from_int((int64_t)(");
-                    emit_expr(sb, expr->as.call.args[0]);
-                    sb_append(sb, ")");
+                    sb_append(sb, target_unsigned ?
+                              "yl_fixed_u_from_int((int64_t)(" :
+                              "yl_fixed_s_from_int((int64_t)(");
                 }
-                if (strcmp(expr->as.call.name, "i8") == 0) sb_append(sb, ", INT8_MIN, INT8_MAX");
-                else if (strcmp(expr->as.call.name, "i16") == 0) sb_append(sb, ", INT16_MIN, INT16_MAX");
-                else if (strcmp(expr->as.call.name, "i32") == 0) sb_append(sb, ", INT32_MIN, INT32_MAX");
-                else if (strcmp(expr->as.call.name, "i64") == 0) sb_append(sb, ", INT64_MIN, INT64_MAX");
+                emit_expr(sb, argument);
+                sb_append(sb, ")");
+                if (strcmp(expr->as.call.name, "i8") == 0)
+                    sb_append(sb, input_unsigned ? ", INT8_MAX" : ", INT8_MIN, INT8_MAX");
+                else if (strcmp(expr->as.call.name, "i16") == 0)
+                    sb_append(sb, input_unsigned ? ", INT16_MAX" : ", INT16_MIN, INT16_MAX");
+                else if (strcmp(expr->as.call.name, "i32") == 0)
+                    sb_append(sb, input_unsigned ? ", INT32_MAX" : ", INT32_MIN, INT32_MAX");
+                else if (strcmp(expr->as.call.name, "i64") == 0)
+                    sb_append(sb, input_unsigned ? ", INT64_MAX" : ", INT64_MIN, INT64_MAX");
                 else if (strcmp(expr->as.call.name, "u8") == 0) sb_append(sb, ", UINT8_MAX");
                 else if (strcmp(expr->as.call.name, "u16") == 0) sb_append(sb, ", UINT16_MAX");
                 else if (strcmp(expr->as.call.name, "u32") == 0) sb_append(sb, ", UINT32_MAX");
