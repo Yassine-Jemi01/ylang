@@ -499,10 +499,12 @@ static int precedence(TokenType type)
         case TOKEN_EQUAL: case TOKEN_PLUS_EQUAL: return 1;
         case TOKEN_OR: return 2;
         case TOKEN_AND: return 3;
-        case TOKEN_EQUAL_EQUAL: case TOKEN_BANG_EQUAL: return 4;
-        case TOKEN_LESS: case TOKEN_LESS_EQUAL: case TOKEN_GREATER: case TOKEN_GREATER_EQUAL: return 5;
-        case TOKEN_PLUS: case TOKEN_MINUS: return 6;
-        case TOKEN_STAR: case TOKEN_SLASH: case TOKEN_PERCENT: return 7;
+        case TOKEN_PIPE: return 4;
+        case TOKEN_AMPERSAND: return 5;
+        case TOKEN_EQUAL_EQUAL: case TOKEN_BANG_EQUAL: return 6;
+        case TOKEN_LESS: case TOKEN_LESS_EQUAL: case TOKEN_GREATER: case TOKEN_GREATER_EQUAL: return 7;
+        case TOKEN_PLUS: case TOKEN_MINUS: return 8;
+        case TOKEN_STAR: case TOKEN_SLASH: case TOKEN_PERCENT: return 9;
         default: return 0;
     }
 }
@@ -551,7 +553,7 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
     Token op = p->current;
     if (match(p, TOKEN_MINUS) || match(p, TOKEN_NOT) || match(p, TOKEN_BANG) || match(p, TOKEN_AWAIT)) {
         op = p->previous;
-        Expr *right = parse_precedence(p, 8);
+        Expr *right = parse_precedence(p, 10);
         left = new_expr(p->compiler, EXPR_UNARY, op);
         left->as.unary.op = op;
         left->as.unary.right = right;
@@ -560,7 +562,7 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
     }
 
     for (;;) {
-        if (p->current.type == TOKEN_LEFT_BRACKET && min_precedence <= 8) {
+        if (p->current.type == TOKEN_LEFT_BRACKET && min_precedence <= 10) {
             Token bracket = p->current;
             advance_parser(p);
             Expr *index = parse_expression(p);
