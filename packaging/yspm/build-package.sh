@@ -78,6 +78,16 @@ if [[ "$VERSION" != "2.3.0" ]]; then
     doc_files+=(docs/CHANGELOG-2.3.0.md)
 fi
 
+# Include the roadmap that matches the package version. The roadmap must be
+# copied before invoking YSPM; appending it after package creation omits it.
+roadmap="docs/ROADMAP-$VERSION.md"
+if [[ -f "$ROOT/$roadmap" ]]; then
+    doc_files+=("$roadmap")
+else
+    echo "build-yspm-package: missing version-matched roadmap: $roadmap" >&2
+    exit 1
+fi
+
 for file in "${doc_files[@]}"; do
     if [[ -f "$ROOT/$file" ]]; then
         install -m 644 "$ROOT/$file" "$STAGE/usr/share/doc/ylang/$(basename "$file")"
@@ -99,12 +109,3 @@ mkdir -p "$OUTPUT_DIR"
 test -s "$OUTPUT"
 printf 'Built YSPM package: %s\n' "$OUTPUT"
 
-# Include the roadmap that matches the package version. The roadmap must be
-# copied before invoking YSPM; appending it after package creation omits it.
-roadmap="docs/ROADMAP-$VERSION.md"
-if [[ -f "$ROOT/$roadmap" ]]; then
-    doc_files+=("$roadmap")
-else
-    echo "build-yspm-package: missing version-matched roadmap: $roadmap" >&2
-    exit 1
-fi
