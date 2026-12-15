@@ -63,22 +63,27 @@ The checks below apply to one exact release-candidate commit. Passing an earlier
 
 - [x] Every inventory item is explicitly marked Promoted, Partial, or Deferred from 2.4.
 - [x] Stable 2.3.0 version metadata and release artifacts are not changed by this PR.
-- [x] C and Rust extern-C import fixtures both execute successfully in Linux CI run 49563828638 on commit ed8dbd848885dfdea50e71d44509fcaf9cb157b0; Rust fixture output is 42.
-- [ ] GCC, Clang, and sanitizer suites pass on the final release-candidate SHA.
-- [ ] macOS Clang/SDL2_mixer detection and Voice build pass on the final release-candidate SHA.
-- [ ] Nix Flake package, test, profile, and development-shell checks pass on the final release-candidate SHA.
-- [ ] Windows UCRT64, YSPM, editor, Tree-sitter, website, and online-book checks pass on the final release-candidate SHA.
-- [ ] Canonical docs, generated mdBook, website claims, package metadata, and examples match the final implementation SHA.
+- [x] C and Rust extern-C import fixtures both execute successfully; Rust fixture output is 42 under Linux GCC and Clang.
+- [x] Linux GCC and Clang compiler regression suites and ASan/UBSan pass on SHA `153ceb514b3239ef709543cd18f97c75c5d0c37c`.
+- [ ] macOS Clang/SDL2_mixer discovery and Voice build pass on the final release-candidate SHA.
+- [x] Nix Flake package, test, profile, and development-shell checks pass on SHA `153ceb514b3239ef709543cd18f97c75c5d0c37c`.
+- [x] Windows UCRT64, YSPM, editor, Tree-sitter, homepage, and online-book checks pass on SHA `153ceb514b3239ef709543cd18f97c75c5d0c37c`.
+- [ ] Canonical docs, generated mdBook, website claims, package metadata, and examples match the final documentation/code SHA after this verification-snapshot update.
 - [ ] The PR review is complete and all mandatory checks are green before the PR is marked ready or merged.
 
 ## Current verification snapshot
 
-Last fully inspected CI run: 49563828638, triggered for commit ed8dbd848885dfdea50e71d44509fcaf9cb157b0.
+Latest fully completed CI evidence before this documentation refresh: commit `153ceb514b3239ef709543cd18f97c75c5d0c37c`.
 
-- **Passed:** Linux GCC compiler/regression/sanitizer job; Linux Clang compiler/regression/sanitizer job; Windows native UCRT64 smoke; YSPM package lifecycle; homepage; online book and website integrity; editor diagnostics; Zed Tree-sitter.
-- **macOS:** Clang job remained queued in the last inspected snapshot. No macOS result is claimed.
-- **Nix:** run 49563828614 failed because the Nix derivation did not provide rustc for the newly added Rust FFI integration test. The failure was environmental, not a compiler test assertion. Commit 8d42d83 adds rustc to Nix build-time inputs and the development shell; the correction still requires a new Nix run.
-- Subsequent documentation commits also changed the PR head. Re-run the full matrix against the resulting head before treating the release gates as complete.
+- **Linux GCC:** complete job passed, including compiler build, generated runtime template, GUI/TUI/Voice builds, regression tests, YLanglings, Rust FFI fixture, pointer safety diagnostics, fixed-width conversion boundary tests, and ASan/UBSan.
+- **Linux Clang:** complete job passed, including compiler build, GUI/TUI/Voice builds, regression tests, Rust FFI fixture, pointer safety diagnostics, fixed-width conversion boundary tests, fuzz smoke, and ASan/UBSan.
+- **Nix Flake:** complete job passed, including package build, compiler/test suite, packaged CLI, installed profile entry point, and optional runtime builds in the development shell. `rustc` is supplied as a build-time tool for the Rust ABI fixture.
+- **Windows native UCRT64:** native smoke job passed, including 2.4 syntax/fixed-width operators, multi-file import, HTTP/task/redirect safety, TUI, and debugger rejection.
+- **Also passed:** YSPM package lifecycle, homepage build/assets, online book and website integrity, editor diagnostics, and Zed Tree-sitter.
+- **macOS:** Clang job `152620613844` in CI run `49566621223` was still queued when inspected. No macOS success is claimed. In particular, Homebrew SDL2_mixer discovery/Voice must still pass on macOS before the release gate is clear.
+- The test logs on this SHA show the new `ptr.offset`-outside-`unsafe` rejection (`E2170`), Rust FFI output `42`, `u64 → u32` overflow trap, and `u64 → byte` overflow trap under both GCC and Clang.
+
+This snapshot records evidence for the exact SHA above. The mandatory release checks remain open until macOS completes and all checks are re-run against the final documentation/code head.
 
 ## Tracking
 
