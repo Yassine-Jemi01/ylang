@@ -55,3 +55,14 @@ jobs:
 
       - name: Build YLang and run its test suite
         run: nix build --print-build-logs .#default
+      - name: Run packaged compiler and CLI
+        run: |
+          ./result/bin/ylang --version
+          nix run .#default -- --version
+      - name: Verify the installed Nix profile entry point
+        run: |
+          profile="$RUNNER_TEMP/ylang-profile"
+          nix profile install .#default --profile "$profile"
+          "$profile/bin/ylang" --version
+      - name: Build optional runtimes in the development shell
+        run: nix develop --command bash -c 'make clean all && make test && make gui voice'
