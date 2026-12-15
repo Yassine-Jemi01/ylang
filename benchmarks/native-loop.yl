@@ -1,6 +1,6 @@
 function main() -> int {
-    let mut int counter = 0;
-    let mut int total = 0;
+    int counter = 0;
+    int total = 0;
     while (counter < 10000) {
         total = total + counter;
         counter++;
