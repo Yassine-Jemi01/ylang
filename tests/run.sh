@@ -183,6 +183,19 @@ if ./build/ylang check build/invalid-bitwise-operands.yl > build/invalid-bitwise
 fi
 grep -Fq "Bitwise operators '&', '|', and '^' require two int operands" build/invalid-bitwise-operands.out
 
+cat > build/invalid-bitwise-complement.yl <<'EOF'
+fn int main() {
+    let int invalid = ~true;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-bitwise-complement.yl > build/invalid-bitwise-complement.out 2>&1; then
+    echo "FAIL: bitwise complement accepted a bool operand" >&2
+    exit 1
+fi
+grep -Fq "Bitwise complement '~' requires an int operand" build/invalid-bitwise-complement.out
+
+
 
 
 # Explicit fixed-size array types must agree with their initializer length.
