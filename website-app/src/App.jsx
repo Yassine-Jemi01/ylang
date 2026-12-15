@@ -353,7 +353,7 @@ function InstallSection() {
           <h2>From source to<br /><span>your first build.</span></h2>
           <p>Build the compiler, check a program, then produce a native executable. The repository includes the compiler, tests, and language documentation.</p>
           <a className="text-link" href={BOOK}>Follow the getting-started guide <FiArrowUpRight aria-hidden="true" /></a>
-          <div className="install-note"><span className="note-mark">i</span><p>The default workflow uses the C backend. NASM has a limited documented subset; GUI/Game2D and Voice 2.4 checks cover Linux headless/mock lifecycles only. Full Windows parity, NixOS runtime validation, general borrowing, and full YSPM security lifecycle remain deferred.</p></div>
+          <div className="install-note"><span className="note-mark">i</span><p>The default workflow uses the C backend. NASM has a limited documented subset; GUI/Game2D and Voice 2.4 checks cover Linux headless/mock lifecycles only. Full Windows parity, NixOS runtime validation, general borrowing, full YSPM security lifecycle, FFI, raw pointers/unsafe, generics, dynamic collections, and a general async/concurrency runtime remain deferred design work.</p></div>
         </div>
         <div className="install-panel">
           <div className="install-panel-heading">
