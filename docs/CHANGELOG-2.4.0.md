@@ -25,7 +25,7 @@
 
 ## Runtime and standard library
 
-- Promote the documented SDL2 GUI/Game2D Linux headless lifecycle subset.
+- Promote the documented SDL2 GUI/Game2D Linux headless lifecycle subset, with a dummy-video smoke covering both the C runtime and a compiled YLang GUI program.
 - Promote the documented SDL2_mixer Voice playback and pull-stream lifecycle
   subset for mock/headless testing.
 - Clarify optional dependency behavior and the limits of physical-device,
