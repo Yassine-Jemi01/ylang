@@ -841,6 +841,15 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
+            if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE) {
+                if (left != TYPE_INT || right != TYPE_INT) {
+                    diagnostic(c, expr->token, "error", "E2037",
+                               "Bitwise operators '&' and '|' require two int operands.",
+                               "Use integer values on both sides of a bitwise operator.");
+                    expr->type = TYPE_ERROR;
+                } else expr->type = TYPE_INT;
+                return expr->type;
+            }
             if (op == TOKEN_AND || op == TOKEN_OR) {
                 if (left != TYPE_BOOL || right != TYPE_BOOL) {
                     diagnostic(c, expr->token, "error", "E2032",
