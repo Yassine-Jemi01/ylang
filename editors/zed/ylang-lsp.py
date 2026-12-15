@@ -41,6 +41,7 @@ def symbols(source):
     patterns = [
         (r"\\bfn\\s+([A-Za-z_]\\w*)\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)", "typed function"),
         (r"\\bfunction\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)\\s*(?:->\\s*([A-Za-z_]\\w*(?:\\[\\])?))?", "function"),
+        (r"\\bconst\\s+([A-Za-z_]\\w*)\\s*:\\s*([A-Za-z_]\\w*)", "constant"),
         (r"\\b(?:let\\s+(?:mut\\s+)?|mut\\s+)([A-Za-z_]\\w*)\\s*:\\s*([A-Za-z_]\\w*)", "annotated variable"),
         (r"\\blet\\s+(?!(?:mut\\s+)?[A-Za-z_]\\w*\\s*:)(?:(?:const|mut)\\s+)?([A-Za-z_]\\w*)\\s+([A-Za-z_]\\w*)", "typed variable"),
         (r"\\blet\\s+([A-Za-z_]\\w*)\\s*=", "variable"),
@@ -55,6 +56,8 @@ def symbols(source):
             elif kind == "function":
                 name = m.group(1)
                 detail = "function(" + (m.group(2) or "").strip() + ") -> " + (m.group(3) or "unknown")
+            elif kind == "constant":
+                name, detail = m.group(1), "constant: " + m.group(2)
             elif kind == "annotated variable":
                 name, detail = m.group(1), "variable: " + m.group(2)
             elif kind == "typed variable":
