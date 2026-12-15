@@ -146,6 +146,19 @@ EOF
 ./build/ylang build build/mutable-binding.yl -o build/mutable-binding >/dev/null
 [ "$(./build/mutable-binding)" = "2" ]
 
+cat > build/let-mut-binding.yl <<'EOF'
+fn int main() {
+    let mut count: int = 0;
+    count = count + 1;
+    count = count + 1;
+    print(count);
+    return 0;
+}
+EOF
+./build/ylang build build/let-mut-binding.yl -o build/let-mut-binding >/dev/null
+[ "$(./build/let-mut-binding)" = "2" ]
+
+
 # Explicit fixed-size array types must agree with their initializer length.
 cat > build/fixed-array-size.yl <<'EOF'
 fn int main() {
