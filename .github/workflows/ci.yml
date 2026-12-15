@@ -62,6 +62,8 @@ jobs:
           ./build/ylang build tests/optional-feature-imports/main.yl -o build/optional-feature-imports
       - name: Run regression tests
         run: ${{ steps.compiler.outputs.make }} test CC="${{ steps.compiler.outputs.cc }}"
+      - name: Test Zed language server syntax support
+        run: python3 -m unittest discover -s editors/zed/tests -v
       - name: Record native benchmark against stable baseline
         if: runner.os == 'Linux' && matrix.compiler == 'gcc'
         run: python3 benchmarks/compare-release.py --baseline v2.2.0 --cc gcc --runs 30 --warmup 3
@@ -119,6 +121,8 @@ jobs:
           ./build/ylang.exe build tests/optional-feature-imports/main.yl -o build/windows-smoke/optional-feature-imports.exe
       - name: Verify YLanglings CLI, install lifecycle, and full curriculum
         run: make ylanglings-test ylanglings-verify PYTHON=python
+      - name: Test Zed language server syntax support
+        run: python -m unittest discover -s editors/zed/tests -v
       - name: Check, compile, and run a native Windows program
         run: |
           mkdir -p build/windows-smoke
