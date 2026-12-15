@@ -12,18 +12,17 @@ The online edition is the canonical book. It is maintained alongside the compile
 
 ## Which version does this book describe?
 
-This edition documents **YLang 2.3.0**, the current stable release. Its [release notes](reference/CHANGELOG-2.3.0.md) summarize the compiler, standard-library, tooling, and documentation changes in this version. The [release roadmap](reference/ROADMAP-2.3.0.md) records the scope and explicit exclusions of the milestone.
+This edition documents **YLang 2.3.0**, the current stable release. Its [release notes](reference/CHANGELOG-2.3.0.md) summarize the compiler, standard-library, tooling, and documentation changes in this version. The [release roadmap](reference/ROADMAP-2.3.0.md) records the scope and explicit exclusions of that milestone.
 
-The stable core uses explicit types and the default C-backend workflow. Some features added around the core are experimental and have narrower support:
+## YLang 2.4 development status
 
-- HTTP requests and environment-variable access have documented runtime and security limits.
-- The source-aware terminal debugger and performance harness are tools for development and investigation.
-- Structs, enums, named imports, GUI/Game2D, the NASM backend, native Windows support, and YSPM packaging have feature-specific restrictions.
-- The NASM backend does not support every program accepted by the C backend.
-- YLang does not claim Rust-level memory safety and does not provide a security sandbox.
-- `Option<T>` and `Result<T, E>` remain design proposals, not supported language constructs.
+YLang 2.4 is under active development and is **not a released version**. The [2.4 development changelog](reference/CHANGELOG-2.4.0.md) records the intended additions, while the [2.4 completion roadmap](reference/ROADMAP-2.4.0.md) is the authoritative list of accepted subsets, exclusions, and release gates. Stable 2.3.0 remains unchanged until 2.4 is released.
 
-Always check the relevant reference chapter before depending on an experimental feature in a project. A construct being accepted by one compiler stage does not guarantee that every backend supports it.
+The 2.4 development scope promotes only bounded, documented subsets: immutable-by-default `let` with explicit `mut`; integer bitwise and shift operators on the C backend; structs and unit enums/exhaustive matching; C-backend `owned_string` cleanup; synchronous C-backend Binary I/O; bounded libcurl HTTP tasks/streaming and immutable JSON builders; and Linux SDL2 dummy-video GUI/Game2D plus mock/headless Voice lifecycle coverage. The exact limitations are documented in each reference chapter.
+
+The following are **not** 2.4 release promises: general `&T` / `&mut T` borrowing and lifetime/alias checking; full native Windows parity or MSVC; verified NixOS installation/runtime; full YSPM signatures, rollback, and release migration; a packaged Zed extension with real editor integration; and physical display/audio plus codec-specific streaming validation. Their follow-up work is tracked in [issues #138–#143](https://github.com/Yassine-Jemi01/ylang/issues).
+
+YLang does not claim Rust-level memory safety and does not provide a security sandbox. `Option<T>` and `Result<T, E>` remain design proposals, not supported language constructs. A construct accepted by one compiler stage does not guarantee support by every backend or platform.
 
 ## A recommended reading path
 
