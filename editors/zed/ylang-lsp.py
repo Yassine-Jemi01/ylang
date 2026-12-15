@@ -42,7 +42,7 @@ def symbols(source):
         (r"\\bfn\\s+([A-Za-z_]\\w*)\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)", "typed function"),
         (r"\\bfunction\\s+([A-Za-z_]\\w*)\\s*\\(([^)]*)\\)\\s*(?:->\\s*([A-Za-z_]\\w*(?:\\[\\])?))?", "function"),
         (r"\\b(?:let\\s+(?:mut\\s+)?|mut\\s+)([A-Za-z_]\\w*)\\s*:\\s*([A-Za-z_]\\w*)", "annotated variable"),
-        (r"\\blet\\s+([A-Za-z_]\\w*)\\s+([A-Za-z_]\\w*)", "typed variable"),
+        (r"\\blet\\s+(?!(?:mut\\s+)?[A-Za-z_]\\w*\\s*:)(?:(?:const|mut)\\s+)?([A-Za-z_]\\w*)\\s+([A-Za-z_]\\w*)", "typed variable"),
         (r"\\blet\\s+([A-Za-z_]\\w*)\\s*=", "variable"),
         (r"\\bstruct\\s+([A-Za-z_]\\w*)", "struct"),
         (r"\\benum\\s+([A-Za-z_]\\w*)", "enum"),
