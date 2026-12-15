@@ -1,6 +1,6 @@
 # YLang Foreign Function Interface (FFI) — Design
 
-Status: partial implementation for C ABI external-function imports. FFI v1 is not complete: C-library imports, ABI checks, C emission, and `--link-dir/--link-lib` argument-vector linking are implemented and tested with a static C fixture. C function export, Rust proof fixtures, structs/callbacks/variadic functions, header generation, and package-level linker configuration remain follow-up work tracked in [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144).
+Status: partial implementation for C ABI external-function imports. FFI v1 is not complete: C-library imports, ABI checks, C emission, and `--link-dir/--link-lib` argument-vector linking are implemented and have a static C fixture. The Rust `cdylib` proof in `tests/ffi/rust_add.rs` and the YLang caller in `tests/ffi-rust.yl` were built and executed successfully in CI run `49563828638` on commit `ed8dbd848885dfdea50e71d44509fcaf9cb157b0`; the program returned `42`. This verifies the current `int`/`i64` C ABI path on Linux, not a general Rust binding layer. FFI remains partial and import-only: C function export, headers, C structs, callbacks, variadic functions, and project-level linker metadata are not implemented. The Nix build initially exposed that its derivation lacked `rustc`; commit `8d42d83` adds it as a build-time tool, and that Nix rerun still needs same-head verification. Follow-up: [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144).
 
 ## 1. Purpose
 
@@ -128,6 +128,6 @@ The implementation must add stable, source-located diagnostics for at least:
 - **YP-01d — C generation:** emit prototypes and direct calls.
 - **YP-01e — Native driver:** add safe, optional link configuration.
 - **YP-01f — Regression suite:** add C fixture, diagnostics, feature-gate, and sanitizer coverage.
-- **YP-01g — Rust proof:** compile a minimal Rust `cdylib`/static library and call it from YLang.
+- **YP-01g — Rust proof:** implemented and executed by Linux CI. Rust builds a `cdylib`; YLang calls the exported `extern "C"` function and prints `42`. This passed in CI run `49563828638` on commit `ed8dbd8`; keep it as a regression test. FFI remains import-only and partial until exports, aggregates, callbacks, variadics, generated headers, and project-level linker metadata are designed and tested.
 
 The FFI milestone is complete only when the C fixture and Rust proof both pass. Water-specific APIs must not be added to the compiler before this generic boundary is tested.
