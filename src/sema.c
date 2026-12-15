@@ -854,7 +854,16 @@ static YType check_expr(Checker *checker, Expr *expr)
                                "Shift operators '<<' and '>>' require two int operands.",
                                "Use integer values on both sides of a shift operator.");
                     expr->type = TYPE_ERROR;
-                } else expr->type = TYPE_INT;
+                } else {
+                    int64_t shift_count = 0;
+                    if (constant_integer_value(expr->as.binary.right, &shift_count) &&
+                        (shift_count < 0 || shift_count >= 64)) {
+                        diagnostic(c, expr->as.binary.right->token, "error", "E2155",
+                                   "Bitwise shift count is outside the valid range.",
+                                   "Use a shift count between 0 and 63.");
+                        expr->type = TYPE_ERROR;
+                    } else expr->type = TYPE_INT;
+                }
                 return expr->type;
             }
             if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE || op == TOKEN_CARET) {
@@ -1566,6 +1575,43 @@ static bool stmt_guarantees_return(Stmt *stmt)
         for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++) {
             if (!stmt_guarantees_return(stmt->as.match_stmt.arms[i]->body)) return false;
         }
+        return true;
+    }
+    return false;
+}
+
+static bool constant_integer_value(Expr *expr, int64_t *value)
+{
+    if (!expr || !value) return false;
+    if (expr->kind == EXPR_INT) {
+        char *literal = strndup(expr->token.start, expr->token.length);
+        if (!literal) return false;
+        errno = 0;
+        char *end = NULL;
+        long long parsed = strtoll(literal, &end,
+            literal[0] == '0' && (literal[1] == 'x' || literal[1] == 'X') ? 16 : 10);
+        bool valid = errno == 0 && end && *end == '\0';
+        free(literal);
+        if (!valid) return false;
+        *value = (int64_t)parsed;
+        return true;
+    }
+    if (expr->kind == EXPR_UNARY && expr->as.unary.op.type == TOKEN_MINUS &&
+        expr->as.unary.right && expr->as.unary.right->kind == EXPR_INT) {
+        char *literal = expr->as.unary.right->token.start
+            ? strndup(expr->as.unary.right->token.start, expr->as.unary.right->token.length)
+            : NULL;
+        if (!literal) return false;
+        errno = 0;
+        char *end = NULL;
+        unsigned long long magnitude = strtoull(literal, &end,
+            literal[0] == '0' && (literal[1] == 'x' || literal[1] == 'X') ? 16 : 10);
+        bool valid = errno == 0 && end && *end == '\0' &&
+                     magnitude <= (unsigned long long)INT64_MAX + 1ULL;
+        free(literal);
+        if (!valid) return false;
+        *value = magnitude == (unsigned long long)INT64_MAX + 1ULL
+            ? INT64_MIN : -(int64_t)magnitude;
         return true;
     }
     return false;
