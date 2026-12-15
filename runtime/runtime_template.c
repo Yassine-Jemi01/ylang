@@ -1819,6 +1819,16 @@ static uint64_t yl_fixed_u_from_int(int64_t value, uint64_t max) {
         yl_runtime_error("fixed-width integer conversion out of range");
     return (uint64_t)value;
 }
+static int64_t yl_fixed_s_from_unsigned(uint64_t value, uint64_t max) {
+    if (value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return (int64_t)value;
+}
+static uint64_t yl_fixed_u_from_unsigned(uint64_t value, uint64_t max) {
+    if (value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return value;
+}
 static int64_t yl_fixed_s_shift_left(int64_t value, int64_t count, int64_t min, int64_t max) {
     if (count < 0 || count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
     int64_t result;
@@ -2495,6 +2505,10 @@ static bool yl_write_file(const char *path, const char *content) {
 /* Shared by core byte conversion and Binary/HTTP buffer paths; keep outside the optional Binary I/O section. */
 static uint8_t yl_to_byte(int64_t value) {
     if (value < 0 || value > 255) yl_runtime_error("byte conversion is outside the range 0..255");
+    return (uint8_t)value;
+}
+static uint8_t yl_to_byte_unsigned(uint64_t value) {
+    if (value > UINT8_MAX) yl_runtime_error("byte conversion is outside the range 0..255");
     return (uint8_t)value;
 }
 
