@@ -20,7 +20,7 @@ BIN := build/ylang
 GAME2D_OUTPUT ?= build/dodge
 endif
 
-.PHONY: all clean test ylanglings-test ylanglings-verify runtime-feature-test sanitize install uninstall install-ylanglings uninstall-ylanglings print-version tui-example gui gui-example game2d-example install-gui voice voice-example voice-test install-voice check-sdl2 check-voice check-runtime-template regen-runtime-template frontend-unit-test fuzz-frontend fuzz-smoke
+.PHONY: all clean test ylanglings-test ylanglings-verify runtime-feature-test sanitize install uninstall install-ylanglings uninstall-ylanglings print-version tui-example gui gui-example game2d-example gui-test install-gui voice voice-example voice-test install-voice check-sdl2 check-voice check-runtime-template regen-runtime-template frontend-unit-test fuzz-frontend fuzz-smoke
 
 all: $(BIN)
 
@@ -109,6 +109,12 @@ build/libylang_gui.a: build/ylang_gui.o
 
 build/gui-example: examples/gui.c build/libylang_gui.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(GUI_CFLAGS) $< build/libylang_gui.a $(GUI_LIBS) -o $@
+
+build/gui-runtime-test: tests/gui_runtime.c build/libylang_gui.a
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(GUI_CFLAGS) $< build/libylang_gui.a $(GUI_LIBS) -o $@
+
+gui-test: check-sdl2 build/gui-runtime-test
+	SDL_VIDEODRIVER=dummy ./build/gui-runtime-test
 
 VOICE_CFLAGS := $(shell pkg-config --cflags SDL2_mixer 2>/dev/null)
 VOICE_LIBS := $(shell pkg-config --libs SDL2_mixer 2>/dev/null)
