@@ -88,7 +88,7 @@ score = score + 1;
 
 ### Bitwise integer operators
 
-The C backend supports integer bitwise AND (`&`) and OR (`|`). Both operands must be `int`; using floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than bitwise OR, and both bind more tightly than equality comparisons. These operators are not currently supported by the experimental NASM backend.
+The C backend supports integer bitwise AND (`&`) and OR (`|`). Both operands must be `int`; using floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than bitwise OR. Equality comparisons bind more tightly than both bitwise operators, matching the conventional C-like precedence order. These operators are not currently supported by the experimental NASM backend.
 
 ```yl
 let int flags = 6 | 1 & 3; // 7
