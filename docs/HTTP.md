@@ -4,7 +4,7 @@
 
 ## Streaming
 
-Pull-based HTTP Streaming is implemented in the current 2.3 development tree. It provides a distinct `http_stream` handle, bounded 64 KiB per-stream response buffering, and a binary-safe byte-buffer read path. The Voice runtime can consume a stream through `voice.play_stream`. See [HTTP-STREAMING.md](HTTP-STREAMING.md) for ownership, limits, and verification status; this feature is not part of a published release yet.
+Pull-based HTTP Streaming is included in the documented YLang 2.4 development subset. It provides a distinct `http_stream` handle, bounded 64 KiB per-stream response buffering, and a binary-safe byte-buffer read path. The Voice runtime can consume a stream through `voice.play_stream`. See [HTTP-STREAMING.md](HTTP-STREAMING.md) for ownership, limits, and verification status; this unreleased work does not change the stable 2.3 contract.
 
 ## Requirements
 
