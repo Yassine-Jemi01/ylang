@@ -848,6 +848,15 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
+            if (op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT) {
+                if (left != TYPE_INT || right != TYPE_INT) {
+                    diagnostic(c, expr->token, "error", "E2155",
+                               "Shift operators '<<' and '>>' require two int operands.",
+                               "Use integer values on both sides of a shift operator.");
+                    expr->type = TYPE_ERROR;
+                } else expr->type = TYPE_INT;
+                return expr->type;
+            }
             if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE || op == TOKEN_CARET) {
                 if (left != TYPE_INT || right != TYPE_INT) {
                     diagnostic(c, expr->token, "error", "E2155",
