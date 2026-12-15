@@ -398,11 +398,11 @@ diff -u tests/expected-fixed-width.txt build/fixed-width.out
 
 cat > build/fixed-width-conversions.yl <<'EOF'
 function main() -> int {
-    let u64 max_unsigned: u64 = u64(18446744073709551615);
-    let u64 copied_unsigned: u64 = u64(max_unsigned);
-    let i64 max_signed: i64 = i64(u64(9223372036854775807));
-    let u32 max_u32: u32 = u32(u64(4294967295));
-    let byte max_byte: byte = byte(u64(255));
+    let max_unsigned: u64 = u64(18446744073709551615);
+    let copied_unsigned: u64 = u64(max_unsigned);
+    let max_signed: i64 = i64(u64(9223372036854775807));
+    let max_u32: u32 = u32(u64(4294967295));
+    let max_byte: byte = byte(u64(255));
     print(max_unsigned, copied_unsigned, max_signed, max_u32, max_byte);
     return 0;
 }
@@ -413,8 +413,8 @@ test "$(./build/fixed-width-conversions)" = "18446744073709551615 18446744073709
 
 cat > build/fixed-width-conversion-overflow.yl <<'EOF'
 function main() -> int {
-    let u64 too_large: u64 = 9223372036854775808;
-    let i64 invalid: i64 = i64(too_large);
+    let too_large: u64 = 9223372036854775808;
+    let invalid: i64 = i64(too_large);
     return 0;
 }
 EOF
@@ -428,8 +428,8 @@ grep -Fq "fixed-width integer conversion out of range" build/fixed-width-convers
 
 cat > build/fixed-width-negative-to-unsigned.yl <<'EOF'
 function main() -> int {
-    let i64 negative: i64 = -1;
-    let u64 invalid: u64 = u64(negative);
+    let negative: i64 = -1;
+    let invalid: u64 = u64(negative);
     return 0;
 }
 EOF
