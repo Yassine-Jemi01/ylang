@@ -806,6 +806,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                 } else {
                     expr->type = TYPE_OWNED_STRING;
                 }
+            } else if (op == TOKEN_TILDE) {
+                if (right != TYPE_INT && right != TYPE_ERROR) {
+                    diagnostic(c, expr->token, "error", "E2155",
+                               "Bitwise complement '~' requires an int operand.",
+                               "Use '~' with an integer value.");
+                    expr->type = TYPE_ERROR;
+                } else expr->type = TYPE_INT;
             } else if (op == TOKEN_MINUS) {
                 if (right != TYPE_INT && right != TYPE_FLOAT && right != TYPE_ERROR) {
                     diagnostic(c, expr->token, "error", "E2030",
@@ -841,10 +848,10 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
-            if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE) {
+            if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE || op == TOKEN_CARET) {
                 if (left != TYPE_INT || right != TYPE_INT) {
                     diagnostic(c, expr->token, "error", "E2155",
-                               "Bitwise operators '&' and '|' require two int operands.",
+                               "Bitwise operators '&', '|', and '^' require two int operands.",
                                "Use integer values on both sides of a bitwise operator.");
                     expr->type = TYPE_ERROR;
                 } else expr->type = TYPE_INT;
