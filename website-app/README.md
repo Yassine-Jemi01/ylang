@@ -42,4 +42,4 @@ The script copies `website-app/` into the target repository and backs up the exi
 
 ## Claims and release status
 
-The homepage describes YLang 2.3.0 as the current stable release and the C backend as the default workflow. The NASM backend, GUI/Game2D APIs, and native Windows path remain labelled experimental.
+The homepage describes YLang 2.3.0 as the current stable release and YLang 2.4 as unreleased development. The C backend remains the default workflow. NASM has a limited documented subset; GUI/Game2D and Voice are promoted only within the Linux headless/mock lifecycle test scope. Full native Windows parity, NixOS runtime validation, general borrowing/lifetime checking, full YSPM signing and rollback, and packaged Zed runtime integration remain deferred from 2.4. See the [2.4 completion roadmap](../docs/ROADMAP-2.4.0.md).
