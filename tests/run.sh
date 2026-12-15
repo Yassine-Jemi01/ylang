@@ -202,6 +202,18 @@ if ./build/ylang check build/invalid-bitwise-operands.yl > build/invalid-bitwise
 fi
 grep -Fq "Bitwise operators '&', '|', and '^' require two int operands" build/invalid-bitwise-operands.out
 
+cat > build/invalid-shift-operands.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 << true;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-shift-operands.yl > build/invalid-shift-operands.out 2>&1; then
+    echo "FAIL: shift operator accepted a bool operand" >&2
+    exit 1
+fi
+grep -Fq "Shift operators '<<' and '>>' require two int operands" build/invalid-shift-operands.out
+
 cat > build/invalid-bitwise-complement.yl <<'EOF'
 fn int main() {
     let int invalid = ~true;
