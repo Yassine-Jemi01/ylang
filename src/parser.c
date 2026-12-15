@@ -564,7 +564,7 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
     }
 
     for (;;) {
-        if (p->current.type == TOKEN_LEFT_BRACKET && min_precedence <= 12) {
+        if (p->current.type == TOKEN_LEFT_BRACKET && min_precedence <= 13) {
             Token bracket = p->current;
             advance_parser(p);
             Expr *index = parse_expression(p);
@@ -576,7 +576,7 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
             left = indexed;
             continue;
         }
-        if (p->current.type == TOKEN_DOT && min_precedence <= 11) {
+        if (p->current.type == TOKEN_DOT && min_precedence <= 12) {
             Token dot = p->current;
             advance_parser(p);
             Token member = consume(p, TOKEN_IDENTIFIER,
