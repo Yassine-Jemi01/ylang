@@ -158,6 +158,30 @@ EOF
 ./build/ylang build build/let-mut-binding.yl -o build/let-mut-binding >/dev/null
 [ "$(./build/let-mut-binding)" = "2" ]
 
+cat > build/bitwise-operators.yl <<'EOF'
+fn int main() {
+    let int and_result = 6 & 3;
+    let int or_result = 6 | 1;
+    let int precedence_result = 6 | 1 & 3;
+    print(and_result, or_result, precedence_result);
+    return 0;
+}
+EOF
+./build/ylang build build/bitwise-operators.yl -o build/bitwise-operators >/dev/null
+[ "$(./build/bitwise-operators)" = "2 7 7" ]
+cat > build/invalid-bitwise-operands.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 & 2.0;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-bitwise-operands.yl > build/invalid-bitwise-operands.out 2>&1; then
+    echo "FAIL: bitwise operator accepted a float operand" >&2
+    exit 1
+fi
+grep -Fq "Bitwise operators '&' and '|' require two int operands" build/invalid-bitwise-operands.out
+
+
 
 # Explicit fixed-size array types must agree with their initializer length.
 cat > build/fixed-array-size.yl <<'EOF'
