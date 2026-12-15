@@ -41,12 +41,13 @@ class SDL2MixerConfigTests(unittest.TestCase):
             compat = root / "opt" / "sdl2-compat"
             legacy = root / "opt" / "sdl2"
             mixer_header = mixer / "include" / "SDL2" / "SDL_mixer.h"
+            mixer_library = mixer / "lib" / "libSDL2_mixer.dylib"
             compat_header = compat / "include" / "SDL2" / "SDL.h"
             compat_library = compat / "lib" / "libSDL2.dylib"
             legacy_header = legacy / "include" / "SDL2" / "SDL.h"
             legacy_library = legacy / "lib" / "libSDL2.dylib"
             for path in (
-                mixer_header, compat_header, compat_library,
+                mixer_header, mixer_library, compat_header, compat_library,
                 legacy_header, legacy_library,
             ):
                 path.parent.mkdir(parents=True, exist_ok=True)
