@@ -133,10 +133,9 @@ To select Clang for the generated program:
 ```
 
 
-### Experimental NASM backend (Linux x86-64)
+### NASM backend subset (Linux x86-64)
 
-The normal `ylang build` command still uses the C backend. An experimental
-backend can emit NASM assembly and build a restricted subset directly with
+The normal `ylang build` command still uses the C backend. The documented NASM backend subset can emit NASM assembly and build a restricted subset directly with
 NASM and `ld`, without GCC/Clang participating in compilation of that YLang
 program. The YLang compiler itself is still written in C and must be built
 using the normal C toolchain.
@@ -236,7 +235,7 @@ fn int main() {
 - `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, and `u64` are
   fixed-width integer types; `byte` is the unsigned 8-bit alias.
 - Integer bitwise and shift operators are supported by the C backend. The
-  experimental NASM backend does not claim parity for these operators.
+  NASM backend subset does not claim parity for these operators.
 - General borrowing and a lifetime checker are not part of 2.4.
 
 See the [language specification](docs/language-spec.md), the [2.4 roadmap](docs/ROADMAP-2.4.0.md),
@@ -248,7 +247,7 @@ The built-in `terminal.*` namespace provides synchronous command-line input and 
 
 ## JSON standard library
 
-The built-in `json.*` namespace provides a bounded native JSON parser, accessors, formatting, and immutable raw-text builders. It validates JSON syntax, supports nested objects and arrays, JSON escapes and Unicode escape decoding, and limits input and generated output to 16 MiB and nesting to 128 levels. Parsed documents and extracted fragments are represented as `owned_string` JSON text. The immutable builders (`json.object`, `json.array`, `json.set`, `json.remove`, and `json.push`) are additions in the unreleased 2.3 development line; they return new JSON strings without mutating their inputs. Values inserted by the builders must already be valid JSON fragments (use `json.escape` for string values); this is not a typed JSON value tree. See [the JSON guide](docs/JSON.md) and [runnable builder example](examples/json-builders.yl) for the API and current limitations.
+The built-in `json.*` namespace provides a bounded native JSON parser, accessors, formatting, and immutable raw-text builders. It validates JSON syntax, supports nested objects and arrays, JSON escapes and Unicode escape decoding, and limits input and generated output to 16 MiB and nesting to 128 levels. Parsed documents and extracted fragments are represented as `owned_string` JSON text. The immutable builders (`json.object`, `json.array`, `json.set`, `json.remove`, and `json.push`) are part of the unreleased 2.4 development line; they return new JSON strings without mutating their inputs. Values inserted by the builders must already be valid JSON fragments (use `json.escape` for string values); this is not a typed JSON value tree. See [the JSON guide](docs/JSON.md) and [runnable builder example](examples/json-builders.yl) for the API and current limitations.
 
 ## Multi-file imports (experimental)
 
@@ -269,7 +268,7 @@ For reusable local libraries, set `YLANG_PATH` to a colon-separated list of dire
 YLANG_PATH="$HOME/ylang-libs" ylang build main.yl -o main
 ```
 
-Imports can be nested, and repeated references to the same canonical file reuse the loaded module. Circular imports, missing files/names, duplicate imports, and imports of `main()` are rejected with diagnostics. The C backend supports the module graph; the experimental NASM backend supports imports only when all imported features are in its supported subset. Import aliases, qualified module namespaces, package manifests, and a package registry are not implemented yet.
+Imports can be nested, and repeated references to the same canonical file reuse the loaded module. Circular imports, missing files/names, duplicate imports, and imports of `main()` are rejected with diagnostics. The C backend supports the module graph; the NASM backend subset supports imports only when all imported features are in its supported subset. Import aliases, qualified module namespaces, package manifests, and a package registry are not implemented yet.
 
 ## YLanglings — interactive exercises
 
@@ -300,7 +299,7 @@ ylang fix <file.yl> -o <fixed.yl>
 
 - `check` parses and performs semantic/type checks without invoking a native compiler.
 - `build` validates the source, generates C, and invokes GCC or Clang. Invalid YLang source does not produce an executable.
-- `debug` builds with `-O0`, full debug symbols, and frame pointers, then starts GDB on Linux or LLDB on macOS. The generated C includes source-line directives so supported breakpoints and stepping can refer to original `.yl` files. This debugger path is experimental: local-variable names may reflect generated C, and Windows/VS Code Debug Adapter integration is not complete.
+- `debug` builds with `-O0`, full debug symbols, and frame pointers, then starts GDB on Linux or LLDB on macOS. The generated C includes source-line directives so supported breakpoints and stepping can refer to original `.yl` files. The 2.4 CLI wrapper is limited to the C backend and native GDB/LLDB launch: local-variable names may reflect generated C, and Windows debugging plus a VS Code Debug Adapter Protocol integration are not provided.
 - `emit-c` writes the generated C source so it can be inspected.
 - `fix` applies only the currently supported high-confidence fix (`pritn(...)` to `print(...)`) and requires `-o`. The output is written to the requested path; always run `check` on it. This is intentionally not a general-purpose automatic repair engine.
 
@@ -404,7 +403,7 @@ function main() -> int {
 }
 ```
 
-Explicit conversions include `to_float(int)`, range-checked `to_int(float)`, and `to_string(value)` for int/float/bool/char/string. Use `string.is_int(text)` before `string.parse_int(text)` for untrusted input; invalid or out-of-range parsing raises a runtime error. `io.file_exists(path)` lets programs check a path before reading. String helpers and I/O are also available: `string.length`, `string.contains`, `string.starts_with`, `string.ends_with`, `string.concat`, `string.replace`, `io.read_line()`, `io.read_file(path)`, and `io.write_file(path, content)`. The new `path` namespace provides `path.exists(path)`, `path.basename(path)`, and `path.extension(path)`. The experimental `env.get(name)` helper reads process environment variables without invoking a shell. Optional `http.get`, `http.get_with_headers`, `http.post`, and `http.post_with_headers` calls provide synchronous HTTP/HTTPS requests through libcurl. The generic `http.request(method, url, body, headers)` supports GET, POST, PUT, PATCH, DELETE, and HEAD. `http.status()`, `http.response_headers()`, and `http.last_error()` expose the last response's status, final response headers, and transport/configuration error. See [HTTP and API Requests](docs/HTTP.md) for dependencies, timeouts, response limits, TLS defaults, and API-key guidance. On Linux/macOS, `image.open(path)` safely launches the system default viewer (using an argument vector rather than a shell command), returning whether the viewer launcher succeeded; it does not decode/render images inside YLang yet. Text-file I/O is synchronous; read errors terminate with a runtime error, while writes return a boolean status. Binary I/O is experimental and synchronous, with a checked `byte` type, fixed and growable buffers with shared slices, direct block transfers, little-/big-endian scalar access, and stream handles; see [the Binary I/O guide](docs/online-book/src/binary-io.md). Run `make test` to test these APIs alongside math, arrays, and bounds protection. Arrays can be passed to functions with their length supplied automatically, but cannot yet be returned or nested; object-oriented classes are not implemented yet.
+Explicit conversions include `to_float(int)`, range-checked `to_int(float)`, and `to_string(value)` for int/float/bool/char/string. Use `string.is_int(text)` before `string.parse_int(text)` for untrusted input; invalid or out-of-range parsing raises a runtime error. `io.file_exists(path)` lets programs check a path before reading. String helpers and I/O are also available: `string.length`, `string.contains`, `string.starts_with`, `string.ends_with`, `string.concat`, `string.replace`, `io.read_line()`, `io.read_file(path)`, and `io.write_file(path, content)`. The new `path` namespace provides `path.exists(path)`, `path.basename(path)`, and `path.extension(path)`. The experimental `env.get(name)` helper reads process environment variables without invoking a shell. Optional `http.get`, `http.get_with_headers`, `http.post`, and `http.post_with_headers` calls provide synchronous HTTP/HTTPS requests through libcurl. The generic `http.request(method, url, body, headers)` supports GET, POST, PUT, PATCH, DELETE, and HEAD. `http.status()`, `http.response_headers()`, and `http.last_error()` expose the last response's status, final response headers, and transport/configuration error. See [HTTP and API Requests](docs/HTTP.md) for dependencies, timeouts, response limits, TLS defaults, and API-key guidance. On Linux/macOS, `image.open(path)` safely launches the system default viewer (using an argument vector rather than a shell command), returning whether the viewer launcher succeeded; it does not decode/render images inside YLang yet. Text-file I/O is synchronous; read errors terminate with a runtime error, while writes return a boolean status. Binary I/O is a documented synchronous C-backend subset in 2.4, with a checked `byte` type, fixed and growable buffers with shared slices, direct block transfers, little-/big-endian scalar access, and stream handles; see [the Binary I/O guide](docs/online-book/src/binary-io.md). Run `make test` to test these APIs alongside math, arrays, and bounds protection. Arrays can be passed to functions with their length supplied automatically, but cannot yet be returned or nested; object-oriented classes are not implemented yet.
 
 
 ## Supported language features
@@ -420,13 +419,13 @@ Explicit conversions include `to_float(int)`, range-checked `to_int(float)`, and
 - C code generation and native compilation using GCC or Clang
 - A deliberately narrow safe-fix command
 
-## Experimental owned strings
+## Owned strings (YLang 2.4 C-backend subset)
 
-The C backend has experimental `owned_string` values with explicit `move(name)` transfers and automatic cleanup at scope exits, plus a parameter-only `borrowed_string` type for immutable text views during function calls. Use `string.own(text)` to clone borrowed text into owned storage, and `owned_string.concat/replace/upper/lower` for owned results. Global owned strings, owned-string arrays, and owned-string struct fields are not supported yet. General borrow checking and lifetime analysis are still under development; this is not a complete Rust-style memory-safety guarantee. See [the memory-model RFC](docs/MEMORY-MODEL.md).
+The C backend supports the documented YLang 2.4 `owned_string` subset with explicit `move(name)` transfers and automatic cleanup at scope exits, plus an unpromoted, parameter-only `borrowed_string` view for immutable text during function calls. Use `string.own(text)` to clone borrowed text into owned storage, and `owned_string.concat/replace/upper/lower` for owned results. Global owned strings, owned-string arrays, and owned-string struct fields are not supported yet. General borrow checking and lifetime analysis are still under development; this is not a complete Rust-style memory-safety guarantee. See [the memory-model RFC](docs/MEMORY-MODEL.md).
 
 ## Explicit limitations of the stable core
 
-The stable core does **not** implement classes/OOP, raw pointers/references, `try`/`catch`, generics, or a dedicated LLVM/native-code backend. Named file imports are available as an experimental extension, not as a stable package/module ecosystem. Arrays are fixed-size: functions may accept array parameters (with the length passed automatically), but arrays cannot be returned or nested, and `const` arrays are not supported. These are not silently approximated; programs using unsupported syntax are rejected. The experimental `owned_string` extension is described separately and is not part of the stable core compatibility promise. `char` is one byte, not a Unicode scalar value.
+The stable core does **not** implement classes/OOP, raw pointers/references, `try`/`catch`, generics, or a dedicated LLVM/native-code backend. Named file imports are available as an experimental extension, not as a stable package/module ecosystem. Arrays are fixed-size: functions may accept array parameters (with the length passed automatically), but arrays cannot be returned or nested, and `const` arrays are not supported. These are not silently approximated; programs using unsupported syntax are rejected. The YLang 2.4 `owned_string` addition is described separately and is not part of the stable 2.3 core compatibility promise. `char` is one byte, not a Unicode scalar value.
 
 The C backend uses generated runtime helpers and process-lifetime storage for some formatted strings. Long-running programs that repeatedly create f-string values may grow in memory usage. Do not use this release for security-critical code or to process hostile source as a hardened sandbox. Generated programs are ordinary native programs with the permissions of the user who runs them.
 
