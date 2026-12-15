@@ -29,7 +29,7 @@ The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-D
 - [x] **Enums and match — PROMOTED** — unit enums, exhaustive match arms, duplicate/missing-arm diagnostics, enum type mismatches, unknown variants, control-flow behavior, C output, and executable regression fixtures pass under GCC and Clang. Payload variants and explicit numeric discriminants are not implemented and are excluded from 2.4.
 - [x] **Ownership (owned_string) — PROMOTED** — move-only bindings, branches, loops, matches, returns, imports, exactly-once cleanup, use-after-move, copy rejection, and memory-stats sanity checks pass in the GCC and Clang suites. Cleanup remains C-backend-specific.
 - [x] **Borrowing (borrowed_string) — DEFERRED FROM 2.4** — parameter-only immutable views, transfer restrictions, and compile-fail tests exist; general `&T` / `&mut T`, returned borrows, alias analysis, and a lifetime checker are excluded from the 2.4 release surface. The documentation explicitly avoids claiming a general borrow checker. Follow-up: [#138](https://github.com/Yassine-Jemi01/ylang/issues/138).
-- [x] **Fixed-width integers and byte types — PROMOTED** — C-backed `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, and the `byte` alias have exact representations, checked initialization/assignment/construction, matching-type arithmetic/comparison rules, array/function/return support, runtime overflow traps, and NASM rejection diagnostics covered by GCC/Clang regression fixtures.
+- [x] **Fixed-width integers and byte types — PROMOTED for the C backend** — C-backed `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, and `byte` have exact representations, checked initialization/assignment, explicit checked conversions between integer types, matching-type arithmetic/comparison rules, array/function/return support, runtime overflow traps, and NASM rejection diagnostics. Full-range `u64` values are preserved; narrowing or negative-to-unsigned conversions trap rather than wrap. The new constructor boundary cases are part of `tests/run.sh` and must pass the final same-head gate.
 
 ### Runtime and standard library
 - [x] **Binary I/O and dynamic buffers — PROMOTED** — allocation/growth, bounds, integer conversion, file read/write, streamed binary reads, endian helpers, stale/slice handling, and resource cleanup fixtures pass under GCC and Clang. Large-input and 9 MiB HTTP coverage is retained.
@@ -52,12 +52,30 @@ The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-D
 ### Broader design proposals — explicitly deferred from 2.4
 
 - [x] **C ABI FFI v1 imports — PARTIAL / not stable in 2.4** — [FFI-SPEC.md](FFI-SPEC.md) now includes implemented `extern "C"` parsing, ABI type validation, C prototypes/direct calls, NASM rejection, `--link-dir/--link-lib` argument-vector linking, and a real static-C fixture. C export, Rust proof, headers, struct/callback/variadic support, and project linker configuration remain incomplete; follow-up: [#144](https://github.com/Yassine-Jemi01/ylang/issues/144).
-- [x] **Raw pointers and unsafe operations — PARTIAL C-BACKEND SUBSET** — `*int`/`*mut int`, address-of, deref/write/offset helpers, and `unsafe { ... }` enforcement are implemented and tested for named int variables in the C backend. Nullability, provenance/lifetime analysis, pointer arithmetic guarantees, general pointer types, FFI pointer ABI support, and NASM parity remain deferred; follow-up: [#145](https://github.com/Yassine-Jemi01/ylang/issues/145). General borrowing/lifetime analysis remains tracked in [#138](https://github.com/Yassine-Jemi01/ylang/issues/138).
+- [x] **Raw pointers and unsafe operations — PARTIAL C-BACKEND SUBSET** — `*int`/`*mut int` address-of, dereference, writes, and offsets are limited to named `int` variables. Dereference, write, and offset require `unsafe`; an offset outside `unsafe` is rejected with `E2170`. Pointers are non-owning, with no null, provenance, alignment, bounds, aliasing, or lifetime analysis; a pointer offset must stay within one object or one-past it. The NASM backend and FFI boundary reject raw-pointer values. This is not a borrow checker; follow-ups: [#145](https://github.com/Yassine-Jemi01/ylang/issues/145) and [#138](https://github.com/Yassine-Jemi01/ylang/issues/138).
 - [x] **Generics, traits, Option/Result, and `?` — DEFERRED FROM 2.4** — these remain design targets in the decision log; the language specification excludes generic types and these constructs. Follow-up: [#146](https://github.com/Yassine-Jemi01/ylang/issues/146).
 - [x] **Dynamic arrays, slices, tuples, and nested arrays — DEFERRED FROM 2.4** — the current language contract is limited to its documented fixed-array subset and opaque binary-buffer slices; general owned collections and aggregate syntax are not implemented. Follow-up: [#147](https://github.com/Yassine-Jemi01/ylang/issues/147).
 - [x] **General async runtime, concurrency, and TCP/UDP/DNS — DEFERRED FROM 2.4** — current asynchronous handles are specific to HTTP tasks; they do not provide general `async` functions, a Future/executor model, threads/channels, or socket APIs. Follow-up: [#148](https://github.com/Yassine-Jemi01/ylang/issues/148).
 
 ## Release exit criteria
+- [x] Every inventory item is marked Promoted or Deferred from 2.4 with documented evidence and a linked follow-up issue where needed.
+- [x] No feature marked experimental is shipped as a stable 2.4 promise.
+- [ ] All mandatory CI jobs are green on the final release-candidate commit. The exact final head SHA must be recorded; historical runs are not release-gate evidence for a later head.
+- [ ] Full compiler regression suite passes under GCC and Clang on the exact final head.
+- [ ] Sanitizer runs cover ownership, buffers, HTTP, GUI lifecycle, generated runtime cleanup, and the new fixed-width conversion/pointer-safety cases on the exact final head.
+- [ ] Examples compile and run from a clean checkout on the exact final head; optional examples list their dependencies.
+- [ ] Canonical docs, generated mdBook, website claims, and package metadata match the implementation on the exact final head.
+- [x] No stable 2.3 behavior or release artifacts are changed.
+- [x] Release notes distinguish supported features, platform limits, and deferred work.
+
+## Current CI gate
+
+- [ ] **PR #137 CI — current-head verification pending.** The previously observed head `0b7e59eba298bbf376641ef1175d84bb8df4053e` had CI run `49558002205` conclude `action_required` with zero jobs. That run did not execute tests and is neither a pass nor a test failure. Re-check the new head after these commits.
+- [ ] **Nix — current-head verification pending.** The previously observed head had Nix run `49558002094` conclude `action_required` with zero jobs. No Nix result is claimed for that run.
+- [ ] **Platform and optional-feature verification** — require current-head GCC, Clang, macOS Clang, Windows UCRT64, Nix, editor/Tree-sitter, website/book, YSPM, and sanitizer evidence where each job applies. Physical multimedia, real Zed runtime, MSVC/full Windows parity, and full NixOS hardware behavior remain explicit exclusions.
+
+## Tracking
+This is a strict checklist, not a claim that these features are already complete. Check an item only when implementation and test evidence exist.
 - [x] Every inventory item is marked Promoted or Deferred from 2.4 with documented evidence and a linked follow-up issue where needed.
 - [x] No feature marked experimental is shipped as a stable 2.4 promise.
 - [ ] All mandatory CI jobs are green on the final release candidate. CI rerun 49537587813 has green GCC, Clang, Windows UCRT64, YSPM, editor, website/book, and Tree-sitter jobs; macOS is still queued.
