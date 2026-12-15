@@ -46,7 +46,6 @@ doc_files=(
     docs/language-spec.md
     CHANGELOG.md
     "docs/CHANGELOG-${VERSION}.md"
-    docs/ROADMAP-2.3.0.md
     docs/JSON.md
     docs/HTTP-STREAMING.md
     docs/error-codes.md
@@ -64,6 +63,9 @@ doc_files=(
     docs/DEBUGGER.md
     docs/DEBUGGER-SPEC.md
     docs/ROADMAP-2.2.0.md
+    docs/NIX.md
+    docs/WINDOWS.md
+    docs/GUI-API-SPEC.md
     docs/RELEASE-CHECKLIST-2.3.0.md
     docs/POST-RELEASE-CHECKLIST-2.3.0.md
 )
@@ -97,3 +99,10 @@ mkdir -p "$OUTPUT_DIR"
 
 test -s "$OUTPUT"
 printf 'Built YSPM package: %s\n' "$OUTPUT"
+
+# Ship the roadmap matching the source version; never label a 2.3 package
+# with the in-progress 2.4 release gate (or omit it from a 2.4 package).
+case "$VERSION" in
+    2.4*) doc_files+=(docs/ROADMAP-2.4.0.md) ;;
+    2.3*) doc_files+=(docs/ROADMAP-2.3.0.md) ;;
+esac
