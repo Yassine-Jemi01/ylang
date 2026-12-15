@@ -107,6 +107,7 @@
               pkg-config
               curl
               SDL2
+              SDL2_mixer
               nasm
               binutils
             ];
