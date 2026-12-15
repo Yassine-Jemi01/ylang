@@ -5,7 +5,7 @@
 **Branch:** `feat/2.4-syntax-redesign`
 **Stable line:** YLang 2.3 remains unchanged
 
-This RFC records possible syntax direction, not a list of features promised in YLang 2.4.0. The actual release subset is defined by [ROADMAP-2.4.0.md](ROADMAP-2.4.0.md). Raw pointers/unsafe ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generics ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), dynamic collections ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and general async/concurrency ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)) remain deferred design work. The approved design notes are recorded in [YLANG-2.4-DECISIONS.md](YLANG-2.4-DECISIONS.md). Neither document claims that the listed features are implemented.
+This RFC records possible syntax direction, not a list of features promised in YLang 2.4.0. The actual release subset is defined by [ROADMAP-2.4.0.md](ROADMAP-2.4.0.md). The broader pointer/reference/lifetime model ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generics ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), dynamic collections ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and general async/concurrency ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)) remain deferred design work. The release branch contains only the restricted `*int`/`*mut int` unsafe-only C-backend pointer subset. The approved design notes are recorded in [YLANG-2.4-DECISIONS.md](YLANG-2.4-DECISIONS.md). Neither document claims that the broader deferred designs are implemented.
 
 ## 1. Goals
 
