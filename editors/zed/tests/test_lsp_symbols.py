@@ -38,7 +38,7 @@ class YLangLspSymbolsTests(unittest.TestCase):
         self.assertEqual(by_name["LIMIT"]["detail"], "variable: int")
 
     def test_document_symbol_positions_are_zero_based(self):
-        source = "fn int first() { return 1; }\\nconst LIMIT: int = 10;\\nlet mut score: int = 0;"
+        source = "fn int first() { return 1; }\nconst LIMIT: int = 10;\nlet mut score: int = 0;"
         found = {item["name"]: item for item in LSP.symbols(source)}
         self.assertEqual(found["first"]["line"], 0)
         self.assertEqual(found["LIMIT"]["line"], 1)
@@ -48,7 +48,7 @@ class YLangLspSymbolsTests(unittest.TestCase):
 
     def test_document_symbol_protocol_classifies_constants(self):
         uri = "file:///tmp/ylang-symbols.yl"
-        LSP.DOCS[uri] = "fn int first() { return 1; }\\nconst LIMIT: int = 10;"
+        LSP.DOCS[uri] = "fn int first() { return 1; }\nconst LIMIT: int = 10;"
         responses = []
         original_respond = LSP.respond
         LSP.respond = lambda request_id, result: responses.append((request_id, result))
