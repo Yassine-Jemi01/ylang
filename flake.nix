@@ -23,6 +23,7 @@
           pkg-config
           nasm
           binutils
+          rustc # Compile the optional Rust extern "C" ABI integration fixture.
         ];
 
         buildInputs = with pkgs; [
@@ -117,6 +118,7 @@
               SDL2_mixer
               nasm
               binutils
+              rustc
             ];
 
             shellHook = ''
