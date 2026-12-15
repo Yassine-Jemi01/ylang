@@ -76,6 +76,18 @@ Declare an enum before using its type. Refer to variants with `EnumName.Variant`
 
 The following syntax is being developed for 2.4 and is not part of the 2.3 stable-core compatibility contract.
 
+### Function declaration syntax
+
+The 2.4 parser accepts a return-type-first function form with name-first typed parameters:
+
+```yl
+fn int add(left: int, right: int) {
+    return left + right;
+}
+```
+
+The existing `function name(Type value) -> Type` spelling remains accepted for migration compatibility.
+
 ### Explicit mutability
 
 Bindings are immutable by default. Use `mut name: Type` or `let mut name: Type` when reassignment is required. `let name: Type` creates an immutable binding. The legacy `let const Type NAME` spelling remains accepted during the migration window.
