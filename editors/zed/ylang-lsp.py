@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse, unquote
 
 DOCS = {}
-KEYWORDS = "fn function return let const mut if else loop for in while break continue struct enum import as true false and or not null print".split()
+KEYWORDS = "fn function return let const mut if else loop for in while break continue struct enum match import as true false and or not null print".split()
 TYPES = "int i8 i16 i32 i64 u8 u16 u32 u64 byte float double bool char string void".split()
 
 def send(obj):
