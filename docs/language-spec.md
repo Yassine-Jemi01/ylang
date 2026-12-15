@@ -104,7 +104,10 @@ The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complemen
 
 ```yl
 let int flags = 6 | 1 & 3; // 7
-let int masked = flags & 3; // 3\nlet int changed = flags ^ 1;\nlet int inverted = ~0; // -1
+let int masked = flags & 3; // 3
+let int changed = flags ^ 1;
+let int inverted = ~0; // -1
+let int shifted = flags << 2;
 ```
 
 ## 5. Literals and strings
