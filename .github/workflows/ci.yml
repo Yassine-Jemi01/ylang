@@ -451,6 +451,12 @@ jobs:
           test -s website/learn/reference/CHANGELOG-2.2.0.html
           test -s website/learn/reference/CHANGELOG-2.3.0.html
           test -s website/learn/reference/ROADMAP-2.3.0.html
+          test -s website/learn/reference/CHANGELOG-2.4.0.html
+          test -s website/learn/reference/ROADMAP-2.4.0.html
+          test -s website/learn/reference/ROADMAP-2.4.html
+          test -s website/learn/reference/YLANG-2.4-DECISIONS.html
+          test -s website/learn/reference/SYNTAX-2.4-RFC.html
+          test -s website/learn/reference/FFI-SPEC.html
           test -s website/learn/reference/RELEASE-CHECKLIST-2.3.0.html
           test -s website/learn/reference/POST-RELEASE-CHECKLIST-2.3.0.html
           test -s website/learn/reference/JSON.html
