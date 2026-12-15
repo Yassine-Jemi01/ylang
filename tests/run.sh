@@ -2788,4 +2788,4 @@ if ./build/ylang check build/tuple-type-mismatch.yl > build/tuple-type-mismatch.
     echo "FAIL: tuple annotation accepted an element with the wrong type" >&2
     exit 1
 fi
-grep -Fq "Tuple element" build/tuple-type-mismatch.out
+grep -Fq "Variable initializer type mismatch" build/tuple-type-mismatch.out
