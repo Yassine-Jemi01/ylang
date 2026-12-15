@@ -20,7 +20,7 @@ YLang 2.4 is under active development and is **not a released version**. The [2.
 
 The 2.4 development scope promotes only bounded, documented subsets: immutable-by-default `let` with explicit `mut`; integer bitwise and shift operators on the C backend; structs and unit enums/exhaustive matching; C-backend `owned_string` cleanup; synchronous C-backend Binary I/O; bounded libcurl HTTP tasks/streaming and immutable JSON builders; and Linux SDL2 dummy-video GUI/Game2D plus mock/headless Voice lifecycle coverage. The exact limitations are documented in each reference chapter.
 
-The following are **not** 2.4 release promises: general `&T` / `&mut T` borrowing and lifetime/alias checking; full native Windows parity or MSVC; verified NixOS installation/runtime; full YSPM signatures, rollback, and release migration; a packaged Zed extension with real editor integration; and physical display/audio plus codec-specific streaming validation. Their follow-up work is tracked in [issues #138–#143](https://github.com/Yassine-Jemi01/ylang/issues).
+The following are **not** 2.4 release promises: general `&T` / `&mut T` borrowing and lifetime/alias checking; full native Windows parity or MSVC; verified NixOS installation/runtime; full YSPM signatures, rollback, and release migration; a packaged Zed extension with real editor integration; and physical display/audio plus codec-specific streaming validation. Follow-up work is tracked in six separate issues: [general borrowing and lifetimes (#138)](https://github.com/Yassine-Jemi01/ylang/issues/138), [Windows parity (#139)](https://github.com/Yassine-Jemi01/ylang/issues/139), [NixOS and Flakes (#140)](https://github.com/Yassine-Jemi01/ylang/issues/140), [YSPM security lifecycle (#141)](https://github.com/Yassine-Jemi01/ylang/issues/141), [Zed runtime integration (#142)](https://github.com/Yassine-Jemi01/ylang/issues/142), and [physical multimedia/streaming validation (#143)](https://github.com/Yassine-Jemi01/ylang/issues/143).
 
 YLang does not claim Rust-level memory safety and does not provide a security sandbox. `Option<T>` and `Result<T, E>` remain design proposals, not supported language constructs. A construct accepted by one compiler stage does not guarantee support by every backend or platform.
 
@@ -31,7 +31,7 @@ YLang does not claim Rust-level memory safety and does not provide a security sa
 3. Write, check, build, and run [your first program](hello-world.md).
 4. Learn the [compiler workflow](compiler-workflow.md) so you can distinguish source checking, code generation, and native compilation.
 5. Practice by repairing small programs with [YLanglings](ylanglings.md), the offline compiler-backed exercise track.
-5. Study [program structure](language-basics.md), [types and conversions](types.md), and [functions and modules](modules.md).
+6. Study [program structure](language-basics.md), [types and conversions](types.md), and [functions and modules](modules.md).
 7. Explore the [standard library](standard-library.md), then use the reference chapters when you need exact details.
 8. Try [GUI and Game2D](gui-game2d.md) only after the command-line workflow is working.
 
