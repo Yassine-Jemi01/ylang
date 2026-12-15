@@ -4,6 +4,8 @@ YLang 2.4 is not ready for a stable release while repository features are still 
 
 Each area must end in one of two states: **Promoted** (implementation, semantics, tests, documentation, packaging, and supported-platform behavior are complete and reviewed) or **Removed/deferred** (removed from the 2.4 release surface, claims corrected, and scheduled for a later release). Deleting the word experimental is not completion.
 
+The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-DECISIONS.md), [syntax RFC](SYNTAX-2.4-RFC.md), and [FFI proposal](FFI-SPEC.md) contain aspirational design work. They are not additional 2.4.0 release commitments. The inventory below explicitly records which of those designs are deferred.
+
 ## Completion rules
 - Define the exact language/API contract and failure behavior before promoting a feature.
 - Add positive, negative, boundary, resource-lifetime, and regression tests.
@@ -46,6 +48,14 @@ Each area must end in one of two states: **Promoted** (implementation, semantics
 - [x] **Full YSPM package-manager lifecycle — DEFERRED FROM 2.4** — YLang's 2.4 package builder, archive/metadata integrity checks, isolated install/remove smoke, and local-repository dependency/upgrade/autoremove test definitions are included. These definitions are not passing evidence until current-head CI succeeds. Signature enforcement, release migration, background transactions, and rollback remain outside the 2.4 acceptance surface. Follow-up: [#141](https://github.com/Yassine-Jemi01/ylang/issues/141).
 - [x] **VS Code, Neovim, and Tree-sitter integrations — PROMOTED within tested surfaces** — VS Code parser/syntax/metadata tests, Neovim diagnostics/syntax tests, and the pinned Tree-sitter 0.27.2 isolated corpus are reported passing in the implementation record. This does not promote Zed runtime packaging.
 - [x] **Zed runtime integration — DEFERRED FROM 2.4** — the lightweight current-file scanner and focused Python tests cover legacy/2.4 declarations, typed constants, mutability, completion, fixed-width types, structs, enums, zero-based positions, and document symbols. The unit tests are wired into CI; extension packaging, installation, server startup, and interactive editor behavior are not claimed without a real Zed runtime. Follow-up: [#142](https://github.com/Yassine-Jemi01/ylang/issues/142).
+
+### Broader design proposals — explicitly deferred from 2.4
+
+- [x] **C ABI FFI v1 — DEFERRED FROM 2.4** — [FFI-SPEC.md](FFI-SPEC.md) remains a design proposal; there is no implemented `extern "C"` parser/semantic/code-generation/linking path or C/Rust proof fixture. Follow-up: [#144](https://github.com/Yassine-Jemi01/ylang/issues/144).
+- [x] **Raw pointers and unsafe operations — DEFERRED FROM 2.4** — `unsafe` is reserved by the lexer, but the language has no pointer type, unsafe-block semantics, provenance/nullability rules, or pointer regression tests. Follow-up: [#145](https://github.com/Yassine-Jemi01/ylang/issues/145). General borrowing/lifetime analysis remains separately tracked in [#138](https://github.com/Yassine-Jemi01/ylang/issues/138).
+- [x] **Generics, traits, Option/Result, and `?` — DEFERRED FROM 2.4** — these remain design targets in the decision log; the language specification excludes generic types and these constructs. Follow-up: [#146](https://github.com/Yassine-Jemi01/ylang/issues/146).
+- [x] **Dynamic arrays, slices, tuples, and nested arrays — DEFERRED FROM 2.4** — the current language contract is limited to its documented fixed-array subset and opaque binary-buffer slices; general owned collections and aggregate syntax are not implemented. Follow-up: [#147](https://github.com/Yassine-Jemi01/ylang/issues/147).
+- [x] **General async runtime, concurrency, and TCP/UDP/DNS — DEFERRED FROM 2.4** — current asynchronous handles are specific to HTTP tasks; they do not provide general `async` functions, a Future/executor model, threads/channels, or socket APIs. Follow-up: [#148](https://github.com/Yassine-Jemi01/ylang/issues/148).
 
 ## Release exit criteria
 - [x] Every inventory item is marked Promoted or Deferred from 2.4 with documented evidence and a linked follow-up issue where needed.
