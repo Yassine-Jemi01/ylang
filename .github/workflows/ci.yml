@@ -289,6 +289,8 @@ jobs:
         run: |
           package_path="$(find build/ylang-yspm -name '*.yspkg' -type f -print -quit)"
           YSPM_BIN="$GITHUB_WORKSPACE/tools/yspm-source/build/yspm" bash packaging/yspm/smoke-install.sh "$package_path"
+      - name: Exercise repository dependency and upgrade lifecycle
+        run: YSPM_BIN="$GITHUB_WORKSPACE/tools/yspm-source/build/yspm" bash packaging/yspm/smoke-lifecycle.sh
 
   editor-diagnostics:
     runs-on: ubuntu-latest
