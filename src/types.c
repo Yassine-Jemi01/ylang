@@ -151,9 +151,9 @@ static void append_type_name(Compiler *compiler, YType type, StringBuilder *sb,
                 sb_append(sb, ")");
                 break;
             case COMPOSITE_DYNAMIC_ARRAY:
-                sb_append(sb, "[");
+                sb_append(sb, "Array<");
                 append_type_name(compiler, composite->element, sb, depth + 1U);
-                sb_append(sb, "]");
+                sb_append(sb, ">");
                 break;
             case COMPOSITE_SLICE:
                 sb_append(sb, composite->is_mutable ? "&mut [" : "&[");
@@ -235,9 +235,25 @@ YType ylang_type_make_tuple(Compiler *compiler, YType *elements, size_t count)
     return composite->type;
 }
 
+YType ylang_type_make_dynamic_array(Compiler *compiler, YType element)
+{
+    if (!compiler || element != TYPE_INT) return TYPE_ERROR;
+    for (size_t i = 0; i < compiler->composite_count; i++) {
+        CompositeType *existing = compiler->composites[i];
+        if (existing->kind == COMPOSITE_DYNAMIC_ARRAY &&
+            existing->element == element) return existing->type;
+    }
+    CompositeType *composite = arena_alloc(&compiler->arena, sizeof(*composite));
+    composite->kind = COMPOSITE_DYNAMIC_ARRAY;
+    composite->element = element;
+    if (ylang_type_register_composite(compiler, composite) < 0) return TYPE_ERROR;
+    return composite->type;
+}
+
 const char *ylang_c_base_type(Compiler *compiler, YType type)
 {
     CompositeType *composite = ylang_type_composite(compiler, type);
+    if (composite && composite->kind == COMPOSITE_DYNAMIC_ARRAY) return "int64_t";
     if (composite) return composite->c_name;
     StructDecl *structure = find_struct_for_type(compiler, type);
     if (structure) return structure->c_name;

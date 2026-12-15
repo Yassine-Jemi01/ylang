@@ -331,6 +331,22 @@ static YType parse_type_impl(Parser *p)
     Token token = consume(p, TOKEN_IDENTIFIER,
         "Expected a type name such as 'int', 'fixed-width integer', 'float', 'bool', 'char', 'byte', 'string', or 'void'.",
         "Write the type before the variable or parameter name.");
+    if (token_is(&token, "Array")) {
+        consume(p, TOKEN_LESS,
+                "Expected '<' after Array.",
+                "Write the element type, for example Array<int>.");
+        YType element = parse_type(p);
+        consume(p, TOKEN_GREATER,
+                "Expected '>' after Array element type.",
+                "Close the Array type, for example Array<int>.");
+        if (element != TYPE_INT) {
+            diagnostic(p->compiler, token, "error", "E2175",
+                       "Array<T> currently supports int elements only.",
+                       "Use Array<int>; additional element types will be enabled after their storage and ownership rules are implemented.");
+            return TYPE_ERROR;
+        }
+        return ylang_type_make_dynamic_array(p->compiler, element);
+    }
     if (token_is(&token, "int")) return TYPE_INT;
     if (token_is(&token, "float")) return TYPE_FLOAT;
     if (token_is(&token, "bool")) return TYPE_BOOL;
@@ -639,7 +655,8 @@ static Expr *parse_primary(Parser *p)
                 token_is(&token, "gui") || token_is(&token, "http") ||
                 token_is(&token, "env") || token_is(&token, "json") ||
                 token_is(&token, "tui") || token_is(&token, "terminal") ||
-                token_is(&token, "voice") || token_is(&token, "ptr")) {
+                token_is(&token, "voice") || token_is(&token, "ptr") ||
+                token_is(&token, "array")) {
                 StringBuilder qualified;
                 sb_init(&qualified);
                 sb_append_n(&qualified, token.start, token.length);

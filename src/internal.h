@@ -51,6 +51,7 @@ struct Compiler {
     bool uses_voice;
     bool uses_json;
     bool uses_binary;
+    bool uses_dynamic_array;
     bool uses_tui;
     bool quiet_diagnostics;
 };
@@ -86,6 +87,7 @@ void ylang_compiler_init_types(Compiler *compiler);
 int ylang_type_register_composite(Compiler *compiler, CompositeType *composite);
 CompositeType *ylang_type_composite(Compiler *compiler, YType type);
 YType ylang_type_make_tuple(Compiler *compiler, YType *elements, size_t count);
+YType ylang_type_make_dynamic_array(Compiler *compiler, YType element);
 const char *ylang_type_name(Compiler *compiler, YType type);
 bool ylang_type_is_struct(Compiler *compiler, YType type);
 StructDecl *ylang_type_struct(Compiler *compiler, YType type);
