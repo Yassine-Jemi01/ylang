@@ -13,7 +13,7 @@ Install libcurl development files and pkg-config only on machines that build pro
 - Fedora: `sudo dnf install libcurl-devel pkgconf-pkg-config`
 - Debian/Ubuntu: `sudo apt install libcurl4-openssl-dev pkg-config`
 - macOS: `brew install curl pkg-config`; if Homebrew curl is keg-only, set `PKG_CONFIG_PATH="$(brew --prefix curl)/lib/pkgconfig:$PKG_CONFIG_PATH"`.
-- Windows with MSYS2 MINGW64: `pacman -S mingw-w64-x86_64-curl mingw-w64-x86_64-pkgconf`
+- Windows with MSYS2 UCRT64: `pacman -S mingw-w64-ucrt-x86_64-curl mingw-w64-ucrt-x86_64-pkgconf`
 
 The ordinary compiler and programs that do not call `http.*` do not require libcurl. `ylang check` validates HTTP calls without linking the HTTP runtime; native `ylang build` requires the development dependency when an HTTP function is used. The documented NASM backend subset does not support HTTP calls, including streaming. Async tasks are process-local handles with a maximum of 32 in-flight slots; each task may be consumed once by `await`, and cancellation is not a remote rollback.
 
