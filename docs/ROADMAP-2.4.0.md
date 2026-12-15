@@ -58,38 +58,28 @@ The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-D
 - [x] **General async runtime, concurrency, and TCP/UDP/DNS — DEFERRED FROM 2.4** — current asynchronous handles are specific to HTTP tasks; they do not provide general `async` functions, a Future/executor model, threads/channels, or socket APIs. Follow-up: [#148](https://github.com/Yassine-Jemi01/ylang/issues/148).
 
 ## Release exit criteria
-- [x] Every inventory item is marked Promoted or Deferred from 2.4 with documented evidence and a linked follow-up issue where needed.
-- [x] No feature marked experimental is shipped as a stable 2.4 promise.
-- [ ] All mandatory CI jobs are green on the final release-candidate commit. The exact final head SHA must be recorded; historical runs are not release-gate evidence for a later head.
-- [ ] Full compiler regression suite passes under GCC and Clang on the exact final head.
-- [ ] Sanitizer runs cover ownership, buffers, HTTP, GUI lifecycle, generated runtime cleanup, and the new fixed-width conversion/pointer-safety cases on the exact final head.
-- [ ] Examples compile and run from a clean checkout on the exact final head; optional examples list their dependencies.
-- [ ] Canonical docs, generated mdBook, website claims, and package metadata match the implementation on the exact final head.
-- [x] No stable 2.3 behavior or release artifacts are changed.
-- [x] Release notes distinguish supported features, platform limits, and deferred work.
 
-## Current CI gate
+The checks below apply to one exact release-candidate commit. Passing an earlier SHA is evidence for that SHA only; it does not automatically validate later source or documentation commits.
 
-- [ ] **PR #137 CI — current-head verification pending.** The previously observed head `0b7e59eba298bbf376641ef1175d84bb8df4053e` had CI run `49558002205` conclude `action_required` with zero jobs. That run did not execute tests and is neither a pass nor a test failure. Re-check the new head after these commits.
-- [ ] **Nix — current-head verification pending.** The previously observed head had Nix run `49558002094` conclude `action_required` with zero jobs. No Nix result is claimed for that run.
-- [ ] **Platform and optional-feature verification** — require current-head GCC, Clang, macOS Clang, Windows UCRT64, Nix, editor/Tree-sitter, website/book, YSPM, and sanitizer evidence where each job applies. Physical multimedia, real Zed runtime, MSVC/full Windows parity, and full NixOS hardware behavior remain explicit exclusions.
+- [x] Every inventory item is explicitly marked Promoted, Partial, or Deferred from 2.4.
+- [x] Stable 2.3.0 version metadata and release artifacts are not changed by this PR.
+- [x] C and Rust extern-C import fixtures both execute successfully in Linux CI run 49563828638 on commit ed8dbd848885dfdea50e71d44509fcaf9cb157b0; Rust fixture output is 42.
+- [ ] GCC, Clang, and sanitizer suites pass on the final release-candidate SHA.
+- [ ] macOS Clang/SDL2_mixer detection and Voice build pass on the final release-candidate SHA.
+- [ ] Nix Flake package, test, profile, and development-shell checks pass on the final release-candidate SHA.
+- [ ] Windows UCRT64, YSPM, editor, Tree-sitter, website, and online-book checks pass on the final release-candidate SHA.
+- [ ] Canonical docs, generated mdBook, website claims, package metadata, and examples match the final implementation SHA.
+- [ ] The PR review is complete and all mandatory checks are green before the PR is marked ready or merged.
 
-## Tracking
-This is a strict checklist, not a claim that these features are already complete. Check an item only when implementation and test evidence exist.
-- [x] Every inventory item is marked Promoted or Deferred from 2.4 with documented evidence and a linked follow-up issue where needed.
-- [x] No feature marked experimental is shipped as a stable 2.4 promise.
-- [ ] All mandatory CI jobs are green on the final release candidate. CI rerun 49537587813 has green GCC, Clang, Windows UCRT64, YSPM, editor, website/book, and Tree-sitter jobs; macOS is still queued.
-- [x] Full compiler regression suite passes under GCC and Clang in CI rerun 49537587813.
-- [x] Sanitizer runs cover ownership, buffers, HTTP, GUI lifecycle, and generated runtime cleanup where available. The local GCC ASan/UBSan suite passes.
-- [x] Examples compile and run from a clean checkout; optional examples list dependencies.
-- [x] Documentation and website claims match tested reality.
-- [x] No stable 2.3 behavior or release artifacts are changed.
-- [x] Release notes distinguish supported features, platform limits, and deferred work.
+## Current verification snapshot
 
-## Current CI gate
+Last fully inspected CI run: 49563828638, triggered for commit ed8dbd848885dfdea50e71d44509fcaf9cb157b0.
 
-- [ ] **PR #137 CI — macOS completion pending** — rerun 49537587813 has passing Linux GCC/Clang, Windows UCRT64, YSPM, editor, website/book, and Tree-sitter jobs. Nix rerun 49537587907 passes. The macOS Clang job remains queued and has not produced evidence.
-- [x] **Cross-platform and optional-feature evidence** — Windows UCRT64, x86_64-linux Nix, and YSPM CI claims are backed by the reruns above. macOS, physical multimedia, real Zed runtime, and full Windows/NixOS parity remain tracked exclusions.
+- **Passed:** Linux GCC compiler/regression/sanitizer job; Linux Clang compiler/regression/sanitizer job; Windows native UCRT64 smoke; YSPM package lifecycle; homepage; online book and website integrity; editor diagnostics; Zed Tree-sitter.
+- **macOS:** Clang job remained queued in the last inspected snapshot. No macOS result is claimed.
+- **Nix:** run 49563828614 failed because the Nix derivation did not provide rustc for the newly added Rust FFI integration test. The failure was environmental, not a compiler test assertion. Commit 8d42d83 adds rustc to Nix build-time inputs and the development shell; the correction still requires a new Nix run.
+- Subsequent documentation commits also changed the PR head. Re-run the full matrix against the resulting head before treating the release gates as complete.
 
 ## Tracking
-This is a strict checklist, not a claim that these features are already complete. Check an item only when implementation and test evidence exist.
+
+This is a strict release checklist. Do not convert an unchecked item to checked until its result is visible for the exact current PR head. Physical multimedia/device verification, MSVC/full Windows parity, full NixOS hardware validation, Zed runtime packaging, and the broader deferred language proposals remain outside the 2.4 release claim.
