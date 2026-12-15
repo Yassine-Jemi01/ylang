@@ -60,7 +60,7 @@ Each area must end in one of two states: **Promoted** (implementation, semantics
 
 ## Current CI gate
 
-- [ ] **PR #137 CI — PENDING fresh execution** — earlier runs for older commits were cancelled or ended with `action_required`; they are not evidence for the current branch head. The latest observed CI run for head `befced9542d7c857529b2fe053bc40dddce46748` is [run 49527612593](https://github.com/Yassine-Jemi01/ylang/actions/runs/49527612593), with jobs queued. The corresponding Nix Flake run is [run 49527613233](https://github.com/Yassine-Jemi01/ylang/actions/runs/49527613233), also queued. Queued is not passing evidence; all release gates remain open until the runs finish successfully.
+- [ ] **PR #137 CI — PENDING fresh execution** — older runs for previous commits were cancelled or ended with `action_required`; they are not evidence for the current head. The latest branch-head CI run is queued, and the Nix Flake workflow is also pending/queued. Neither state is a passing test result. Keep every release gate open until the current-head GCC, Clang, macOS, Windows, Zed, package, website, and Nix jobs finish successfully.
 - [ ] **Cross-platform and optional-feature claims** — retain DEFERRED status until the corresponding native Windows, Nix, and editor/package workflows actually execute and pass. A workflow file existing is not test evidence.
 
 ## Tracking
