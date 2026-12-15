@@ -45,12 +45,13 @@
 
 ## Deferred / not claimed complete
 
-- General borrowing, mutable references, alias analysis, and lifetime checking.
-- Full Windows platform parity and MSVC support.
-- Verified Nix/NixOS build, install, and runtime behavior.
-- Full YSPM dependency-resolution, repository, and upgrade lifecycle.
-- Zed gallery publication and full editor integration.
+- General borrowing, mutable references, alias analysis, and lifetime checking ([#138](https://github.com/Yassine-Jemi01/ylang/issues/138)).
+- Full Windows platform parity and MSVC support ([#139](https://github.com/Yassine-Jemi01/ylang/issues/139)).
+- Verified Nix/NixOS build, install, and runtime behavior ([#140](https://github.com/Yassine-Jemi01/ylang/issues/140)).
+- Full YSPM dependency-resolution, repository, and upgrade lifecycle, including signing and rollback verification ([#141](https://github.com/Yassine-Jemi01/ylang/issues/141)).
+- Zed extension packaging, installation, and full runtime integration ([#142](https://github.com/Yassine-Jemi01/ylang/issues/142)).
 - NASM parity for features implemented only by the C backend.
+- Physical SDL display/audio, HTTPS/codec streaming verification ([#143](https://github.com/Yassine-Jemi01/ylang/issues/143)).
 - Stable 2.4 release readiness until the release checklist and all CI gates pass.
 
 See the [2.4 completion roadmap](ROADMAP-2.4.0.md) for the authoritative
