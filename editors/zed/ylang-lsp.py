@@ -163,7 +163,7 @@ def handle(m):
     elif method == "textDocument/documentSymbol":
         uri=p.get("textDocument",{}).get("uri",""); result=[]
         for x in symbols(DOCS.get(uri,"")):
-            l,c,n=x["line"],x["character"],x["name"]; k=12 if x["kind"]=="function" else 23 if x["kind"]=="struct" else 10 if x["kind"]=="enum" else 13
+            l,c,n=x["line"],x["character"],x["name"]; k=12 if x["kind"]=="function" else 23 if x["kind"]=="struct" else 10 if x["kind"]=="enum" else 14 if x["kind"]=="constant" else 13
             r={"start":{"line":l,"character":c},"end":{"line":l,"character":c+len(n)}}
             result.append({"name":n,"detail":x["detail"],"kind":k,"range":r,"selectionRange":r})
         respond(i,result)
