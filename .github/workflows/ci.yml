@@ -95,7 +95,7 @@ jobs:
           install: >-
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-SDL2_mixer
+            mingw-w64-x86_64-sdl2-mixer
             mingw-w64-x86_64-curl
             mingw-w64-x86_64-pkgconf
             make
