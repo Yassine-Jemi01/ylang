@@ -278,6 +278,8 @@ Token lexer_next(Lexer *lexer)
         case '&' : return make_token(lexer, TOKEN_AMPERSAND);
         case '?' : return make_token(lexer, TOKEN_QUESTION);
         case '|' : return make_token(lexer, TOKEN_PIPE);
+        case '^' : return make_token(lexer, TOKEN_CARET);
+        case '~' : return make_token(lexer, TOKEN_TILDE);
         case '+':
             if (match_char(lexer, '+')) return make_token(lexer, TOKEN_PLUS_PLUS);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_PLUS_EQUAL : TOKEN_PLUS);
@@ -403,6 +405,8 @@ const char *token_type_name(TokenType type)
         case TOKEN_QUESTION: return "QUESTION";
         case TOKEN_PIPE: return "PIPE";
         case TOKEN_DOUBLE_COLON: return "DOUBLE_COLON";
+        case TOKEN_CARET: return "CARET";
+        case TOKEN_TILDE: return "TILDE";
     }
 
     return "UNKNOWN_TOKEN";
