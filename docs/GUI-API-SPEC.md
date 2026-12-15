@@ -1,8 +1,8 @@
-# YLang GUI API Contract (Proposal)
+# YLang GUI API Contract — 2.4
 
-Status: implemented on `main` as an optional SDL2-backed binding surface. The API below describes the current first milestone; native GUI builds require SDL2 development files, while `check` and ordinary non-GUI builds do not.
+Status: implemented as an optional SDL2-backed binding surface. The API below describes the current supported first milestone; native GUI builds require SDL2 development files, while `check` and ordinary non-GUI builds do not. Linux dummy-video lifecycle coverage is part of the 2.4 acceptance suite; physical display and native macOS/Windows behavior remain platform verification items.
 
-This document defines a deliberately small first binding milestone. The contract must be agreed before changing the parser, semantic checker, C generator, and native build driver together.
+This document records the deliberately small first binding milestone implemented across the parser, semantic checker, C generator, and native build driver.
 
 ## Goals
 
