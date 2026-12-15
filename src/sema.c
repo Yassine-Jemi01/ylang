@@ -1258,6 +1258,17 @@ static YType check_expr(Checker *checker, Expr *expr)
 
                 c->uses_dynamic_array = true;
                 bool valid = true;
+                VarDecl *owner_var = owner_expr->as.name.variable;
+                bool mutating_operation =
+                    strcmp(name, "array.push") == 0 ||
+                    strcmp(name, "array.set") == 0 ||
+                    strcmp(name, "array.resize") == 0;
+                if (mutating_operation && owner_var->is_const) {
+                    diagnostic(c, owner_expr->token, "error", "E2179",
+                               "Mutating an Array<int> requires a mutable binding.",
+                               "Declare the owner with 'mut values: Array<int>' before calling push, set, or resize.");
+                    valid = false;
+                }
                 for (size_t i = 1; i < expr->as.call.count; i++) {
                     YType actual = check_expr(checker, expr->as.call.args[i]);
                     if (actual != TYPE_INT && actual != TYPE_ERROR) {
@@ -2610,9 +2621,9 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, stmt->as.return_value->token, "error", "E2116",
                                "Returning an owned_string variable copies ownership.",
                                "Return move(name) to transfer it to the caller.");
-                } else if (ylang_type_is_dynamic_array(c, expected)) {
+                } else if (ylang_type_is_dynamic_array(c, expected) && actual == expected) {
                     c->uses_dynamic_array = true;
-                    if (actual == expected && stmt->as.return_value->kind == EXPR_NAME) {
+                    if (stmt->as.return_value->kind == EXPR_NAME) {
                         diagnostic(c, stmt->as.return_value->token, "error", "E2177",
                                    "Returning an Array<int> variable copies ownership.",
                                    "Return move(name) to transfer the array to the caller.");

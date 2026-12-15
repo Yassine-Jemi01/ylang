@@ -2926,7 +2926,7 @@ grep -Fq "Type nesting exceeds the maximum supported depth of 64." build/type-de
 # YLang 2.4: first owned dynamic collection vertical slice (Array<int>).
 cat > build/dynamic-array-core.yl <<'EOF'
 fn Array<int> make_values() {
-    let values: Array<int> = array.new(2);
+    mut values: Array<int> = array.new(2);
     array.push(values, 10);
     array.push(values, 20);
     return move(values);
@@ -2937,7 +2937,7 @@ fn int sum_values(values: Array<int>) {
 }
 
 fn int main() {
-    let values: Array<int> = make_values();
+    mut values: Array<int> = make_values();
     print(array.length(values));
     print(array.get(values, 0));
     print(array.get(values, 1));
@@ -3080,3 +3080,32 @@ if ./build/ylang check build/dynamic-array-global.yl > build/dynamic-array-globa
     exit 1
 fi
 grep -Fq "Global Array<int> owners are not supported." build/dynamic-array-global.out
+
+# Content mutation of an immutable array binding is rejected.
+cat > build/dynamic-array-immutable-mutation.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(1);
+    array.push(values, 10);
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-immutable-mutation.yl > build/dynamic-array-immutable-mutation.out 2>&1; then
+    echo "FAIL: mutation through an immutable Array<int> binding was accepted" >&2
+    exit 1
+fi
+grep -Fq "Mutating an Array<int> requires a mutable binding." build/dynamic-array-immutable-mutation.out
+
+# Function return types are still checked when the declared type is Array<int>.
+cat > build/dynamic-array-return-type.yl <<'EOF'
+fn Array<int> invalid_array() {
+    return 42;
+}
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-return-type.yl > build/dynamic-array-return-type.out 2>&1; then
+    echo "FAIL: a function returning Array<int> accepted an int return value" >&2
+    exit 1
+fi
+grep -Fq "Expected a Array<int> return value" build/dynamic-array-return-type.out

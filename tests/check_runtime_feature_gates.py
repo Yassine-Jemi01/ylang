@@ -21,6 +21,9 @@ OPTIONAL_SYMBOLS = (
     "yl_array_set",
     "yl_array_resize",
     "yl_array_length",
+    "yl_array_move",
+    "yl_array_release",
+    "yl_dynamic_array_shutdown",
     "ylvoice_init",
     "ylvoice_play",
 )
