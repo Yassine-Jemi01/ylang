@@ -168,7 +168,7 @@ fn int main() {
 }
 EOF
 ./build/ylang build build/bitwise-operators.yl -o build/bitwise-operators >/dev/null
-[ "$(./build/bitwise-operators)" = "2 7 7" ]
+[ "$(./build/bitwise-operators)" = "2 7 5 -1 7" ]
 cat > build/invalid-bitwise-operands.yl <<'EOF'
 fn int main() {
     let int invalid = 1 & 2.0;
@@ -179,7 +179,7 @@ if ./build/ylang check build/invalid-bitwise-operands.yl > build/invalid-bitwise
     echo "FAIL: bitwise operator accepted a float operand" >&2
     exit 1
 fi
-grep -Fq "Bitwise operators '&' and '|' require two int operands" build/invalid-bitwise-operands.out
+grep -Fq "Bitwise operators '&', '|', and '^' require two int operands" build/invalid-bitwise-operands.out
 
 
 
