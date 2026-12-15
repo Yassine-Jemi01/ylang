@@ -74,7 +74,9 @@ typedef enum {
     TOKEN_AMPERSAND,
     TOKEN_QUESTION,
     TOKEN_PIPE,
-    TOKEN_DOUBLE_COLON
+    TOKEN_DOUBLE_COLON,
+    TOKEN_CARET,
+    TOKEN_TILDE
 } TokenType;
 
 typedef struct {
