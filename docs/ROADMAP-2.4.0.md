@@ -16,6 +16,12 @@ Each area must end in one of two states: **Promoted** (implementation, semantics
 
 ## Inventory and acceptance gates
 
+## Core language and compiler behavior
+
+- [x] **Immutable-by-default bindings and explicit mutability — PROMOTED** — declarations using `let` are immutable by default; `mut` and `let mut` declarations permit reassignment. Assignment to immutable bindings is rejected, and mutable declarations are migrated through the 2.4 fixtures/examples covered by the GCC and Clang regression suites. This does not claim Rust-style deep immutability or a general borrow checker.
+- [x] **Integer bitwise and shift operators — PROMOTED for the C backend** — `&`, `|`, `^`, `~`, `<<`, and `>>` are lexed, parsed, type-checked, and emitted by the C backend with C-like precedence, integer-only operands, checked shift counts (0–63), and arithmetic right shift for negative signed values. Invalid operand types produce E2155. NASM parity is not claimed; unsupported operations remain outside its advertised subset.
+- [x] **2.4 syntax compatibility fixtures — PROMOTED for the syntax represented in the checked regression suite** — current function/type annotation, mutability, ownership-transfer, and operator fixtures are included in the compiler regression coverage. This is not a claim that every syntax idea or proposal in the repository is part of 2.4.
+
 ### Language type features
 - [x] **Structs — PROMOTED** — declaration/type rules, positional construction, nested field reads/writes, parameters/returns, initialization, and negative field/type/arity diagnostics are covered by the GCC and Clang regression suites. Recursive by-value layouts remain rejected; named constructor arguments, defaults, methods, and recursive layouts are not part of the 2.4 surface.
 - [x] **Enums and match — PROMOTED** — unit enums, exhaustive match arms, duplicate/missing-arm diagnostics, enum type mismatches, unknown variants, control-flow behavior, C output, and executable regression fixtures pass under GCC and Clang. Payload variants and explicit numeric discriminants are not implemented and are excluded from 2.4.
@@ -37,8 +43,9 @@ Each area must end in one of two states: **Promoted** (implementation, semantics
 - [ ] **Native Windows — DEFERRED** — UCRT64 dependencies and a native smoke job exist in CI, but this Linux session could not execute Windows binaries or validate installation, HTTP, GUI, Voice, and TUI behavior natively. It is not a stable platform claim and MSVC support is excluded.
 - [ ] **Nix Flake — DEFERRED** — a locked `x86_64-linux` flake exists, but actual Nix/NixOS package, development shell, install/run, and optional-dependency behavior was not executable in this session.
 - [x] **Debugger — PROMOTED for CLI wrapper only** — source-line directives, imported source locations, GDB/LLDB launch/fallback tests, executable exit behavior, and Windows unsupported-diagnostic coverage exist. This is not a Debug Adapter Protocol implementation and editor breakpoint/Variables UI remain future work.
-- [ ] **YSPM/package distribution — DEFERRED** — package construction and CI smoke scripts exist, but external YSPM source/build/install lifecycle, upgrade, uninstall, dependency resolution, and package integrity could not be verified locally.
-- [x] **Editor integrations — PROMOTED for VS Code, Neovim, and Tree-sitter** — VS Code parser/syntax/metadata tests, Neovim diagnostics/syntax tests, and the pinned Tree-sitter 0.27.2 isolated corpus pass. Zed runtime packaging is not executed locally, but Zed consumes the same tested grammar/highlights assets and should remain gated by Zed CI.
+- [ ] **Full YSPM package-manager lifecycle — DEFERRED** — the CI workflow defines a pinned external YSPM build, `.yspkg` construction, archive/metadata and binary-integrity checks, and isolated install/remove smoke steps. The latest PR run is `action_required`, so this workflow has not supplied an executed passing result for this branch. Upgrade, dependency resolution, repository handling, and robust failure recovery are not established by the current smoke scope.
+- [x] **VS Code, Neovim, and Tree-sitter integrations — PROMOTED within tested surfaces** — VS Code parser/syntax/metadata tests, Neovim diagnostics/syntax tests, and the pinned Tree-sitter 0.27.2 isolated corpus are reported passing in the implementation record. This does not promote Zed runtime packaging.
+- [ ] **Zed integration — DEFERRED** — grammar/highlight assets exist, but Zed extension packaging, installation, language-server startup, diagnostics, and editor behavior have no verified passing runtime result in the current branch evidence.
 
 ## Release exit criteria
 - [ ] Every inventory item is marked Promoted or Removed/deferred with evidence and a follow-up issue/PR where deferred.
@@ -50,6 +57,11 @@ Each area must end in one of two states: **Promoted** (implementation, semantics
 - [ ] Documentation and website claims match tested reality.
 - [ ] No stable 2.3 behavior or release artifacts are changed.
 - [ ] Release notes distinguish supported features, platform limits, and deferred work.
+
+## Current CI gate
+
+- [ ] **PR #137 CI — DEFERRED pending GitHub Actions approval** — the latest observed run for head `e4f0edfdcc9a93281e1cb8160369d533c89ea092` is [run 49522741212](https://github.com/Yassine-Jemi01/ylang/actions/runs/49522741212), with conclusion `action_required`. GitHub returned no jobs for that run, so this is an approval/execution gate rather than evidence of a passing or failing test job. A repository administrator must authorize the run in GitHub Actions; workflow edits cannot safely bypass that control. The Nix Flake workflow is likewise reported `action_required`.
+- [ ] **Cross-platform and optional-feature claims** — retain DEFERRED status until the corresponding native Windows, Nix, and editor/package workflows actually execute and pass. A workflow file existing is not test evidence.
 
 ## Tracking
 This is a strict checklist, not a claim that these features are already complete. Check an item only when implementation and test evidence exist.
