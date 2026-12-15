@@ -2921,3 +2921,162 @@ if ./build/ylang check build/type-depth.yl > build/type-depth.out 2>&1; then
     exit 1
 fi
 grep -Fq "Type nesting exceeds the maximum supported depth of 64." build/type-depth.out
+
+
+# YLang 2.4: first owned dynamic collection vertical slice (Array<int>).
+cat > build/dynamic-array-core.yl <<'EOF'
+fn Array<int> make_values() {
+    let values: Array<int> = array.new(2);
+    array.push(values, 10);
+    array.push(values, 20);
+    return move(values);
+}
+
+fn int sum_values(values: Array<int>) {
+    return array.get(values, 0) + array.get(values, 1);
+}
+
+fn int main() {
+    let values: Array<int> = make_values();
+    print(array.length(values));
+    print(array.get(values, 0));
+    print(array.get(values, 1));
+    print(array.set(values, 1, 25));
+    print(array.get(values, 1));
+    print(array.resize(values, 4));
+    print(array.length(values));
+    print(array.get(values, 2));
+    print(sum_values(move(values)));
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-core.yl >/dev/null
+./build/ylang build build/dynamic-array-core.yl -o build/dynamic-array-core >/dev/null
+cat > build/dynamic-array-core.expected <<'EOF'
+2
+10
+20
+true
+25
+true
+4
+0
+35
+EOF
+./build/dynamic-array-core > build/dynamic-array-core.out
+diff -u build/dynamic-array-core.expected build/dynamic-array-core.out
+
+# Explicit release consumes the owner.
+cat > build/dynamic-array-free.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(1);
+    print(array.free(values));
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-free.yl >/dev/null
+./build/ylang build build/dynamic-array-free.yl -o build/dynamic-array-free >/dev/null
+[ "$(./build/dynamic-array-free)" = "true" ]
+
+cat > build/dynamic-array-use-after-free.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(1);
+    array.free(values);
+    print(array.length(values));
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-use-after-free.yl > build/dynamic-array-use-after-free.out 2>&1; then
+    echo "FAIL: a freed dynamic array owner remained usable" >&2
+    exit 1
+fi
+grep -Fq "This value was already moved and cannot be used again." build/dynamic-array-use-after-free.out
+
+# A dynamic array handle cannot be copied into another owner.
+cat > build/dynamic-array-copy.yl <<'EOF'
+fn int main() {
+    let first: Array<int> = array.new(1);
+    let second: Array<int> = first;
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-copy.yl > build/dynamic-array-copy.out 2>&1; then
+    echo "FAIL: dynamic array ownership was copied implicitly" >&2
+    exit 1
+fi
+grep -Fq "Initializing Array<int> from another variable copies ownership." build/dynamic-array-copy.out
+
+# A function taking Array<int> owns the argument; callers must transfer it.
+cat > build/dynamic-array-copy-argument.yl <<'EOF'
+fn int consume(values: Array<int>) {
+    return array.length(values);
+}
+fn int main() {
+    let values: Array<int> = array.new(1);
+    return consume(values);
+}
+EOF
+if ./build/ylang check build/dynamic-array-copy-argument.yl > build/dynamic-array-copy-argument.out 2>&1; then
+    echo "FAIL: passing a dynamic array copied its owner" >&2
+    exit 1
+fi
+grep -Fq "Passing an Array<int> variable copies ownership." build/dynamic-array-copy-argument.out
+
+# Dynamic arrays currently support int elements only.
+cat > build/dynamic-array-unsupported-element.yl <<'EOF'
+fn int main() {
+    let values: Array<float> = array.new(2);
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-unsupported-element.yl > build/dynamic-array-unsupported-element.out 2>&1; then
+    echo "FAIL: Array<float> was accepted before its storage rules were implemented" >&2
+    exit 1
+fi
+grep -Fq "Array<T> currently supports int elements only." build/dynamic-array-unsupported-element.out
+
+# Runtime bounds failures are deterministic.
+cat > build/dynamic-array-bounds.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(1);
+    array.get(values, 0);
+    return 0;
+}
+EOF
+./build/ylang build build/dynamic-array-bounds.yl -o build/dynamic-array-bounds >/dev/null
+if ./build/dynamic-array-bounds > build/dynamic-array-bounds.out 2>&1; then
+    echo "FAIL: out-of-bounds dynamic array access succeeded" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "array.get index is out of bounds" build/dynamic-array-bounds.out
+
+# Invalid allocation capacities fail at runtime instead of wrapping.
+cat > build/dynamic-array-invalid-capacity.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(-1);
+    return 0;
+}
+EOF
+./build/ylang build build/dynamic-array-invalid-capacity.yl -o build/dynamic-array-invalid-capacity >/dev/null
+if ./build/dynamic-array-invalid-capacity > build/dynamic-array-invalid-capacity.out 2>&1; then
+    echo "FAIL: negative Array<int> capacity was accepted" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "array.new capacity is outside the supported range" build/dynamic-array-invalid-capacity.out
+
+# Array<int> cannot be stored globally or in a struct until aggregate drop glue exists.
+cat > build/dynamic-array-global.yl <<'EOF'
+let values: Array<int> = array.new(2);
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/dynamic-array-global.yl > build/dynamic-array-global.out 2>&1; then
+    echo "FAIL: global Array<int> owner was accepted" >&2
+    exit 1
+fi
+grep -Fq "Global Array<int> owners are not supported." build/dynamic-array-global.out

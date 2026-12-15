@@ -15,6 +15,12 @@ OPTIONAL_SYMBOLS = (
     "yl_tui_init",
     "yl_binary_buffer_new",
     "yl_binary_stream_open",
+    "yl_array_new_checked",
+    "yl_array_push",
+    "yl_array_get",
+    "yl_array_set",
+    "yl_array_resize",
+    "yl_array_length",
     "ylvoice_init",
     "ylvoice_play",
 )
