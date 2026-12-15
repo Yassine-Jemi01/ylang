@@ -424,6 +424,9 @@ static void emit_temp_declarations_stmt(Compiler *compiler, FILE *out,
                 emit_indent(out, indent);
                 fprintf(out, "%s %s = NULL;\n",
                         c_base_type(compiler, var->type), var->c_name);
+            } else if (ylang_type_is_dynamic_array(compiler, var->type)) {
+                emit_indent(out, indent);
+                fprintf(out, "int64_t %s = 0;\n", var->c_name);
             }
             emit_temp_declarations_expr(compiler, out, var->initializer, indent);
             break;
@@ -797,6 +800,12 @@ static const char *builtin_c_name(const char *name)
     if (strcmp(name, "io.buffer_load") == 0) return "yl_binary_buffer_load";
     if (strcmp(name, "io.buffer_save") == 0) return "yl_binary_buffer_save";
     if (strcmp(name, "io.buffer_append_file") == 0) return "yl_binary_buffer_append_file";
+    if (strcmp(name, "array.new") == 0) return "yl_array_new_checked";
+    if (strcmp(name, "array.push") == 0) return "yl_array_push";
+    if (strcmp(name, "array.get") == 0) return "yl_array_get";
+    if (strcmp(name, "array.set") == 0) return "yl_array_set";
+    if (strcmp(name, "array.resize") == 0) return "yl_array_resize";
+    if (strcmp(name, "array.length") == 0) return "yl_array_length";
 
 
     if (strcmp(name, "terminal.read_line") == 0) return "yl_terminal_read_line";
@@ -1126,9 +1135,21 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                     argument->as.name.variable : NULL;
                 if (source && source->type == TYPE_OWNED_STRING) {
                     sb_appendf(sb, "yl_move(&%s)", source->c_name);
+                } else if (source && source->type >= TYPE_COMPOSITE_BASE) {
+                    sb_appendf(sb, "yl_array_move(&%s)", source->c_name);
                 } else {
                     emit_expr(sb, argument);
                 }
+                break;
+            }
+            if (!expr->as.call.function &&
+                strcmp(expr->as.call.name, "array.free") == 0 &&
+                expr->as.call.count == 1U) {
+                Expr *argument = expr->as.call.args[0];
+                VarDecl *source = argument && argument->kind == EXPR_NAME ?
+                    argument->as.name.variable : NULL;
+                if (source) sb_appendf(sb, "yl_array_release(&%s)", source->c_name);
+                else sb_append(sb, "false");
                 break;
             }
             if (strcmp(expr->as.call.name, "length") == 0 && expr->as.call.count == 1) {
@@ -1740,18 +1761,24 @@ static void codegen_fatal_out_of_memory(void)
     exit(70);
 }
 
-static OwnedScopeFrame make_owned_scope_frame(Stmt *scope_stmt)
+static bool codegen_is_managed_resource(Compiler *compiler, VarDecl *var)
+{
+    return var && (var->type == TYPE_OWNED_STRING ||
+                   ylang_type_is_dynamic_array(compiler, var->type));
+}
+
+static OwnedScopeFrame make_owned_scope_frame(Compiler *compiler, Stmt *scope_stmt)
 {
     OwnedScopeFrame frame = { .vars = NULL, .count = 0U };
     if (!scope_stmt) return frame;
     if (scope_stmt->kind == STMT_VAR) {
-        VarDecl *var = scope_stmt->as.variable;
-        if (var && var->type == TYPE_OWNED_STRING) frame.count = 1U;
+        if (codegen_is_managed_resource(compiler, scope_stmt->as.variable))
+            frame.count = 1U;
     } else if (scope_stmt->kind == STMT_BLOCK) {
         for (size_t i = 0; i < scope_stmt->as.block.count; i++) {
             Stmt *item = scope_stmt->as.block.items[i];
             if (item && item->kind == STMT_VAR &&
-                item->as.variable->type == TYPE_OWNED_STRING) {
+                codegen_is_managed_resource(compiler, item->as.variable)) {
                 frame.count++;
             }
         }
@@ -1767,7 +1794,7 @@ static OwnedScopeFrame make_owned_scope_frame(Stmt *scope_stmt)
         for (size_t i = 0; i < scope_stmt->as.block.count; i++) {
             Stmt *item = scope_stmt->as.block.items[i];
             if (item && item->kind == STMT_VAR &&
-                item->as.variable->type == TYPE_OWNED_STRING) {
+                codegen_is_managed_resource(compiler, item->as.variable)) {
                 frame.vars[index++] = item->as.variable;
             }
         }
@@ -1786,7 +1813,7 @@ static void push_owned_scope(CodegenContext *ctx, Stmt *scope_stmt)
         ctx->scopes = grown;
         ctx->scope_capacity = capacity;
     }
-    ctx->scopes[ctx->scope_count++] = make_owned_scope_frame(scope_stmt);
+    ctx->scopes[ctx->scope_count++] = make_owned_scope_frame(ctx->compiler, scope_stmt);
 }
 
 static void emit_cleanup_scope_frame(CodegenContext *ctx,
@@ -1796,9 +1823,13 @@ static void emit_cleanup_scope_frame(CodegenContext *ctx,
     for (size_t i = frame->count; i > 0U; i--) {
         VarDecl *var = frame->vars[i - 1U];
         emit_indent(ctx->out, indent);
-        fprintf(ctx->out, "yl_release(%s);\n", var->c_name);
-        emit_indent(ctx->out, indent);
-        fprintf(ctx->out, "%s = NULL;\n", var->c_name);
+        if (ylang_type_is_dynamic_array(ctx->compiler, var->type)) {
+            fprintf(ctx->out, "(void)yl_array_release(&%s);\n", var->c_name);
+        } else {
+            fprintf(ctx->out, "yl_release(%s);\n", var->c_name);
+            emit_indent(ctx->out, indent);
+            fprintf(ctx->out, "%s = NULL;\n", var->c_name);
+        }
     }
 }
 
@@ -1846,11 +1877,15 @@ static void emit_cleanup_function_owned(CodegenContext *ctx, unsigned indent)
     /* Owned parameters belong to the callee and are released after locals. */
     for (size_t i = ctx->function->param_count; i > 0U; i--) {
         VarDecl *param = ctx->function->params[i - 1U];
-        if (param->type != TYPE_OWNED_STRING) continue;
-        emit_indent(ctx->out, indent);
-        fprintf(ctx->out, "yl_release(%s);\n", param->c_name);
-        emit_indent(ctx->out, indent);
-        fprintf(ctx->out, "%s = NULL;\n", param->c_name);
+        if (param->type == TYPE_OWNED_STRING) {
+            emit_indent(ctx->out, indent);
+            fprintf(ctx->out, "yl_release(%s);\n", param->c_name);
+            emit_indent(ctx->out, indent);
+            fprintf(ctx->out, "%s = NULL;\n", param->c_name);
+        } else if (ylang_type_is_dynamic_array(ctx->compiler, param->type)) {
+            emit_indent(ctx->out, indent);
+            fprintf(ctx->out, "(void)yl_array_release(&%s);\n", param->c_name);
+        }
     }
 }
 
@@ -1925,7 +1960,8 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
             break;
         case STMT_VAR: {
             VarDecl *var = stmt->as.variable;
-            if (var->type == TYPE_OWNED_STRING) {
+            if (var->type == TYPE_OWNED_STRING ||
+                ylang_type_is_dynamic_array(c, var->type)) {
                 if (var->initializer) {
                     emit_indent(out, indent);
                     fprintf(out, "%s = ", var->c_name);
@@ -2160,6 +2196,8 @@ static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
                 fputs("};\n\n", out);
                 break;
             case COMPOSITE_DYNAMIC_ARRAY:
+                /* Array<int> is represented by an owning int64_t handle. */
+                break;
             case COMPOSITE_SLICE:
             case COMPOSITE_REFERENCE:
             case COMPOSITE_OPTION:
@@ -2219,6 +2257,8 @@ bool generate_c(Compiler *c, const char *path)
     for (size_t i = 0; i < c->composite_count; i++) {
         CompositeType *composite = c->composites[i];
         if (composite->kind == COMPOSITE_TUPLE) continue;
+        if (composite->kind == COMPOSITE_DYNAMIC_ARRAY &&
+            composite->element == TYPE_INT) continue;
         fprintf(stderr,
                 "ylang: C backend cannot generate composite type '%s'; "
                 "its representation is not implemented yet\\n",
