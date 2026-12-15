@@ -161,13 +161,14 @@ EOF
 cat > build/bitwise-global-constants.yl <<'EOF'
 let const int MASKED = 6 | 1 & 3;
 let const int SHIFTED = 1 << 4;
+let const int NESTED = (6 & 3) + (1 << 2);
 fn int main() {
-    print(MASKED, SHIFTED);
+    print(MASKED, SHIFTED, NESTED);
     return 0;
 }
 EOF
 ./build/ylang build build/bitwise-global-constants.yl -o build/bitwise-global-constants >/dev/null
-[ "$(./build/bitwise-global-constants)" = "7 16" ]
+[ "$(./build/bitwise-global-constants)" = "7 16 10" ]
 
 cat > build/bitwise-operators.yl <<'EOF'
 fn int main() {
