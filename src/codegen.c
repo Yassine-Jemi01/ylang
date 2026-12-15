@@ -1242,23 +1242,15 @@ static void emit_constant_initializer(StringBuilder *sb, Expr *expr)
                 sb_append(sb, ")))");
                 return;
             case TOKEN_SHIFT_RIGHT:
-                sb_append(sb, "((");
-                emit_constant_initializer(sb, expr->as.binary.right);
-                sb_append(sb, ") == 0 ? (");
-                emit_constant_initializer(sb, expr->as.binary.left);
-                sb_append(sb, ") : ((");
-                emit_constant_initializer(sb, expr->as.binary.left);
-                sb_append(sb, ") < 0 ? (int64_t)(((uint64_t)(");
+                sb_append(sb, "((int64_t)(((uint64_t)(");
                 emit_constant_initializer(sb, expr->as.binary.left);
                 sb_append(sb, ") >> (unsigned)(");
                 emit_constant_initializer(sb, expr->as.binary.right);
-                sb_append(sb, ")) | ~(UINT64_MAX >> (unsigned)(");
-                emit_constant_initializer(sb, expr->as.binary.right);
-                sb_append(sb, ")))) : (int64_t)((uint64_t)(");
+                sb_append(sb, ")) | ((");
                 emit_constant_initializer(sb, expr->as.binary.left);
-                sb_append(sb, ") >> (unsigned)(");
+                sb_append(sb, ") < 0 ? ~(UINT64_MAX >> (unsigned)(");
                 emit_constant_initializer(sb, expr->as.binary.right);
-                sb_append(sb, "))))");
+                sb_append(sb, ")) : UINT64_C(0))))");
                 return;
             case TOKEN_EQUAL_EQUAL: operator_text = " == "; break;
             case TOKEN_BANG_EQUAL: operator_text = " != "; break;
