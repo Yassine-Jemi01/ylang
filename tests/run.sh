@@ -162,8 +162,10 @@ cat > build/bitwise-operators.yl <<'EOF'
 fn int main() {
     let int and_result = 6 & 3;
     let int or_result = 6 | 1;
+    let int xor_result = 6 ^ 3;
+    let int not_result = ~0;
     let int precedence_result = 6 | 1 & 3;
-    print(and_result, or_result, precedence_result);
+    print(and_result, or_result, xor_result, not_result, precedence_result);
     return 0;
 }
 EOF
