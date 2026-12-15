@@ -208,6 +208,17 @@ static StructField *find_struct_field(StructDecl *structure, const char *name)
 
 static YType parse_type(Parser *p)
 {
+    if (match(p, TOKEN_STAR)) {
+        bool mutable_pointer = match(p, TOKEN_MUT);
+        YType pointee = parse_type(p);
+        if (pointee != TYPE_INT) {
+            diagnostic(p->compiler, p->previous, "error", "E2163",
+                       "Raw pointers are currently supported only for int.",
+                       "Use *int or *mut int.");
+            return TYPE_ERROR;
+        }
+        return mutable_pointer ? TYPE_MUT_RAW_PTR_INT : TYPE_RAW_PTR_INT;
+    }
     Token token = consume(p, TOKEN_IDENTIFIER,
         "Expected a type name such as 'int', 'fixed-width integer', 'float', 'bool', 'char', 'byte', 'string', or 'void'.",
         "Write the type before the variable or parameter name.");
@@ -257,6 +268,8 @@ const char *type_name(YType type)
         case TYPE_U16: return "u16";
         case TYPE_U32: return "u32";
         case TYPE_U64: return "u64";
+        case TYPE_RAW_PTR_INT: return "*int";
+        case TYPE_MUT_RAW_PTR_INT: return "*mut int";
         case TYPE_STRING: return "string";
         case TYPE_BORROWED_STRING: return "borrowed_string";
         case TYPE_OWNED_STRING: return "owned_string";
@@ -441,7 +454,7 @@ static Expr *parse_primary(Parser *p)
                 token_is(&token, "gui") || token_is(&token, "http") ||
                 token_is(&token, "env") || token_is(&token, "json") ||
                 token_is(&token, "tui") || token_is(&token, "terminal") ||
-                token_is(&token, "voice")) {
+                token_is(&token, "voice") || token_is(&token, "ptr")) {
                 StringBuilder qualified;
                 sb_init(&qualified);
                 sb_append_n(&qualified, token.start, token.length);
@@ -883,6 +896,14 @@ static Stmt *parse_match_after_keyword(Parser *p, Token token)
 static Stmt *parse_statement_impl(Parser *p)
 {
     Token token = p->current;
+    if (match(p, TOKEN_UNSAFE)) {
+        consume(p, TOKEN_LEFT_BRACE,
+                "Expected '{' after unsafe.",
+                "Write unsafe { ... } with pointer operations in the block.");
+        Stmt *stmt = new_stmt(p->compiler, STMT_UNSAFE, token);
+        stmt->as.unsafe_body = parse_block_after_open(p, p->previous);
+        return stmt;
+    }
     if (p->current.type == TOKEN_IDENTIFIER && token_is(&p->current, "match")) {
         advance_parser(p);
         return parse_match_after_keyword(p, token);

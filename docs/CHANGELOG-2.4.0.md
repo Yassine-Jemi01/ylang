@@ -26,6 +26,9 @@
   validation, C prototypes and direct calls, and explicit `--link-dir` /
   `--link-lib` linker options. C export, Rust proof fixtures, headers, and
   callback/struct/variadic support remain deferred.
+- Add a limited C-backend raw-pointer subset: `*int` / `*mut int` types,
+  `ptr.address_of`, `ptr.address_of_mut`, `ptr.deref`, `ptr.write`, and
+  `ptr.offset`, with `unsafe { ... }` required for dereference/write.
 
 ## Runtime and standard library
 

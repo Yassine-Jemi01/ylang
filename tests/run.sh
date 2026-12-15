@@ -332,6 +332,48 @@ fi
 grep -Fq "C ABI external declarations" build/ffi/nasm.out
 test ! -e build/ffi/program.asm
 
+# Raw int pointers and unsafe blocks: positive C emission/deref/write and negative boundary checks.
+cat > build/raw-pointer.yl <<'EOF'
+function main() -> int {
+    mut value: int = 41;
+    let mut_ptr: *mut int = ptr.address_of_mut(value);
+    unsafe {
+        ptr.write(mut_ptr, 42);
+    }
+    unsafe {
+        print(ptr.deref(mut_ptr));
+    }
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer.yl >/dev/null
+./build/ylang build build/raw-pointer.yl -o build/raw-pointer >/dev/null
+./build/raw-pointer > build/raw-pointer.out
+printf '42\n42\n' > build/raw-pointer.expected
+diff -u build/raw-pointer.expected build/raw-pointer.out
+
+cat > build/raw-pointer-no-unsafe.yl <<'EOF'
+function main() -> int {
+    mut value: int = 41;
+    let ptr_value: *mut int = ptr.address_of_mut(value);
+    print(ptr.deref(ptr_value));
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-no-unsafe.yl > build/raw-pointer-no-unsafe.out 2>&1; then
+    echo "FAIL: raw pointer dereference outside unsafe was accepted" >&2
+    exit 1
+fi
+grep -Fq "E2167" build/raw-pointer-no-unsafe.out
+
+if ./build/ylang emit-asm build/raw-pointer.yl -o build/raw-pointer.asm > build/raw-pointer-nasm.out 2>&1; then
+    echo "FAIL: NASM accepted raw pointer values" >&2
+    exit 1
+fi
+grep -Fq "raw pointer values" build/raw-pointer-nasm.out
+test ! -e build/raw-pointer.asm
+
 # Fixed-width integer types use exact C representations and reject implicit narrowing.
 ./build/ylang check tests/fixed-width.yl >/dev/null
 ./build/ylang build tests/fixed-width.yl -o build/test-fixed-width >/dev/null

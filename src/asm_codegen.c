@@ -81,6 +81,9 @@ static bool asm_type_supported(AsmContext *ctx, YType type, Token token,
         case TYPE_U32:
         case TYPE_U64:
             return asm_reject(ctx, token, "fixed-width integer values (use the C backend)");
+        case TYPE_RAW_PTR_INT:
+        case TYPE_MUT_RAW_PTR_INT:
+            return asm_reject(ctx, token, "raw pointer values (use the C backend)");
         case TYPE_STRING:
         case TYPE_BORROWED_STRING:
             return true;
@@ -267,6 +270,9 @@ static bool validate_stmt(AsmContext *ctx, Stmt *stmt)
             return true;
         case STMT_RETURN:
             return validate_expr(ctx, stmt->as.return_value);
+        case STMT_UNSAFE:
+            return asm_reject(ctx, stmt->token,
+                              "unsafe blocks (use the C backend)");
         case STMT_EXPR:
             return validate_expr(ctx, stmt->as.expression);
     }
@@ -331,6 +337,8 @@ static bool collect_stmt_slots(AsmContext *ctx, Stmt *stmt)
         case STMT_BREAK:
         case STMT_CONTINUE:
         case STMT_RETURN:
+        case STMT_UNSAFE:
+            break;
         case STMT_EXPR:
             break;
     }
@@ -756,6 +764,10 @@ static bool emit_print_value(AsmContext *ctx, Expr *expr)
         case TYPE_INT:
             fputs("    mov rdi, rax\n    call yl_print_i64\n", ctx->out);
             break;
+        case TYPE_RAW_PTR_INT:
+        case TYPE_MUT_RAW_PTR_INT:
+            return asm_reject(ctx, expr->token,
+                              "raw pointer print values (use the C backend)");
         case TYPE_I8:
         case TYPE_I16:
         case TYPE_I32:
@@ -934,6 +946,9 @@ static bool emit_stmt(AsmContext *ctx, Stmt *stmt)
             fprintf(ctx->out, ".Lmatch_end_%u:\n", end_label);
             return true;
         }
+        case STMT_UNSAFE:
+            return asm_reject(ctx, stmt->token,
+                              "unsafe blocks (use the C backend)");
         case STMT_EXPR:
             return emit_expr(ctx, stmt->as.expression);
     }

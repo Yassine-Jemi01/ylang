@@ -43,7 +43,9 @@ typedef enum {
     TYPE_U8,
     TYPE_U16,
     TYPE_U32,
-    TYPE_U64
+    TYPE_U64,
+    TYPE_RAW_PTR_INT,
+    TYPE_MUT_RAW_PTR_INT
 } YType;
 
 /* User-defined enum and struct types occupy disjoint identity ranges. */
@@ -108,6 +110,7 @@ typedef enum {
     STMT_CONTINUE,
     STMT_RETURN,
     STMT_MATCH,
+    STMT_UNSAFE,
     STMT_EXPR
 } StmtKind;
 
@@ -141,6 +144,7 @@ struct Stmt {
         struct { Stmt *initializer; Expr *condition; Expr *increment; Stmt *body; } for_stmt;
         struct { Expr *value; MatchArm **arms; size_t arm_count; } match_stmt;
         Expr *return_value;
+        Stmt *unsafe_body;
         Expr *expression;
     } as;
 };

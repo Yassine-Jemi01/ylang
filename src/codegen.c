@@ -39,6 +39,8 @@ static const char *c_base_type(Compiler *compiler, YType type)
         case TYPE_U16: return "uint16_t";
         case TYPE_U32: return "uint32_t";
         case TYPE_U64: return "uint64_t";
+        case TYPE_RAW_PTR_INT: return "const int64_t *";
+        case TYPE_MUT_RAW_PTR_INT: return "int64_t *";
         case TYPE_STRING:
         case TYPE_BORROWED_STRING:
         case TYPE_OWNED_STRING: return "const char *";
@@ -103,6 +105,8 @@ static const char *format_for_type(YType type)
         case TYPE_U16: return "%u";
         case TYPE_U32: return "%" PRIu32;
         case TYPE_U64: return "%" PRIu64;
+        case TYPE_RAW_PTR_INT:
+        case TYPE_MUT_RAW_PTR_INT: return "%p";
         case TYPE_STRING:
         case TYPE_BORROWED_STRING:
         case TYPE_OWNED_STRING: return "%s";
@@ -292,6 +296,9 @@ static void assign_stmt_codegen_ids(Stmt *stmt, size_t *next_id)
             for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++)
                 assign_stmt_codegen_ids(stmt->as.match_stmt.arms[i]->body, next_id);
             break;
+        case STMT_UNSAFE:
+            assign_stmt_codegen_ids(stmt->as.unsafe_body, next_id);
+            break;
         case STMT_EXPR:
             assign_expr_codegen_ids(stmt->as.expression, next_id);
             break;
@@ -455,6 +462,9 @@ static void emit_temp_declarations_stmt(Compiler *compiler, FILE *out,
             emit_temp_declarations_expr(compiler, out, stmt->as.match_stmt.value, indent);
             for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++)
                 emit_temp_declarations_stmt(compiler, out, stmt->as.match_stmt.arms[i]->body, indent);
+            break;
+        case STMT_UNSAFE:
+            emit_temp_declarations_stmt(compiler, out, stmt->as.unsafe_body, indent);
             break;
         case STMT_EXPR:
             emit_temp_declarations_expr(compiler, out, stmt->as.expression, indent);
@@ -684,6 +694,10 @@ static void emit_fstring_expr(StringBuilder *sb, Expr *expr)
                     break;
                 case TYPE_U64:
                     sb_append(&args, "(uint64_t)("); emit_expr(&args, embedded); sb_append(&args, ")");
+                    break;
+                case TYPE_RAW_PTR_INT:
+                case TYPE_MUT_RAW_PTR_INT:
+                    sb_append(&args, "(const void *)("); emit_expr(&args, embedded); sb_append(&args, ")");
                     break;
                 case TYPE_STRING:
                 case TYPE_BORROWED_STRING:
@@ -1194,6 +1208,29 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                 sb_append(sb, "yl_to_int("); emit_expr(sb, expr->as.call.args[0]); sb_append(sb, ")");
                 break;
             }
+            if (strcmp(expr->as.call.name, "ptr.address_of") == 0 ||
+                strcmp(expr->as.call.name, "ptr.address_of_mut") == 0) {
+                Expr *arg = expr->as.call.args[0];
+                VarDecl *source = arg && arg->kind == EXPR_NAME ?
+                    arg->as.name.variable : NULL;
+                if (source) sb_appendf(sb, "&%s", source->c_name);
+                else sb_append(sb, "((int64_t *)0)");
+                break;
+            }
+            if (strcmp(expr->as.call.name, "ptr.deref") == 0) {
+                sb_append(sb, "(*("); emit_expr(sb, expr->as.call.args[0]); sb_append(sb, "))");
+                break;
+            }
+            if (strcmp(expr->as.call.name, "ptr.write") == 0) {
+                sb_append(sb, "(*("); emit_expr(sb, expr->as.call.args[0]);
+                sb_append(sb, ") = "); emit_expr(sb, expr->as.call.args[1]); sb_append(sb, ")");
+                break;
+            }
+            if (strcmp(expr->as.call.name, "ptr.offset") == 0) {
+                sb_append(sb, "(("); emit_expr(sb, expr->as.call.args[0]);
+                sb_append(sb, ") + "); emit_expr(sb, expr->as.call.args[1]); sb_append(sb, ")");
+                break;
+            }
             bool sequence = call_needs_sequence(expr);
             if (sequence) {
                 sb_append(sb, "(");
@@ -1404,7 +1441,9 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
 static void emit_var_type(Compiler *compiler, FILE *out, VarDecl *var, bool global)
 {
     if (global) fputs("static ", out);
-    if (var->is_const && !is_c_string_type(var->type)) fputs("const ", out);
+    if (var->is_const && !is_c_string_type(var->type) &&
+        var->type != TYPE_RAW_PTR_INT && var->type != TYPE_MUT_RAW_PTR_INT)
+        fputs("const ", out);
     fputs(c_base_type(compiler, var->type), out);
     if (var->is_const && is_c_string_type(var->type)) fputs(" const", out);
 }
@@ -1561,6 +1600,10 @@ static void emit_print_value(FILE *out, Expr *expr, unsigned indent)
             fputs("));\n", out); break;
         case TYPE_U64:
             fputs("printf(\"%" PRIu64 "\", (uint64_t)(", out); emit_expr_to_file(out, expr);
+            fputs("));\n", out); break;
+        case TYPE_RAW_PTR_INT:
+        case TYPE_MUT_RAW_PTR_INT:
+            fputs("printf(\"%p\", (const void *)(", out); emit_expr_to_file(out, expr);
             fputs("));\n", out); break;
         case TYPE_FLOAT:
             fputs("printf(\"%.17g\", (double)(", out); emit_expr_to_file(out, expr);
@@ -1961,6 +2004,9 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
             emit_indent(out, indent); fputs("}\n", out);
             break;
         }
+        case STMT_UNSAFE:
+            emit_control_body(ctx, stmt->as.unsafe_body, indent);
+            break;
         case STMT_EXPR:
             if (stmt->as.expression &&
                 stmt->as.expression->type == TYPE_OWNED_STRING &&

@@ -22,6 +22,7 @@ typedef struct {
     Expr *allowed_assignment;
     bool allow_array_name;
     Module *module;
+    unsigned unsafe_depth;
 } Checker;
 
 static Scope *scope_new(Compiler *c, Scope *parent)
@@ -1152,6 +1153,110 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = argument_type;
                 return expr->type;
             }
+            if (strcmp(expr->as.call.name, "ptr.address_of") == 0 ||
+                strcmp(expr->as.call.name, "ptr.address_of_mut") == 0 ||
+                strcmp(expr->as.call.name, "ptr.deref") == 0 ||
+                strcmp(expr->as.call.name, "ptr.write") == 0 ||
+                strcmp(expr->as.call.name, "ptr.offset") == 0) {
+                const char *name = expr->as.call.name;
+                if (strcmp(name, "ptr.address_of") == 0 ||
+                    strcmp(name, "ptr.address_of_mut") == 0) {
+                    if (expr->as.call.count != 1U) {
+                        diagnostic(c, expr->token, "error", "E2164",
+                                   "Pointer address creation expects exactly one variable.",
+                                   "Use ptr.address_of(name) or ptr.address_of_mut(name).");
+                    } else {
+                        Expr *arg = expr->as.call.args[0];
+                        YType arg_type = check_expr(checker, arg);
+                        VarDecl *source = arg->kind == EXPR_NAME ?
+                            arg->as.name.variable : NULL;
+                        if (arg_type != TYPE_INT || !source) {
+                            diagnostic(c, arg->token, "error", "E2164",
+                                       "Raw pointers currently support named int variables only.",
+                                       "Pass a named int variable by address.");
+                        }
+                        if (strcmp(name, "ptr.address_of_mut") == 0 &&
+                            (!source || source->is_const)) {
+                            diagnostic(c, arg->token, "error", "E2165",
+                                       "A mutable raw pointer requires a mutable int variable.",
+                                       "Declare the variable with mut or let mut.");
+                        }
+                        expr->type = strcmp(name, "ptr.address_of_mut") == 0 ?
+                            TYPE_MUT_RAW_PTR_INT : TYPE_RAW_PTR_INT;
+                        return expr->type;
+                    }
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                if (strcmp(name, "ptr.deref") == 0) {
+                    if (expr->as.call.count != 1U) {
+                        diagnostic(c, expr->token, "error", "E2166",
+                                   "ptr.deref expects exactly one raw pointer.",
+                                   "Pass an int raw pointer.");
+                    } else {
+                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
+                        if (pointer_type != TYPE_RAW_PTR_INT &&
+                            pointer_type != TYPE_MUT_RAW_PTR_INT && pointer_type != TYPE_ERROR) {
+                            diagnostic(c, expr->as.call.args[0]->token, "error", "E2166",
+                                       "ptr.deref requires an int raw pointer.",
+                                       "Use ptr.address_of or ptr.address_of_mut first.");
+                        }
+                        if (pointer_type != TYPE_ERROR && checker->unsafe_depth == 0U) {
+                            diagnostic(c, expr->token, "error", "E2167",
+                                       "Raw pointer dereference is only allowed inside unsafe.",
+                                       "Place the dereference in an unsafe { ... } block.");
+                        }
+                    }
+                    expr->type = TYPE_INT;
+                    return expr->type;
+                }
+                if (strcmp(name, "ptr.write") == 0) {
+                    if (expr->as.call.count != 2U) {
+                        diagnostic(c, expr->token, "error", "E2168",
+                                   "ptr.write expects a mutable pointer and an int value.",
+                                   "Use ptr.write(pointer, value).");
+                    } else {
+                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
+                        YType value_type = check_expr(checker, expr->as.call.args[1]);
+                        if (pointer_type != TYPE_MUT_RAW_PTR_INT && pointer_type != TYPE_ERROR)
+                            diagnostic(c, expr->as.call.args[0]->token, "error", "E2168",
+                                       "ptr.write requires a mutable int raw pointer.",
+                                       "Create the pointer with ptr.address_of_mut.");
+                        if (value_type != TYPE_INT && value_type != TYPE_ERROR)
+                            diagnostic(c, expr->as.call.args[1]->token, "error", "E2168",
+                                       "ptr.write requires an int value.",
+                                       "Pass an int value to the pointer.");
+                        if (pointer_type != TYPE_ERROR && checker->unsafe_depth == 0U)
+                            diagnostic(c, expr->token, "error", "E2167",
+                                       "Raw pointer writes are only allowed inside unsafe.",
+                                       "Place the write in an unsafe { ... } block.");
+                    }
+                    expr->type = TYPE_VOID;
+                    return expr->type;
+                }
+                if (strcmp(name, "ptr.offset") == 0) {
+                    if (expr->as.call.count != 2U) {
+                        diagnostic(c, expr->token, "error", "E2169",
+                                   "ptr.offset expects a raw pointer and an int offset.",
+                                   "Use ptr.offset(pointer, count).");
+                    } else {
+                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
+                        YType offset_type = check_expr(checker, expr->as.call.args[1]);
+                        if ((pointer_type != TYPE_RAW_PTR_INT &&
+                             pointer_type != TYPE_MUT_RAW_PTR_INT &&
+                             pointer_type != TYPE_ERROR) ||
+                            (offset_type != TYPE_INT && offset_type != TYPE_ERROR)) {
+                            diagnostic(c, expr->token, "error", "E2169",
+                                       "ptr.offset requires an int raw pointer and int offset.",
+                                       "Use ptr.offset(pointer, count).");
+                        }
+                        expr->type = pointer_type;
+                        return expr->type;
+                    }
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+            }
             if (strncmp(expr->as.call.name, "voice.", 6) == 0) {
                 c->uses_voice = true;
                 if (strcmp(expr->as.call.name, "voice.play_stream") == 0) c->uses_http = true;
@@ -2018,7 +2123,11 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         case STMT_PRINT:
             for (size_t i = 0; i < stmt->as.print.count; i++) {
                 YType type = check_expr(checker, stmt->as.print.args[i]);
-                if (type == TYPE_VOID) {
+                if (type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT) {
+                    diagnostic(c, stmt->as.print.args[i]->token, "error", "E2170",
+                               "Raw pointer values cannot be printed directly.",
+                               "Dereference the pointer inside unsafe to print its int value.");
+                } else if (type == TYPE_VOID) {
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2050",
                                "print() cannot print a void expression.",
                                "Print a value or change the function to return one.");
@@ -2283,6 +2392,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             }
             break;
         }
+        case STMT_UNSAFE: {
+            checker->unsafe_depth++;
+            check_stmt(checker, stmt->as.unsafe_body);
+            checker->unsafe_depth--;
+            break;
+        }
         case STMT_EXPR: {
             Expr *previous_assignment = checker->allowed_assignment;
             checker->allowed_assignment = stmt->as.expression &&
@@ -2298,7 +2413,8 @@ bool check_program(Compiler *c)
 {
     Checker checker = {
         .compiler = c, .scope = NULL, .function = NULL, .loop_depth = 0,
-        .allowed_assignment = NULL, .allow_array_name = false, .module = NULL
+        .allowed_assignment = NULL, .allow_array_name = false, .module = NULL,
+        .unsafe_depth = 0
     };
 
     /* Each source module gets its own global scope. Imported variables are
