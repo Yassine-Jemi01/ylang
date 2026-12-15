@@ -105,7 +105,7 @@ Implement this in small, reviewable steps:
 
 ## Performance and memory acceptance criteria
 
-- No regression in stable 2.0.x behavior before the feature is explicitly enabled.
+- No regression in stable 2.3.0 behavior; the ownership additions remain outside its compatibility contract.
 - For a long-running test that repeatedly creates and discards owned buffers, live owned bytes must return to a bounded baseline after each request/scope completes.
 - Measure peak RSS, total allocated bytes, total freed bytes, and request throughput; RSS alone is insufficient because allocators may retain freed pages.
 - Compare equivalent workloads with equivalent overflow/bounds semantics and the same native compiler flags.
