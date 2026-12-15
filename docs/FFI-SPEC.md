@@ -1,12 +1,12 @@
 # YLang Foreign Function Interface (FFI) — Design
 
-Status: proposed implementation contract for YLang 2.3 development. This document does not claim that external function declarations are implemented.
+Status: design proposal only. FFI v1 is not implemented and is explicitly deferred from YLang 2.4.0; see [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144). There is no implemented external-declaration parser, semantic checker, C code generation, native link-configuration path, or C/Rust proof fixture.
 
 ## 1. Purpose
 
 Provide a small, explicit C ABI boundary so YLang programs can call native libraries, including Rust libraries compiled with `extern "C"`. The first implementation must be sufficient for the Water terminal bridge without exposing arbitrary native memory to ordinary YLang code.
 
-The C backend remains the reference backend. The experimental NASM backend must reject external declarations with a stable diagnostic until it has an independently tested ABI implementation.
+The C backend is the intended reference backend for a future FFI implementation. The documented NASM backend subset must reject external declarations with a stable diagnostic until it has an independently tested ABI implementation.
 
 ## 2. Design principles
 
