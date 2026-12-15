@@ -173,6 +173,21 @@ fn int main() {
 EOF
 ./build/ylang build build/bitwise-operators.yl -o build/bitwise-operators >/dev/null
 [ "$(./build/bitwise-operators)" = "2 7 5 -1 7 12 4" ]
+
+cat > build/invalid-shift-count.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 << 64;
+    print(invalid);
+    return 0;
+}
+EOF
+./build/ylang build build/invalid-shift-count.yl -o build/invalid-shift-count >/dev/null
+if ./build/invalid-shift-count > build/invalid-shift-count.out 2>&1; then
+    echo "FAIL: shift accepted a count outside 0..63" >&2
+    exit 1
+fi
+grep -Fq "bitwise shift count must be between 0 and 63" build/invalid-shift-count.out
+
 cat > build/invalid-bitwise-operands.yl <<'EOF'
 fn int main() {
     let int invalid = 1 & 2.0;
