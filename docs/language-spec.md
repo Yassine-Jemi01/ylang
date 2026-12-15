@@ -401,7 +401,7 @@ This remains a raw-document API, not a mutable JSON DOM: it does not construct t
 
 ## Binary file I/O — YLang 2.4 C-backend subset
 
-The optional `byte` scalar type is an unsigned 8-bit integer. `byte(value)` checks that an `int` is in the range 0..255 and returns a byte; an out-of-range conversion terminates with a runtime error. Fixed arrays can be declared as `let byte data[] = [byte(0), byte(255)];`; byte-array parameters also work with the block and stream APIs.
+The optional `byte` scalar type is an unsigned 8-bit integer. `byte(value)` accepts an `int` or another fixed-width integer and checks that the source value is in the range 0..255; negative values and values above 255 terminate with a runtime error rather than wrapping or truncating. Fixed arrays can be declared as `let byte data[] = [byte(0), byte(255)];`; byte-array parameters also work with the block and stream APIs.
 
 The binary file API includes `io.binary_size`, `io.read_u8`, `io.write_u8`, `io.read_bytes`, `io.write_bytes`, `io.read_binary_hex`, and `io.write_binary_hex`. Buffer functions accept a named byte array and return a byte count, or `-1` on error. Hex helpers remain limited to 16 MiB per call.
 
@@ -415,6 +415,6 @@ The documented 2.4 binary I/O facilities are synchronous and supported by the C 
  
 ## 12. Unsupported features and implementation limits
 
-The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, raw pointers/references, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
+The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, general references/borrowing, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. A deliberately narrow `*int`/`*mut int` raw-pointer subset exists only on the C backend and requires explicit `unsafe` for dereference, write, and pointer offset; it has no automatic lifetime, provenance, bounds, alignment, or alias analysis. See [MEMORY-MODEL.md](MEMORY-MODEL.md) for its exact limits. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
 
 The compiler generates C, so native code inherits ordinary process privileges and is not sandboxed. Some formatted string values are stored until process exit; creating many such values in a long-running loop can increase memory consumption. YLang 2.4 includes a limited `owned_string` move/cleanup model, but does not provide general borrowing, lifetime checking, or a garbage collector. Do not assume Rust-like memory-safety guarantees.
