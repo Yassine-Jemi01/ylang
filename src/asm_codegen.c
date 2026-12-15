@@ -63,6 +63,14 @@ static bool asm_reject(AsmContext *ctx, Token token, const char *feature)
 static bool asm_type_supported(AsmContext *ctx, YType type, Token token,
                                bool allow_void)
 {
+    if (type >= TYPE_COMPOSITE_BASE) {
+        CompositeType *composite = ylang_type_composite(ctx->compiler, type);
+        if (composite && composite->kind == COMPOSITE_DYNAMIC_ARRAY) {
+            return asm_reject(ctx, token,
+                              "dynamic Array<int> values (use the C backend)");
+        }
+        return asm_reject(ctx, token, "composite types (use the C backend)");
+    }
     if (type >= TYPE_STRUCT_BASE) return asm_reject(ctx, token, "struct values");
     if (type >= TYPE_ENUM_BASE) return true;
     switch (type) {

@@ -1301,8 +1301,8 @@ static YType check_expr(Checker *checker, Expr *expr)
                 !resolve_function(checker, "move")) {
                 if (expr->as.call.count != 1U) {
                     diagnostic(c, expr->token, "error", "E2111",
-                               "move() expects exactly one local string variable.",
-                               "Use move(name) to transfer a string value to a new owner.");
+                               "move() expects exactly one owned value variable.",
+                               "Use move(name) to transfer an owned string or Array<int> to a new owner.");
                     for (size_t i = 0; i < expr->as.call.count; i++)
                         (void)check_expr(checker, expr->as.call.args[i]);
                     expr->type = TYPE_ERROR;
@@ -1312,8 +1312,8 @@ static YType check_expr(Checker *checker, Expr *expr)
                 if (argument->kind != EXPR_NAME) {
                     (void)check_expr(checker, argument);
                     diagnostic(c, argument->token, "error", "E2112",
-                               "move() currently requires a named string variable.",
-                               "Move a local binding directly, for example move(message).");
+                               "move() currently requires a named owned value.",
+                               "Move a local binding directly, for example move(message) or move(values).");
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
