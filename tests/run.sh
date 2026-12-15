@@ -189,7 +189,8 @@ EOF
 
 cat > build/invalid-shift-count.yl <<'EOF'
 fn int main() {
-    let int invalid = 1 << 64;
+    let int count = 64;
+    let int invalid = 1 << count;
     print(invalid);
     return 0;
 }
@@ -200,6 +201,19 @@ if ./build/invalid-shift-count > build/invalid-shift-count.out 2>&1; then
     exit 1
 fi
 grep -Fq "bitwise shift count must be between 0 and 63" build/invalid-shift-count.out
+
+cat > build/invalid-constant-shift-count.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 << 64;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-constant-shift-count.yl > build/invalid-constant-shift-count.out 2>&1; then
+    echo "FAIL: compile-time shift count outside 0..63 was accepted" >&2
+    exit 1
+fi
+grep -Fq "Bitwise shift count is outside the valid range" build/invalid-constant-shift-count.out
+
 
 cat > build/invalid-bitwise-operands.yl <<'EOF'
 fn int main() {
