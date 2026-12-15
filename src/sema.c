@@ -1242,13 +1242,18 @@ static YType check_expr(Checker *checker, Expr *expr)
                     } else {
                         YType pointer_type = check_expr(checker, expr->as.call.args[0]);
                         YType offset_type = check_expr(checker, expr->as.call.args[1]);
-                        if ((pointer_type != TYPE_RAW_PTR_INT &&
-                             pointer_type != TYPE_MUT_RAW_PTR_INT &&
-                             pointer_type != TYPE_ERROR) ||
+                        bool valid_pointer_type = pointer_type == TYPE_RAW_PTR_INT ||
+                                                  pointer_type == TYPE_MUT_RAW_PTR_INT;
+                        if ((!valid_pointer_type && pointer_type != TYPE_ERROR) ||
                             (offset_type != TYPE_INT && offset_type != TYPE_ERROR)) {
                             diagnostic(c, expr->token, "error", "E2169",
                                        "ptr.offset requires an int raw pointer and int offset.",
                                        "Use ptr.offset(pointer, count).");
+                        }
+                        if (valid_pointer_type && checker->unsafe_depth == 0U) {
+                            diagnostic(c, expr->token, "error", "E2170",
+                                       "Raw pointer offset is only allowed inside unsafe.",
+                                       "Place ptr.offset(...) inside unsafe { ... } and keep the result within the same object or one-past it.");
                         }
                         expr->type = pointer_type;
                         return expr->type;
@@ -1543,10 +1548,11 @@ static YType check_expr(Checker *checker, Expr *expr)
                     return expr->type;
                 }
                 YType input = check_expr(checker, expr->as.call.args[0]);
-                if (input != TYPE_INT && input != TYPE_ERROR) {
+                if (input != TYPE_INT && !is_fixed_integer_type(input) &&
+                    input != TYPE_ERROR) {
                     diagnostic(c, expr->as.call.args[0]->token, "error", "E2134",
                                "Fixed-width constructors require an integer argument.",
-                               "Convert only int or fixed-width integer values explicitly.");
+                               "Convert int or another fixed-width integer explicitly; conversions are checked at runtime.");
                 }
                 expr->type = target;
                 return expr->type;
