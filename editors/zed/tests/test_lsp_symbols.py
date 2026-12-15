@@ -37,6 +37,15 @@ class YLangLspSymbolsTests(unittest.TestCase):
         self.assertEqual(by_name["age"]["detail"], "variable: int")
         self.assertEqual(by_name["LIMIT"]["detail"], "variable: int")
 
+    def test_document_symbol_positions_are_zero_based(self):
+        source = "fn int first() { return 1; }\\nconst LIMIT: int = 10;\\nlet mut score: int = 0;"
+        found = {item["name"]: item for item in LSP.symbols(source)}
+        self.assertEqual(found["first"]["line"], 0)
+        self.assertEqual(found["LIMIT"]["line"], 1)
+        self.assertEqual(found["score"]["line"], 2)
+        for name, item in found.items():
+            self.assertEqual(item["character"], source.splitlines()[item["line"]].index(name))
+
     def test_2_4_keyword_and_fixed_width_type_completion(self):
         self.assertIn("fn", LSP.KEYWORDS)
         self.assertIn("match", LSP.KEYWORDS)
