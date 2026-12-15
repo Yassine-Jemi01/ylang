@@ -65,7 +65,7 @@ function main() -> int {
 }
 ```
 
-The example is available as `examples/gui.yl`. The regression suite checks its types and generated C. `make gui-test` exercises initialization, window creation, clear/draw/present, event polling, and cleanup with SDL2's dummy video driver. This verifies a headless lifecycle, not real desktop/display-driver behavior.
+The example is available as `examples/gui.yl`. The regression suite checks its types and generated C. `make gui-test` exercises initialization, window creation, clear/draw/present, event polling, and cleanup through both the C runtime and a compiled YLang fixture with SDL2's dummy video driver. This verifies the binding and headless lifecycle, not real desktop/display-driver behavior.
 
 ## Compiler and build requirements
 
