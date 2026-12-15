@@ -1224,18 +1224,32 @@ static void emit_constant_initializer(StringBuilder *sb, Expr *expr)
     }
     if (expr->kind == EXPR_BINARY) {
         TokenType op = expr->as.binary.op.type;
-        if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE || op == TOKEN_CARET ||
-            op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT) {
+        const char *operator_text = NULL;
+        switch (op) {
+            case TOKEN_PLUS: operator_text = " + "; break;
+            case TOKEN_MINUS: operator_text = " - "; break;
+            case TOKEN_STAR: operator_text = " * "; break;
+            case TOKEN_SLASH: operator_text = " / "; break;
+            case TOKEN_PERCENT: operator_text = " % "; break;
+            case TOKEN_AMPERSAND: operator_text = " & "; break;
+            case TOKEN_PIPE: operator_text = " | "; break;
+            case TOKEN_CARET: operator_text = " ^ "; break;
+            case TOKEN_SHIFT_LEFT: operator_text = " << "; break;
+            case TOKEN_SHIFT_RIGHT: operator_text = " >> "; break;
+            case TOKEN_EQUAL_EQUAL: operator_text = " == "; break;
+            case TOKEN_BANG_EQUAL: operator_text = " != "; break;
+            case TOKEN_LESS: operator_text = " < "; break;
+            case TOKEN_LESS_EQUAL: operator_text = " <= "; break;
+            case TOKEN_GREATER: operator_text = " > "; break;
+            case TOKEN_GREATER_EQUAL: operator_text = " >= "; break;
+            case TOKEN_AND: operator_text = " && "; break;
+            case TOKEN_OR: operator_text = " || "; break;
+            default: break;
+        }
+        if (operator_text) {
             sb_append(sb, "(");
             emit_constant_initializer(sb, expr->as.binary.left);
-            switch (op) {
-                case TOKEN_AMPERSAND: sb_append(sb, " & "); break;
-                case TOKEN_PIPE: sb_append(sb, " | "); break;
-                case TOKEN_CARET: sb_append(sb, " ^ "); break;
-                case TOKEN_SHIFT_LEFT: sb_append(sb, " << "); break;
-                case TOKEN_SHIFT_RIGHT: sb_append(sb, " >> "); break;
-                default: break;
-            }
+            sb_append(sb, operator_text);
             emit_constant_initializer(sb, expr->as.binary.right);
             sb_append(sb, ")");
             return;
