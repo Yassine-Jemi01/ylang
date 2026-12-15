@@ -158,6 +158,17 @@ EOF
 ./build/ylang build build/let-mut-binding.yl -o build/let-mut-binding >/dev/null
 [ "$(./build/let-mut-binding)" = "2" ]
 
+cat > build/bitwise-global-constants.yl <<'EOF'
+let const int MASKED = 6 | 1 & 3;
+let const int SHIFTED = 1 << 4;
+fn int main() {
+    print(MASKED, SHIFTED);
+    return 0;
+}
+EOF
+./build/ylang build build/bitwise-global-constants.yl -o build/bitwise-global-constants >/dev/null
+[ "$(./build/bitwise-global-constants)" = "7 16" ]
+
 cat > build/bitwise-operators.yl <<'EOF'
 fn int main() {
     let int and_result = 6 & 3;
