@@ -1222,6 +1222,25 @@ static void emit_constant_initializer(StringBuilder *sb, Expr *expr)
         }
         return;
     }
+    if (expr->kind == EXPR_BINARY) {
+        TokenType op = expr->as.binary.op.type;
+        if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE || op == TOKEN_CARET ||
+            op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT) {
+            sb_append(sb, "(");
+            emit_constant_initializer(sb, expr->as.binary.left);
+            switch (op) {
+                case TOKEN_AMPERSAND: sb_append(sb, " & "); break;
+                case TOKEN_PIPE: sb_append(sb, " | "); break;
+                case TOKEN_CARET: sb_append(sb, " ^ "); break;
+                case TOKEN_SHIFT_LEFT: sb_append(sb, " << "); break;
+                case TOKEN_SHIFT_RIGHT: sb_append(sb, " >> "); break;
+                default: break;
+            }
+            emit_constant_initializer(sb, expr->as.binary.right);
+            sb_append(sb, ")");
+            return;
+        }
+    }
     if (expr->kind == EXPR_ARRAY) {
         sb_append(sb, "{");
         for (size_t i = 0; i < expr->as.array.count; i++) {
