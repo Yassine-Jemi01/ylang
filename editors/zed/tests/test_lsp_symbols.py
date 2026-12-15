@@ -22,7 +22,7 @@ class YLangLspSymbolsTests(unittest.TestCase):
         self.assertEqual(found[0]["kind"], "function")
 
     def test_immutable_and_mutable_annotated_bindings(self):
-        source = "let limit: int = 10;\nlet mut score: int = 0;\nmut count: u64;"
+        source = "const LIMIT: int = 100;\nlet limit: int = 10;\nlet mut score: int = 0;\nmut count: u64;"
         found = LSP.symbols(source)
         by_name = {item["name"]: item for item in found}
         self.assertEqual(by_name["LIMIT"]["detail"], "constant: int")
