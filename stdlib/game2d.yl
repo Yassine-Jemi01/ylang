@@ -1,6 +1,6 @@
 /*
- * YLang 2D helpers — experimental first milestone.
- * This module requires the optional SDL2 GUI runtime when linked.
+ * YLang 2D helpers — 2.4 SDL2-backed first milestone.
+ * The documented Linux headless lifecycle is covered by the GUI runtime smoke test. This module requires the optional SDL2 GUI runtime when linked.
  */
 
 mut game2d_previous_tick: int = 0;
