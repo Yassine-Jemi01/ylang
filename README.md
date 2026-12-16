@@ -133,55 +133,9 @@ To select Clang for the generated program:
 ```
 
 
-### NASM backend subset (Linux x86-64)
-
-The normal `ylang build` command still uses the C backend. The documented NASM backend subset can emit NASM assembly and build a restricted subset directly with
-NASM and `ld`, without GCC/Clang participating in compilation of that YLang
-program. The YLang compiler itself is still written in C and must be built
-using the normal C toolchain.
-
-On Fedora, install the assembler and linker tools:
-
-```sh
-sudo dnf install nasm binutils
-```
-
-Emit assembly for inspection:
-
-```sh
-./build/ylang emit-asm examples/your-program.yl -o build/your-program.asm
-```
-
-Or assemble and link in one step:
-
-```sh
-./build/ylang build-asm examples/your-program.yl -o build/your-program
-./build/your-program
-```
-
-To measure a small arithmetic workload's end-to-end process latency, build the
-benchmark and run it repeatedly with output redirected so terminal rendering
-does not dominate the measurement:
-
-```sh
-./build/ylang build-asm benchmarks/nasm-speed.yl -o build/nasm-speed
-python3 benchmarks/bench-nasm.py build/nasm-speed --runs 1000 --target-ms 1
-```
-
-The benchmark reports minimum, median, mean, and 95th-percentile latency.
-Its timing includes process launch and exit, so a median below 1 ms is a
-machine-dependent target rather than a guaranteed performance claim.
-
-This backend is currently limited to Linux x86-64 scalar programs using
-`int`, `bool`, `char`, and `string`, local variables, user-defined
-functions with up to six scalar parameters, integer expressions, branches,
-loops, returns, and `print`. Global declarations, arrays, floats, f-strings,
-string comparisons, short-circuit `and`/`or`, and standard-library calls
-are not supported yet. The established C backend remains the default. A backend-neutral IR and general-purpose native backend are future work; see the [backend roadmap](docs/BACKEND-ROADMAP.md).
-
 ## Structs (2.4 development scope)
 
-This feature set includes typed struct declarations, positional construction, field reads, struct values passed to or returned from functions, and type-checked mutable field assignment in the C backend. NASM deliberately rejects struct values for now. See [struct reference](docs/STRUCTS.md) and [runnable example](examples/structs.yl).
+This feature set includes typed struct declarations, positional construction, field reads, struct values passed to or returned from functions, and type-checked mutable field assignment in the C backend. See [struct reference](docs/STRUCTS.md) and [runnable example](examples/structs.yl).
 
 ## Typed enums (2.4 development scope)
 
@@ -271,7 +225,7 @@ For reusable local libraries, set `YLANG_PATH` to a colon-separated list of dire
 YLANG_PATH="$HOME/ylang-libs" ylang build main.yl -o main
 ```
 
-Imports can be nested, and repeated references to the same canonical file reuse the loaded module. Circular imports, missing files/names, duplicate imports, and imports of `main()` are rejected with diagnostics. The C backend supports the module graph; the NASM backend subset supports imports only when all imported features are in its supported subset. Import aliases, qualified module namespaces, package manifests, and a package registry are not implemented yet.
+Imports can be nested, and repeated references to the same canonical file reuse the loaded module. Circular imports, missing files/names, duplicate imports, and imports of `main()` are rejected with diagnostics. The C backend supports the module graph. Import aliases, qualified module namespaces, package manifests, and a package registry are not implemented yet.
 
 ## YLanglings — interactive exercises
 
