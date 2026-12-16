@@ -12,6 +12,22 @@ YLang is implemented in C17. Its compiler tokenizes and parses `.yl` files, chec
 
 YLang **2.3.0** remains the latest stable release; this branch develops the unreleased 2.4 milestone and does not change the stable release claim. The documented core language and default C-backend workflow remain the compatibility foundation. The 2.4 work promotes a documented subset of structs, unit enums and exhaustive `match`, fixed-width integers, ownership via `owned_string`, mutability, integer bitwise/shift operators, and selected runtime/editor integrations. Each promotion is limited to the backend and platforms named in the [2.4 completion roadmap](docs/ROADMAP-2.4.0.md); deferred platform and packaging work is not implied to be complete. Linux and macOS remain the primary tested targets, while native Windows x86-64 and Nix remain limited/deferred. YLang does not claim Rust-level memory safety or provide a security sandbox.
 
+## Modern module imports
+
+YLang supports selective imports, aliases, and whole-module imports:
+
+```yl
+from std.math import sqrt as root;
+import std.string as text;
+
+fn int main() {
+    print(root(25.0), text.upper("ylang"));
+    return 0;
+}
+```
+
+The initial source standard library includes `std.math`, `std.string`, `std.io`, `std.path`, `std.fs`, `std.json`, `std.http`, `std.env`, and `std.terminal`. A source checkout resolves `std.*` from `stdlib/`; `make install` installs the modules under `share/ylang/stdlib`. External source modules can still use `YLANG_PATH`.
+
 ## Release status
 
 - **Latest stable release: 2.3.0.** Compiler hardening, bounded JSON builders, safer HTTP and binary streaming, a more robust YLanglings learning track, terminal/UI improvements, bilingual documentation, and expanded platform/editor checks are included. See the [2.3.0 release notes](docs/CHANGELOG-2.3.0.md).
