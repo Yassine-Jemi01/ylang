@@ -2770,7 +2770,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             EnumDecl *enumeration = enum_for_type(c, value_type);
             bool integer_selector = switch_integer_type(value_type);
             if (!integer_selector && !enumeration) {
-                diagnostic(c, stmt->as.switch_stmt.value->token, "error", "E2085",
+                diagnostic(c, stmt->as.switch_stmt.value->token, "error", "E2180",
                            "switch requires an integer or enum selector.",
                            "Use int, byte, a signed/unsigned integer up to u32, or a declared enum.");
             }
@@ -2799,7 +2799,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 if (arm->is_default) {
                     for (size_t j = 0; j < i; j++) {
                         if (stmt->as.switch_stmt.arms[j]->is_default) {
-                            diagnostic(c, arm->token, "error", "E2086",
+                            diagnostic(c, arm->token, "error", "E2181",
                                        "A switch statement may contain only one default arm.",
                                        "Remove the duplicate default arm.");
                             break;
@@ -2811,26 +2811,26 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                         if (arm->label->kind != EXPR_ENUM_VALUE ||
                             !arm->label->as.enum_value.variant ||
                             arm->label->as.enum_value.variant->enumeration != enumeration) {
-                            diagnostic(c, arm->token, "error", "E2087",
+                            diagnostic(c, arm->token, "error", "E2182",
                                        "Enum switch cases must use variants of the selector's enum.",
                                        "Use EnumName.Variant labels from the same enum as the switch value.");
                         }
                     } else if (label_type != TYPE_INT && label_type != value_type) {
-                        diagnostic(c, arm->token, "error", "E2087",
+                        diagnostic(c, arm->token, "error", "E2182",
                                    "Switch case type does not match the selector type.",
                                    "Use an integer constant compatible with the selector type.");
                     }
 
                     int64_t case_value = 0;
                     if (!constant_integer_value(arm->label, &case_value)) {
-                        diagnostic(c, arm->token, "error", "E2088",
+                        diagnostic(c, arm->token, "error", "E2183",
                                    "Switch case labels must be compile-time integer constants.",
                                    "Use an integer literal, constant integer expression, or enum variant.");
                     } else {
                         arm->constant_value = case_value;
                         arm->is_constant = true;
                         if (integer_selector && !switch_value_fits_type(case_value, value_type)) {
-                            diagnostic(c, arm->token, "error", "E2089",
+                            diagnostic(c, arm->token, "error", "E2184",
                                        "Switch case value is outside the selector type's range.",
                                        "Choose a case value representable by the selector type.");
                         }
@@ -2838,7 +2838,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                             SwitchArm *previous = stmt->as.switch_stmt.arms[j];
                             if (!previous->is_default && previous->is_constant &&
                                 previous->constant_value == case_value) {
-                                diagnostic(c, arm->token, "error", "E2090",
+                                diagnostic(c, arm->token, "error", "E2185",
                                            "This switch case value is already used.",
                                            "Each switch case must have a distinct constant value.");
                                 break;
