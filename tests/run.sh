@@ -8,6 +8,20 @@ python3 -m unittest discover -s tests -p 'test_sdl2_mixer_config.py' -v
 
 EXPECTED_VERSION=$(cat VERSION)
 ./build/ylang --version | grep -Fq "$EXPECTED_VERSION"
+
+# Symbolic logical operators retain short-circuit expression semantics.
+cat > build/logical-operators.yl <<'EOF'
+fn int main() {
+    if (true && !false || false) {
+        print("logical-operators-ok");
+        return 0;
+    }
+    return 1;
+}
+EOF
+./build/ylang build build/logical-operators.yl -o build/logical-operators
+./build/logical-operators > build/logical-operators.out
+grep -Fxq "logical-operators-ok" build/logical-operators.out
 ./build/ylang --help > build/help.out
 ./build/ylang check --help > build/check-help.out
 grep -q 'ylang check' build/check-help.out
