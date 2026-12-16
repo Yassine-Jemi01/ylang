@@ -398,6 +398,22 @@ if ./build/ylang check build/null-non-pointer.yl > build/null-non-pointer.out 2>
 fi
 grep -Fq "Variable initializer type mismatch" build/null-non-pointer.out
 
+cat > build/null-pointer-deref.yl <<'EOF'
+fn int main() {
+    let pointer: *int = null;
+    unsafe {
+        print(ptr.deref(pointer));
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/null-pointer-deref.yl -o build/null-pointer-deref >/dev/null
+if ./build/null-pointer-deref > build/null-pointer-deref.out 2>&1; then
+    echo "FAIL: dereferencing null did not trap" >&2
+    exit 1
+fi
+grep -Fq "YLang runtime error: null pointer dereference" build/null-pointer-deref.out
+
 # Raw int pointers and unsafe blocks: positive C emission/deref/write and negative boundary checks.
 cat > build/raw-pointer.yl <<'EOF'
 function main() -> int {
