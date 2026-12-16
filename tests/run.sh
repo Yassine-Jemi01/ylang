@@ -452,7 +452,7 @@ fn int main() {
 EOF
 ./build/ylang check build/raw-pointer-functions.yl >/dev/null
 ./build/ylang build build/raw-pointer-functions.yl -o build/raw-pointer-functions >/dev/null
-[ "$(./build/raw-pointer-functions)" = "$(printf 'null argument\\nnull return\\n41')" ]
+[ "$(./build/raw-pointer-functions)" = "$(printf 'null argument\nnull return\n41')" ]
 
 cat > build/raw-pointer-mutability-reject.yl <<'EOF'
 fn void requires_mut(pointer: *mut int) {
