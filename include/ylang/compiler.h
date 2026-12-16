@@ -20,6 +20,7 @@ typedef struct Program Program;
 typedef struct EnumDecl EnumDecl;
 typedef struct EnumVariant EnumVariant;
 typedef struct MatchArm MatchArm;
+typedef struct SwitchArm SwitchArm;
 typedef struct StructDecl StructDecl;
 typedef struct StructField StructField;
 typedef struct CompositeType CompositeType;
@@ -138,6 +139,7 @@ typedef enum {
     STMT_CONTINUE,
     STMT_RETURN,
     STMT_MATCH,
+    STMT_SWITCH,
     STMT_UNSAFE,
     STMT_EXPR
 } StmtKind;
@@ -171,6 +173,7 @@ struct Stmt {
         struct { Expr *condition; Stmt *body; } while_stmt;
         struct { Stmt *initializer; Expr *condition; Expr *increment; Stmt *body; } for_stmt;
         struct { Expr *value; MatchArm **arms; size_t arm_count; } match_stmt;
+        struct { Expr *value; SwitchArm **arms; size_t arm_count; } switch_stmt;
         Expr *return_value;
         Stmt *unsafe_body;
         Expr *expression;
@@ -209,6 +212,14 @@ struct MatchArm {
     Token token;
     EnumVariant *variant;
     Stmt *body;
+};
+
+struct SwitchArm {
+    Token token;
+    Expr *label;
+    Stmt *body;
+    int64_t constant_value;
+    bool is_default;
 };
 
 struct StructField {
