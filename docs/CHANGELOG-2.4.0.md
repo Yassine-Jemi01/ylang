@@ -1,4 +1,4 @@
-# YLang 2.4.0 — Unreleased
+# YLang 2.4 Mango (2.4.0) — Unreleased
 
 > Development changelog. YLang 2.3.0 remains the latest stable release.
 > This document records the intended 2.4 scope; entries are not release claims
@@ -43,6 +43,10 @@
   `sdl2_mixer` names and broaden Homebrew pkg-config search paths.
 
 ## Runtime and standard library
+
+- Migrate all source modules under `stdlib/` to the 2.4 return-type-first `fn` syntax and name-first parameter annotations; retain the existing runtime builtin contracts.
+- Migrate the 16 core and 10 optional YLanglings exercises, starters, and reference solutions to 2.4 declaration/function syntax; keep starter/reset pairs byte-identical.
+- Document the 2.4 standard-library source syntax in the English and Arabic online-book chapters.
 
 - Add the dependency-free `std.random` source module with inclusive integer ranges, `[0.0, 1.0)` floats, booleans, and deterministic seeding. The xorshift64* generator is not cryptographically secure.
 
