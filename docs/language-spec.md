@@ -133,7 +133,7 @@ let int shifted = flags << 2;
 
 ### Null raw pointers
 
-The `null` literal represents an empty raw pointer. It is intentionally restricted to the existing `*int` and `*mut int` pointer types: it must receive its type from a pointer declaration or assignment, and it can be compared with a pointer using `==` or `!=`. It is not a general nullable value and cannot initialize integers, strings, structs, arrays, or other types. Dereferencing, writing through, or offsetting a null pointer remains unsafe and invalid at runtime; check a pointer against `null` before using it.
+The `null` literal represents an empty raw pointer. It is intentionally restricted to the existing `*int` and `*mut int` pointer types: it must receive its type from a pointer declaration or assignment, and it can be compared with a pointer using `==` or `!=`. A `*mut int` may be implicitly viewed as `*int`; the reverse conversion is rejected. Pointers may be passed to and returned from functions, but their lifetime and validity remain the programmer's responsibility. It is not a general nullable value and cannot initialize integers, strings, structs, arrays, or other types. Dereferencing, writing through, or offsetting a null pointer is trapped at runtime, including inside `unsafe`.
 
 ```yl
 fn int main() {
