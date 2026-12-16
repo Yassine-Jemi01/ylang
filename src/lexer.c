@@ -160,6 +160,9 @@ static TokenType identifier_type(const Lexer *lexer)
     if (is_word(lexer, "try")) return TOKEN_TRY;
     if (is_word(lexer, "catch")) return TOKEN_CATCH;
     if (is_word(lexer, "class")) return TOKEN_CLASS;
+    if (is_word(lexer, "switch")) return TOKEN_SWITCH;
+    if (is_word(lexer, "case")) return TOKEN_CASE;
+    if (is_word(lexer, "default")) return TOKEN_DEFAULT;
 
     return TOKEN_IDENTIFIER;
 }
@@ -421,6 +424,9 @@ const char *token_type_name(TokenType type)
         case TOKEN_TILDE: return "TILDE";
         case TOKEN_SHIFT_LEFT: return "SHIFT_LEFT";
         case TOKEN_SHIFT_RIGHT: return "SHIFT_RIGHT";
+        case TOKEN_SWITCH: return "SWITCH";
+        case TOKEN_CASE: return "CASE";
+        case TOKEN_DEFAULT: return "DEFAULT";
     }
 
     return "UNKNOWN_TOKEN";
