@@ -9,6 +9,7 @@ This chapter is an orientation guide. For exact function signatures, accepted ar
 The current documentation covers namespaces such as:
 
 - `math` for supported mathematical operations.
+- `random` for seeded pseudo-random integers, floats, and booleans. It is not suitable for cryptographic secrets; see the [random module reference](reference/random.md).
 - `string` for string inspection and explicit parsing/conversion helpers.
 - `io` for console and file-related operations.
 - `path` for path-related checks.
@@ -20,6 +21,10 @@ The current documentation covers namespaces such as:
 - `voice` for local audio playback and callback-backed HTTP stream playback through SDL2_mixer; see [Voice and Audio Playback](voice-audio.md).
 
 The namespaces do not all have the same maturity. Basic language operations and experimental additions should be evaluated separately. HTTP streaming, environment access, Voice/audio, and raw-key TUI are optional additions and are outside the stable-core compatibility guarantee.
+
+## Random values
+
+Import `std.random` to use `random.integer(minimum, maximum)`, `random.decimal()`, `random.boolean()`, and `random.seed(value)`. Integer bounds are inclusive; decimal values are in `[0.0, 1.0)`. Seeding makes sequences reproducible for tests and simulations. The xorshift64* generator is not cryptographically secure and must not be used for passwords, tokens, or keys. See the [random module reference](reference/random.md).
 
 ## Strings and parsing
 
