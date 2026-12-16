@@ -47,7 +47,8 @@ typedef enum {
     TYPE_U32,
     TYPE_U64,
     TYPE_RAW_PTR_INT,
-    TYPE_MUT_RAW_PTR_INT
+    TYPE_MUT_RAW_PTR_INT,
+    TYPE_NULL
 } YType;
 
 /* User-defined enum and struct types occupy disjoint identity ranges. */
@@ -84,6 +85,7 @@ typedef enum {
     EXPR_INT,
     EXPR_FLOAT,
     EXPR_BOOL,
+    EXPR_NULL,
     EXPR_CHAR,
     EXPR_STRING,
     EXPR_FSTRING,
