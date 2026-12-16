@@ -3335,3 +3335,92 @@ else
     test "$status" -eq 70
 fi
 grep -Fq 'random.integer minimum exceeds maximum' build/random-invalid-range.out
+
+# Unicode chr values are scalar values; conversion and UTF-8 output are checked.
+cat > build/unicode-chr.yl <<'EOF'
+fn int get_codepoint(value: chr) {
+    return std::ord(value);
+}
+
+fn int main() {
+    let smile: chr = std::chr(128512);
+    let euro: chr = std::chr(8364);
+    let letter: chr = std::chr(65);
+    print(smile);
+    print(euro);
+    print(letter);
+    print(get_codepoint(smile));
+    print(to_string(smile));
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr.yl -o build/unicode-chr >/dev/null
+./build/unicode-chr > build/unicode-chr.out
+cat > build/unicode-chr.expected <<'EOF'
+😀
+€
+A
+128512
+😀
+EOF
+diff -u build/unicode-chr.expected build/unicode-chr.out
+
+cat > build/unicode-chr-invalid.yl <<'EOF'
+fn int main() {
+    let invalid: chr = std::chr(1114112);
+    print(invalid);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr-invalid.yl -o build/unicode-chr-invalid >/dev/null
+if ./build/unicode-chr-invalid > build/unicode-chr-invalid.out 2>&1; then
+    echo "FAIL: std::chr accepted a code point above U+10FFFF" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq 'std::chr expects a valid Unicode scalar value' build/unicode-chr-invalid.out
+
+cat > build/unicode-chr-surrogate.yl <<'EOF'
+fn int main() {
+    let invalid: chr = std::chr(55296);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr-surrogate.yl -o build/unicode-chr-surrogate >/dev/null
+if ./build/unicode-chr-surrogate > build/unicode-chr-surrogate.out 2>&1; then
+    echo "FAIL: std::chr accepted a surrogate code point" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq 'std::chr expects a valid Unicode scalar value' build/unicode-chr-surrogate.out
+
+cat > build/unicode-chr-negative.yl <<'EOF'
+fn int main() {
+    let invalid: chr = std::chr(-1);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr-negative.yl -o build/unicode-chr-negative >/dev/null
+if ./build/unicode-chr-negative > build/unicode-chr-negative.out 2>&1; then
+    echo "FAIL: std::chr accepted a negative code point" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq 'std::chr expects a valid Unicode scalar value' build/unicode-chr-negative.out
+
+cat > build/unicode-ord-wrong-type.yl <<'EOF'
+fn int main() {
+    return std::ord(65);
+}
+EOF
+if ./build/ylang check build/unicode-ord-wrong-type.yl > build/unicode-ord-wrong-type.out 2>&1; then
+    echo "FAIL: std::ord accepted a non-chr argument" >&2
+    exit 1
+fi
+grep -Fq 'std::ord expects a chr Unicode character' build/unicode-ord-wrong-type.out
