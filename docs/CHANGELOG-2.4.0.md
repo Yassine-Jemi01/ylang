@@ -37,6 +37,8 @@
 - Add a limited C-backend raw-pointer subset: `*int` / `*mut int` types,
   `ptr.address_of`, `ptr.address_of_mut`, `ptr.deref`, `ptr.write`, and
   `ptr.offset`, with `unsafe { ... }` required for dereference/write/offset.
+- Extend the raw-pointer subset with contextual `null`, null-operation runtime traps,
+  function parameter/return support, and safe `*mut int` to `*int` coercion.
   The subset is non-owning and performs no automatic null, bounds, provenance,
   aliasing, or lifetime analysis; it is not a general borrow checker.
 - Add macOS SDL2_mixer pkg-config fallback coverage for both `SDL2_mixer` and
