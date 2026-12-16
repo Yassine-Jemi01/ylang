@@ -40,4 +40,4 @@ function main() -> int {
 - `is_interactive` checks stdin; redirected input and pipes return false.
 - `clear` emits ANSI escape sequences. It does not attempt terminal capability detection.
 - The `terminal.*` API is line-oriented. For raw key events, terminal dimensions, cursor movement, ANSI output, and interactive screen control, use the separate [std.tui runtime](../stdlib/tui/README.md).
-- The C backend is supported. The experimental NASM backend does not implement standard-library terminal calls.
+- The C backend is supported.
