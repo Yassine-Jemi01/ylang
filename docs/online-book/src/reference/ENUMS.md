@@ -31,6 +31,6 @@ function main() -> int {
 - Each arm uses `Variant -> statement`; a block is recommended for clarity.
 - In this milestone, match values must be simple side-effect-free expressions; store a value in a variable before matching it.
 - Enums are represented as integer tags in the C backend. Do not depend on the numeric tag values.
-- Payload variants, generic enums, matching bindings, and NASM parity beyond the tested unit-enum subset are not promised as stable.
+- Payload variants, generic enums, and matching bindings are not promised as stable.
 
 The unit-enum and exhaustive-match subset above is promoted for the YLang 2.4 development scope after its documented semantic and regression coverage. It remains outside the stable 2.3 compatibility contract. Payload variants, generic enums, matching bindings, and any backend behavior not listed above are not part of this subset. See the [2.4 completion roadmap](ROADMAP-2.4.0.md) for its release gate.
