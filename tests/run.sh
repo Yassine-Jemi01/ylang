@@ -3121,6 +3121,29 @@ else
 fi
 grep -Fq "array.new capacity is outside the supported range" build/dynamic-array-invalid-capacity.out
 
+# Resize capacity overflow is reported without changing the live array.
+cat > build/dynamic-array-resize-limit.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    array.push(values, 73);
+    if (array.resize(values, 16777217)) {
+        return 1;
+    }
+    if (array.length(values) != 1) {
+        return 2;
+    }
+    if (array.get(values, 0) != 73) {
+        return 3;
+    }
+    print("resize-limit-ok");
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-resize-limit.yl >/dev/null
+./build/ylang build build/dynamic-array-resize-limit.yl -o build/dynamic-array-resize-limit >/dev/null
+[ "$(YLANG_MEMORY_STATS=1 ./build/dynamic-array-resize-limit 2> build/dynamic-array-resize-limit.stderr)" = "resize-limit-ok" ]
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-resize-limit.stderr
+
 # Array<int> cannot be stored globally or in a struct until aggregate drop glue exists.
 cat > build/dynamic-array-global.yl <<'EOF'
 let values: Array<int> = array.new(2);
