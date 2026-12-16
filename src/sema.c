@@ -339,7 +339,7 @@ typedef struct {
 } RandomBuiltin;
 
 static const RandomBuiltin random_builtins[] = {
-    {"random.int", 2, TYPE_INT, TYPE_INT},
+    {"random.integer", 2, TYPE_INT, TYPE_INT},
     {"random.float", 0, TYPE_FLOAT, TYPE_ERROR},
     {"random.bool", 0, TYPE_BOOL, TYPE_ERROR},
     {"random.seed", 1, TYPE_VOID, TYPE_INT}
