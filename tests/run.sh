@@ -1504,7 +1504,7 @@ EOF
 YLANG_MEMORY_STATS=1 ./build/test-switch-owned-break > build/switch-owned-break.out 2> build/switch-owned-break.err
 printf 'owned\n' > build/switch-owned-break.expected
 diff -u build/switch-owned-break.expected build/switch-owned-break.out
-grep -q 'live allocations: 0' build/switch-owned-break.err
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/switch-owned-break.err
 
 # Reject duplicate, non-constant, incompatible, and duplicate-default cases.
 cat > build/switch-duplicate-case.yl <<'EOF'
