@@ -1,15 +1,15 @@
-function get(string url) -> owned_string { return http.get(url); }
-function get_with_headers(string url, string headers) -> owned_string { return http.get_with_headers(url, headers); }
-function post(string url, string body) -> owned_string { return http.post(url, body); }
-function post_with_headers(string url, string body, string headers) -> owned_string {
+fn owned_string get(url: string) { return http.get(url); }
+fn owned_string get_with_headers(url: string, headers: string) { return http.get_with_headers(url, headers); }
+fn owned_string post(url: string, body: string) { return http.post(url, body); }
+fn owned_string post_with_headers(url: string, body: string, headers: string) {
     return http.post_with_headers(url, body, headers);
 }
-function request(string method, string url, string body, string headers) -> owned_string {
+fn owned_string request(method: string, url: string, body: string, headers: string) {
     return http.request(method, url, body, headers);
 }
-function request_async(string method, string url, string body, string headers) -> http_task {
+fn http_task request_async(method: string, url: string, body: string, headers: string) {
     return http.request_async(method, url, body, headers);
 }
-function status() -> int { return http.status(); }
-function response_headers() -> string { return http.response_headers(); }
-function last_error() -> string { return http.last_error(); }
+fn int status() { return http.status(); }
+fn string response_headers() { return http.response_headers(); }
+fn string last_error() { return http.last_error(); }
