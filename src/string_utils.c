@@ -1,6 +1,7 @@
 #include "internal.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 static bool hex_digit_value(unsigned char ch, unsigned *value)
 {
@@ -74,6 +75,54 @@ bool decode_escape_sequence(const char *text, size_t available,
     }
 }
 
+static bool decode_unicode_escape(const char *text, size_t available,
+                                  uint32_t *scalar, size_t *consumed)
+{
+    if (!text || !scalar || !consumed || available == 0U) return false;
+
+    const size_t digits = text[0] == 'u' ? 4U : text[0] == 'U' ? 8U : 0U;
+    if (digits == 0U || available < digits + 1U) return false;
+
+    uint32_t value = 0U;
+    for (size_t i = 0U; i < digits; i++) {
+        unsigned digit = 0U;
+        if (!hex_digit_value((unsigned char)text[i + 1U], &digit)) return false;
+        value = (value << 4U) | (uint32_t)digit;
+    }
+    if (value > UINT32_C(0x10FFFF) ||
+        (value >= UINT32_C(0xD800) && value <= UINT32_C(0xDFFF))) {
+        return false;
+    }
+
+    *scalar = value;
+    *consumed = digits + 1U;
+    return true;
+}
+
+static size_t encode_utf8(uint32_t scalar, unsigned char output[4])
+{
+    if (scalar <= UINT32_C(0x7F)) {
+        output[0] = (unsigned char)scalar;
+        return 1U;
+    }
+    if (scalar <= UINT32_C(0x7FF)) {
+        output[0] = (unsigned char)(0xC0U | (scalar >> 6U));
+        output[1] = (unsigned char)(0x80U | (scalar & 0x3FU));
+        return 2U;
+    }
+    if (scalar <= UINT32_C(0xFFFF)) {
+        output[0] = (unsigned char)(0xE0U | (scalar >> 12U));
+        output[1] = (unsigned char)(0x80U | ((scalar >> 6U) & 0x3FU));
+        output[2] = (unsigned char)(0x80U | (scalar & 0x3FU));
+        return 3U;
+    }
+    output[0] = (unsigned char)(0xF0U | (scalar >> 18U));
+    output[1] = (unsigned char)(0x80U | ((scalar >> 12U) & 0x3FU));
+    output[2] = (unsigned char)(0x80U | ((scalar >> 6U) & 0x3FU));
+    output[3] = (unsigned char)(0x80U | (scalar & 0x3FU));
+    return 4U;
+}
+
 /*
  * Decode a quoted YLang string or character token into bytes.
  * Recognized escapes share one implementation for the C code-generation path.
@@ -101,10 +150,26 @@ bool decode_quoted_literal(Token token, unsigned char **bytes, size_t *length)
     for (size_t i = 1U; i < end; i++) {
         unsigned char ch = (unsigned char)token.start[i];
         if (ch == (unsigned char)'\\' && i + 1U < end) {
+            const char *escape = token.start + i + 1U;
+            const size_t available = end - i - 1U;
+            if (escape[0] == 'u' || escape[0] == 'U') {
+                uint32_t scalar = 0U;
+                size_t consumed = 0U;
+                if (!decode_unicode_escape(escape, available, &scalar, &consumed)) {
+                    free(result);
+                    return false;
+                }
+                unsigned char encoded[4];
+                const size_t encoded_length = encode_utf8(scalar, encoded);
+                memcpy(result + out, encoded, encoded_length);
+                out += encoded_length;
+                i += consumed;
+                continue;
+            }
+
             unsigned char decoded = 0U;
             size_t consumed = 0U;
-            if (decode_escape_sequence(token.start + i + 1U, end - i - 1U,
-                                       &decoded, &consumed)) {
+            if (decode_escape_sequence(escape, available, &decoded, &consumed)) {
                 ch = decoded;
                 i += consumed;
             } else {
