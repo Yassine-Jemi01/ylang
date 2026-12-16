@@ -5,7 +5,7 @@ Rustlings. Instead of only reading examples, you receive a small YLang program
 with an intentional mistake. Read the compiler diagnostic, edit the source,
 and verify your fix with the real YLang compiler.
 
-YLanglings is part of the YLang 2.3 developer-experience scope. It is a
+YLanglings is part of the YLang 2.4 Mango development scope. It is a
 companion tool rather than a compiler dependency.
 
 ## Start locally
@@ -75,3 +75,24 @@ those integrations belongs to the compiler's dedicated integration tests.
 YLanglings is a learning aid, not a replacement for the compiler regression
 suite, security review, or sanitizer tests. It verifies only the behavior
 specified by each exercise.
+
+
+## 2.4 syntax used by the exercises
+
+The core and optional tracks use the 2.4 declaration and function forms:
+
+```ylang
+fn int double(value: int) {
+    let result: int = value * 2;
+    return result;
+}
+
+fn int main() {
+    mut score: int = 10;
+    score = double(score);
+    print(score);
+    return 0;
+}
+```
+
+Use `let name: Type` for immutable bindings and `mut name: Type` when a binding is reassigned. Function return types precede function names, and parameter names precede their types. The stable 2.3 syntax is documented separately; do not mix the two forms in one 2.4 exercise.
