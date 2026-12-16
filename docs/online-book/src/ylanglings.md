@@ -51,7 +51,7 @@ variables and types, and mutability, then moves through conditions (including
 Unicode scalar characters (`chr`), modules, f-string interpolation, explicit
 conversions, loop control, and text file I/O.
 
-The optional track contains 10 challenges for nested loops, enum logic,
+The optional track contains 11 challenges for nested loops, enum logic,
 struct functions, JSON parsing, Binary I/O, HTTP Streaming, terminal UI,
 Voice, JSON builders, owned strings, and raw pointers with unsafe. Optional challenges are separate from core
 completion and are never required to finish the core track.
