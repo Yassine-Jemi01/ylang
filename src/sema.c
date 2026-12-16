@@ -2206,6 +2206,16 @@ static bool stmt_guarantees_return(Stmt *stmt)
         }
         return true;
     }
+    if (stmt->kind == STMT_SWITCH) {
+        bool has_default = false;
+        if (stmt->as.switch_stmt.arm_count == 0) return false;
+        for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+            SwitchArm *arm = stmt->as.switch_stmt.arms[i];
+            if (arm->is_default) has_default = true;
+            if (!stmt_guarantees_return(arm->body)) return false;
+        }
+        return has_default;
+    }
     return false;
 }
 
@@ -2818,6 +2828,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                                    "Use an integer literal, constant integer expression, or enum variant.");
                     } else {
                         arm->constant_value = case_value;
+                        arm->is_constant = true;
                         if (integer_selector && !switch_value_fits_type(case_value, value_type)) {
                             diagnostic(c, arm->token, "error", "E2089",
                                        "Switch case value is outside the selector type's range.",
@@ -2825,7 +2836,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                         }
                         for (size_t j = 0; j < i; j++) {
                             SwitchArm *previous = stmt->as.switch_stmt.arms[j];
-                            if (!previous->is_default && previous->label &&
+                            if (!previous->is_default && previous->is_constant &&
                                 previous->constant_value == case_value) {
                                 diagnostic(c, arm->token, "error", "E2090",
                                            "This switch case value is already used.",
