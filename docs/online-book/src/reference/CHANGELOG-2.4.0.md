@@ -44,6 +44,8 @@
 
 ## Runtime and standard library
 
+- Add the dependency-free `std.random` source module with inclusive integer ranges, `[0.0, 1.0)` floats, booleans, and deterministic seeding. The xorshift64* generator is not cryptographically secure.
+
 - Add a partial C-backend-only owned Array<int> subset with explicit move
   transfers, array.new/push/get/set/resize/length/free, bounds/capacity checks,
   zero-initialized growth, and local/function-parameter cleanup. Focused GCC,
