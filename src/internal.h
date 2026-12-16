@@ -77,6 +77,9 @@ void sb_destroy(StringBuilder *sb);
 
 bool decode_escape_sequence(const char *text, size_t available,
                             unsigned char *value, size_t *consumed);
+bool decode_unicode_escape_sequence(const char *text, size_t available,
+                                    unsigned char output[4], size_t *output_length,
+                                    size_t *consumed);
 bool decode_quoted_literal(Token token, unsigned char **bytes, size_t *length);
 
 void diagnostic(Compiler *c, Token token, const char *level,
