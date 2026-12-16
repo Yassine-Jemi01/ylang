@@ -2586,6 +2586,13 @@ grep -q 'JSON output exceeds the 16 MiB limit' build/json-escape-limit/control-o
 printf 'Ada\n42\n1.5\nyes\n' | ./build/test-terminal-input > build/terminal-input.stdout
 diff -u tests/expected-terminal-input.txt build/terminal-input.stdout
 
+# std.ansi is usable by ordinary terminal programs without std.tui initialization.
+./build/ylang check tests/ansi-module.yl >/dev/null
+./build/ylang build tests/ansi-module.yl -o build/test-ansi-module >/dev/null
+./build/test-ansi-module > build/ansi-module.out
+printf '\\033[31mred\\033[0m\\n\\033[2J\\033[H\\n\\033[?25l\\n\\033[?25h\\n\\033[?1049h\\n\\033[?1049l\\n' > build/ansi-module.expected
+cmp build/ansi-module.expected build/ansi-module.out
+
 # Module loading must stop at the documented recursion-depth limit.
 mkdir -p build/import-depth
 i=0
