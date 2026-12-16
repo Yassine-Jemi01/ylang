@@ -2208,3 +2208,34 @@ if [ "$fallback_version" != "$(cat VERSION)" ]; then
 fi
 
 echo "All YLang tests passed."
+
+
+# Random standard-library builtins: deterministic seeding, ranges, float and bool.
+cat > build/random-basic.yl <<'EOF'
+function main() -> int {
+    random.seed(12345);
+    let int first = random.int(10, 20);
+    let float fraction = random.float();
+    let bool flag = random.bool();
+    if (first < 10 || first > 20) { return 1; }
+    if (fraction < 0.0 || fraction >= 1.0) { return 2; }
+    random.seed(12345);
+    if (random.int(10, 20) != first) { return 3; }
+    print("random-ok");
+    return 0;
+}
+EOF
+./build/ylang build build/random-basic.yl -o build/random-basic >/dev/null
+test "$(./build/random-basic)" = "random-ok"
+
+cat > build/random-wrong-arity.yl <<'EOF'
+function main() -> int {
+    random.int(1);
+    return 0;
+}
+EOF
+if ./build/ylang check build/random-wrong-arity.yl > build/random-wrong-arity.out 2>&1; then
+    echo "FAIL: random.int accepted the wrong arity" >&2
+    exit 1
+fi
+grep -q 'E2100' build/random-wrong-arity.out

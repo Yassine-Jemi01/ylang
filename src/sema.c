@@ -260,6 +260,28 @@ static void check_stmt(Checker *checker, Stmt *stmt);
 typedef struct {
     const char *name;
     size_t arity;
+    YType result;
+    YType argument;
+} RandomBuiltin;
+
+static const RandomBuiltin random_builtins[] = {
+    {"random.int", 2, TYPE_INT, TYPE_INT},
+    {"random.float", 0, TYPE_FLOAT, TYPE_ERROR},
+    {"random.bool", 0, TYPE_BOOL, TYPE_ERROR},
+    {"random.seed", 1, TYPE_VOID, TYPE_INT}
+};
+
+static const RandomBuiltin *find_random_builtin(const char *name)
+{
+    for (size_t i = 0; i < sizeof(random_builtins) / sizeof(random_builtins[0]); i++) {
+        if (strcmp(name, random_builtins[i].name) == 0) return &random_builtins[i];
+    }
+    return NULL;
+}
+
+typedef struct {
+    const char *name;
+    size_t arity;
 } MathBuiltin;
 
 static const MathBuiltin math_builtins[] = {
@@ -1404,6 +1426,27 @@ static YType check_expr(Checker *checker, Expr *expr)
                     }
                 }
                 expr->type = string_builtin->result;
+                return expr->type;
+            }
+            const RandomBuiltin *random_builtin = find_random_builtin(expr->as.call.name);
+            if (random_builtin) {
+                if (expr->as.call.count != random_builtin->arity) {
+                    char suggestion[256];
+                    (void)snprintf(suggestion, sizeof(suggestion),
+                        "%s expects %zu argument(s), but received %zu.",
+                        random_builtin->name, random_builtin->arity, expr->as.call.count);
+                    diagnostic(c, expr->token, "error", "E2100",
+                               "Incorrect number of random function arguments.", suggestion);
+                }
+                for (size_t i = 0; i < expr->as.call.count; i++) {
+                    YType arg_type = check_expr(checker, expr->as.call.args[i]);
+                    if (arg_type != TYPE_ERROR && arg_type != random_builtin->argument) {
+                        diagnostic(c, expr->as.call.args[i]->token, "error", "E2101",
+                                   "This random function requires integer arguments.",
+                                   "Pass int values or integer literals.");
+                    }
+                }
+                expr->type = random_builtin->result;
                 return expr->type;
             }
             const MathBuiltin *math_builtin = find_math_builtin(expr->as.call.name);

@@ -10,6 +10,7 @@
 #include <ctype.h>
 #include <limits.h>
 #include <stddef.h>
+#include <time.h>
 #include <math.h>
 #include <errno.h>
 #include <sys/stat.h>
@@ -1763,6 +1764,51 @@ static size_t yl_bounds(int64_t index, size_t length) {
     }
     return (size_t)index;
 }
+static uint64_t yl_random_state = UINT64_C(0x9e3779b97f4a7c15);
+static bool yl_random_initialized = false;
+
+static void yl_random_seed(int64_t seed) {
+    yl_random_state = (uint64_t)seed;
+    if (yl_random_state == 0) yl_random_state = UINT64_C(0x9e3779b97f4a7c15);
+    yl_random_initialized = true;
+}
+
+static uint64_t yl_random_next(void) {
+    if (!yl_random_initialized) {
+        uint64_t seed = (uint64_t)time(NULL) ^ (uint64_t)(uintptr_t)&yl_random_state;
+        yl_random_state = seed ? seed : UINT64_C(0x9e3779b97f4a7c15);
+        yl_random_initialized = true;
+    }
+    uint64_t x = yl_random_state;
+    x ^= x >> 12;
+    x ^= x << 25;
+    x ^= x >> 27;
+    yl_random_state = x;
+    return x * UINT64_C(2685821657736338717);
+}
+
+static int64_t yl_random_int(int64_t minimum, int64_t maximum) {
+    if (minimum > maximum) yl_runtime_error("random.int minimum exceeds maximum");
+    uint64_t range = (uint64_t)maximum - (uint64_t)minimum + UINT64_C(1);
+    uint64_t value;
+    if (range == 0) {
+        value = yl_random_next();
+    } else {
+        uint64_t threshold = (uint64_t)(-range) % range;
+        do { value = yl_random_next(); } while (value < threshold);
+        value %= range;
+    }
+    return (int64_t)((uint64_t)minimum + value);
+}
+
+static double yl_random_float(void) {
+    return (double)(yl_random_next() >> 11) * (1.0 / 9007199254740992.0);
+}
+
+static bool yl_random_bool(void) {
+    return (yl_random_next() & UINT64_C(1)) != 0;
+}
+
 static double yl_math_clamp(double value, double low, double high) {
     if (low > high) yl_runtime_error("math.clamp lower bound exceeds upper bound");
     return fmin(fmax(value, low), high);
