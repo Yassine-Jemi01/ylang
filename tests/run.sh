@@ -485,7 +485,7 @@ if ./build/null-pointer-offset > build/null-pointer-offset.out 2>&1; then
     echo "FAIL: offsetting null did not trap" >&2
     exit 1
 fi
-grep -Fq "YLang runtime error: null pointer dereference" build/null-pointer-offset.out
+grep -Fq "YLang runtime error: null pointer arithmetic" build/null-pointer-offset.out
 
 # Raw int pointers and unsafe blocks: positive C emission/deref/write and negative boundary checks.
 cat > build/raw-pointer.yl <<'EOF'
