@@ -3424,3 +3424,15 @@ if ./build/ylang check build/unicode-ord-wrong-type.yl > build/unicode-ord-wrong
     exit 1
 fi
 grep -Fq 'std::ord expects a chr Unicode character' build/unicode-ord-wrong-type.out
+
+cat > build/unicode-chr-nul.yl <<'EOF'
+fn int main() {
+    let nul: chr = std::chr(0);
+    print(nul);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr-nul.yl -o build/unicode-chr-nul >/dev/null
+./build/unicode-chr-nul > build/unicode-chr-nul.out
+printf '\\000\\n' > build/unicode-chr-nul.expected
+cmp build/unicode-chr-nul.expected build/unicode-chr-nul.out
