@@ -50,7 +50,7 @@
 - Add fixed-width `\uNNNN` and `\UNNNNNNNN` Unicode escapes for quoted text and f-string literal segments, with scalar validation and UTF-8 encoding.
 
 - Migrate all source modules under `stdlib/` to the 2.4 return-type-first `fn` syntax and name-first parameter annotations; retain the existing runtime builtin contracts.
-- Migrate the 16 core and 10 optional YLanglings exercises, starters, and reference solutions to 2.4 declaration/function syntax; keep starter/reset pairs byte-identical.
+- Migrate the 16 core and 11 optional YLanglings exercises, starters, and reference solutions to 2.4 declaration/function syntax; keep starter/reset pairs byte-identical. Add an optional raw-pointer exercise covering the current `*int` / `*mut int` subset and `unsafe` operations.
 - Document the 2.4 standard-library source syntax in the English and Arabic online-book chapters.
 
 - Add the dependency-free `std.random` source module with inclusive integer ranges, `[0.0, 1.0)` floats, booleans, and deterministic seeding. The xorshift64* generator is not cryptographically secure.
