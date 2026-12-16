@@ -98,8 +98,8 @@ Write a small program that converts a string containing an integer into a numeri
 The 2.4 development syntax uses the same function form in application code and standard-library source modules. Put the return type before the function name, and put each parameter name before its type:
 
 ```ylang
-fn int count_lines(path: string) {
-    return io.line_count(path);
+fn bool path_exists(path: string) {
+    return io.file_exists(path);
 }
 
 fn void print_message(message: string) {
@@ -107,4 +107,4 @@ fn void print_message(message: string) {
 }
 ```
 
-Bindings are explicit: use `let name: Type` for immutable locals, `mut name: Type` for reassigned locals, and `const NAME: Type` for compile-time constants. Do not mix the 2.3 declaration form (`function name(Type value) -> Type`) with the 2.4 form. The 2.3 stable language specification remains unchanged; see the 2.4 syntax RFC and release roadmap for the development contract.
+Bindings are explicit: use `let name: Type` for immutable locals, `mut name: Type` for reassigned locals, and `const LIMIT: int` for compile-time constants. Do not mix the 2.3 declaration form (`function name(Type value) -> Type`) with the 2.4 form. The 2.3 stable language specification remains unchanged; see the 2.4 syntax RFC and release roadmap for the development contract.
