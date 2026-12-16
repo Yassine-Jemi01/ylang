@@ -1,6 +1,6 @@
 # YLang Debugger Design
 
-**Status: design proposal for the YLang 2.2 roadmap. No debugger command or VS Code debug configuration should be advertised as implemented until this specification is accepted and the implementation passes its tests.**
+**Status: historical design note, superseded by the implemented 2.4 CLI wrapper.** The current supported behavior and limitations are documented in [DEBUGGER.md](DEBUGGER.md). The original proposal below describes a broader Debug Adapter Protocol experience that is not implemented or promised for 2.4.
 
 ## Goal
 
