@@ -1451,7 +1451,7 @@ diff -u build/switch-basic.expected build/switch-basic.out
 ./build/ylang check examples/switch.yl >/dev/null
 ./build/ylang build examples/switch.yl -o build/test-switch-example >/dev/null
 ./build/test-switch-example > build/switch-example.out
-printf 'second\\n' > build/switch-example.expected
+printf 'second\n' > build/switch-example.expected
 diff -u build/switch-example.expected build/switch-example.out
 
 # Fixed-width selectors enforce case ranges, including signed minima and u32 maxima.
