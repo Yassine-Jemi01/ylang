@@ -240,6 +240,8 @@ struct ImportDecl {
     ImportName **names;
     size_t name_count;
     Module *target;
+    bool is_module_import;
+    char *module_alias;
 };
 
 struct Program {

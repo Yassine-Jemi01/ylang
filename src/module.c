@@ -12,6 +12,10 @@
 #define YLANG_MAX_MODULE_DEPTH 256U
 #define YLANG_MAX_MODULE_COUNT 1024U
 
+#ifndef YLANG_SHARE_DIR
+#define YLANG_SHARE_DIR "/usr/local/share/ylang"
+#endif
+
 static void set_module_context(Compiler *compiler, Module *module)
 {
     compiler->filename = module->path;
@@ -140,6 +144,8 @@ static char *canonical_join(Compiler *compiler, const char *directory,
 static char *resolve_import_path(Compiler *compiler, Module *from,
                                  const char *requested)
 {
+    if (strncmp(requested, "std.", 4U) == 0)
+        return resolve_std_module_path(compiler, requested);
     if (path_is_absolute(requested)) return canonical_path(compiler, requested);
 
     /* Prefer paths relative to the importing file. */
@@ -247,11 +253,16 @@ static bool module_owns_name(Module *module, const char *name)
            module_find_global(module, name) != NULL;
 }
 
-static bool imported_name_seen_before(Module *module, size_t import_index,
-                                      size_t name_index, const char *name)
+static bool import_binding_seen_before(Module *module, size_t import_index,
+                                       size_t name_index, const char *name)
 {
     for (size_t i = 0; i <= import_index; i++) {
         ImportDecl *import = module->program->imports[i];
+        if (import->is_module_import) {
+            if (i < import_index && import->module_alias &&
+                strcmp(import->module_alias, name) == 0) return true;
+            continue;
+        }
         size_t limit = i == import_index ? name_index : import->name_count;
         for (size_t j = 0; j < limit; j++)
             if (strcmp(import->names[j]->name, name) == 0) return true;
@@ -266,9 +277,21 @@ static bool bind_imports(Compiler *compiler, Module *module)
     for (size_t i = 0; i < module->program->import_count; i++) {
         ImportDecl *import = module->program->imports[i];
         Module *target = import->target;
+        if (import->is_module_import) {
+            const char *alias = import->module_alias ? import->module_alias : "";
+            if (alias[0] == '\0' ||
+                import_binding_seen_before(module, i, 0U, alias) ||
+                module_owns_name(module, alias)) {
+                diagnostic(compiler, import->token, "error", "E1025",
+                           "The imported module alias conflicts with another local binding.",
+                           "Choose a unique module alias or rename the local declaration.");
+                okay = false;
+            }
+            continue;
+        }
         for (size_t j = 0; j < import->name_count; j++) {
             ImportName *name = import->names[j];
-            if (imported_name_seen_before(module, i, j, name->name)) {
+            if (import_binding_seen_before(module, i, j, name->name)) {
                 diagnostic(compiler, name->token, "error", "E1025",
                            "This name is imported more than once into the same module.",
                            "Remove the duplicate import or use a distinct exported name.");

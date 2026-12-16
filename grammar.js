@@ -65,9 +65,13 @@ module.exports = grammar({
       ),
       optional("[]"), optional(seq("=", $._expression)), ";"
     ),
-    import_declaration: $ => seq("import", $.string, ";"),
+    import_declaration: $ => seq(
+      "import", choice($.string, $.module_path),
+      optional(seq("as", $.identifier)), ";"
+    ),
+    module_path: $ => seq($.identifier, repeat1(seq(".", $.identifier))),
     from_import_declaration: $ => seq(
-      "from", choice($.identifier, $.string),
+      "from", choice($.identifier, $.module_path, $.string),
       "import", commaSep1($.import_name), ";"
     ),
     import_name: $ => seq(

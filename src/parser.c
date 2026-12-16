@@ -685,6 +685,27 @@ static Expr *parse_primary(Parser *p)
                 Expr *member_expr = new_expr(p->compiler, EXPR_MEMBER, token);
                 member_expr->as.member.target = expr;
                 member_expr->as.member.name = token_copy(p->compiler, member);
+                if (match(p, TOKEN_LEFT_PAREN)) {
+                    StringBuilder qualified;
+                    sb_init(&qualified);
+                    sb_append(&qualified, name);
+                    sb_append(&qualified, ".");
+                    sb_append_n(&qualified, member.start, member.length);
+                    Expr *call = new_expr(p->compiler, EXPR_CALL, token);
+                    call->as.call.name = arena_strndup(&p->compiler->arena,
+                        qualified.data ? qualified.data : "", qualified.length);
+                    sb_destroy(&qualified);
+                    while (p->current.type != TOKEN_RIGHT_PAREN &&
+                           p->current.type != TOKEN_EOF) {
+                        Expr *arg = parse_expression(p);
+                        append_ptr(p->compiler, (void ***)&call->as.call.args,
+                                   &call->as.call.count, arg);
+                        if (!match(p, TOKEN_COMMA)) break;
+                    }
+                    consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after arguments.",
+                            "Add ')' after the last argument.");
+                    return call;
+                }
                 return member_expr;
             }
         }
@@ -1648,6 +1669,75 @@ static char *decode_import_path(Parser *p, Token token)
     return path;
 }
 
+static ImportDecl *parse_module_import(Parser *p, Token import_token)
+{
+    ImportDecl *import = arena_alloc(&p->compiler->arena, sizeof(*import));
+    import->is_module_import = true;
+    Token path_token = p->current;
+    if (p->current.type == TOKEN_STRING) {
+        advance_parser(p);
+        path_token = p->previous;
+        import->path = decode_import_path(p, path_token);
+    } else if (p->current.type == TOKEN_IDENTIFIER) {
+        StringBuilder path;
+        sb_init(&path);
+        bool expect_segment = true;
+        while (p->current.type == TOKEN_IDENTIFIER) {
+            Token segment = p->current;
+            advance_parser(p);
+            sb_append_n(&path, segment.start, segment.length);
+            expect_segment = false;
+            if (p->current.type != TOKEN_DOT) break;
+            sb_append(&path, ".");
+            advance_parser(p);
+            if (p->current.type != TOKEN_IDENTIFIER) {
+                diagnostic(p->compiler, p->current, "error", "E1020",
+                           "Expected a module name after '.'.",
+                           "Use a module path such as import std.math;.");
+                expect_segment = true;
+                break;
+            }
+            expect_segment = true;
+        }
+        import->path = expect_segment ?
+            arena_strndup(&p->compiler->arena, "", 0) :
+            arena_strndup(&p->compiler->arena, path.data ? path.data : "", path.length);
+        sb_destroy(&path);
+        if (import->path[0] == '\0')
+            diagnostic(p->compiler, path_token, "error", "E1020",
+                       "A module path cannot be empty.", "Provide a module name such as std.math.");
+    } else {
+        path_token = consume(p, TOKEN_STRING,
+            "Expected a module path after 'import'.",
+            "Use import std.math; or import \"./math.yl\" as math;.");
+        import->path = decode_import_path(p, path_token);
+    }
+    import->token = path_token.length ? path_token : import_token;
+    if (p->current.type == TOKEN_IDENTIFIER && token_is(&p->current, "as")) {
+        advance_parser(p);
+        Token alias = consume(p, TOKEN_IDENTIFIER,
+            "Expected a local module name after 'as'.",
+            "Use an alias such as import std.math as maths;.");
+        if (alias.length != 0U) import->module_alias = token_copy(p->compiler, alias);
+    } else {
+        const char *base = import->path;
+        for (const char *at = import->path; *at; at++)
+            if (*at == '.' || *at == '/' || *at == '\\') base = at + 1;
+        size_t length = strlen(base);
+        if (length > 3U && strcmp(base + length - 3U, ".yl") == 0) length -= 3U;
+        if (length == 0U)
+            diagnostic(p->compiler, import->token, "error", "E1020",
+                       "Could not infer a local name for this module.",
+                       "Add an explicit alias with 'as name'.");
+        else
+            import->module_alias = arena_strndup(&p->compiler->arena, base, length);
+    }
+    (void)consume(p, TOKEN_SEMICOLON,
+                  "Expected ';' after the module import.",
+                  "End the import declaration with ';'.");
+    return import;
+}
+
 static ImportDecl *parse_import(Parser *p, Token from_token)
 {
     ImportDecl *import = arena_alloc(&p->compiler->arena, sizeof(*import));
@@ -1781,6 +1871,13 @@ Program *parse_program(Compiler *c)
             Function *function = parse_extern_function(&p);
             if (function) append_ptr(c, (void ***)&program->functions,
                                     &program->function_count, function);
+        } else if (p.current.type == TOKEN_IDENTIFIER &&
+                   token_is(&p.current, "import")) {
+            Token import_token = p.current;
+            advance_parser(&p);
+            ImportDecl *import = parse_module_import(&p, import_token);
+            append_ptr(c, (void ***)&program->imports,
+                       &program->import_count, import);
         } else if (p.current.type == TOKEN_IDENTIFIER &&
                    token_is(&p.current, "from")) {
             Token from_token = p.current;
