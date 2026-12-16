@@ -11,4 +11,4 @@ Import it with `import std.random;` and use:
 
 The implementation uses a fast xorshift64* pseudo-random generator, not a cryptographically secure random source. Do not use it for passwords, tokens, keys, or other security-sensitive values. The default seed is initialized from the current time and process address; call `random.seed` when deterministic output is required.
 
-The lower-level compiler built-ins are `random.int`, `random.float`, `random.bool`, and `random.seed`. They are implementation primitives used by the standard-library wrappers.
+The lower-level compiler built-ins are `random.integer`, `random.float`, `random.bool`, and `random.seed`. They are implementation primitives used by the standard-library wrappers.
