@@ -3235,7 +3235,7 @@ diff -u build/random-basic.expected build/random-basic.out
 
 cat > build/random-wrong-arity.yl <<'EOF'
 fn int main() {
-    random.int(1);
+    random.integer(1);
     return 0;
 }
 EOF
@@ -3247,7 +3247,7 @@ grep -Fq 'E2100' build/random-wrong-arity.out
 
 cat > build/random-wrong-type.yl <<'EOF'
 fn int main() {
-    random.int(1.0, 2);
+    random.integer(1.0, 2);
     return 0;
 }
 EOF
@@ -3259,7 +3259,7 @@ grep -Fq 'E2101' build/random-wrong-type.out
 
 cat > build/random-invalid-range.yl <<'EOF'
 fn int main() {
-    random.int(20, 10);
+    random.integer(20, 10);
     return 0;
 }
 EOF
@@ -3271,4 +3271,4 @@ else
     status=$?
     test "$status" -eq 70
 fi
-grep -Fq 'random.int minimum exceeds maximum' build/random-invalid-range.out
+grep -Fq 'random.integer minimum exceeds maximum' build/random-invalid-range.out
