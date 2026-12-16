@@ -1447,6 +1447,57 @@ EOF
 printf 'two\neast\n1\n' > build/switch-basic.expected
 diff -u build/switch-basic.expected build/switch-basic.out
 
+# Fixed-width selectors enforce case ranges, including signed minima and u32 maxima.
+cat > build/switch-fixed-width.yl <<'EOF'
+function main() -> int {
+    let i8 small = i8(-128);
+    switch (small) {
+        case -128: print("i8-min"); break;
+        default: print("wrong-i8"); break;
+    }
+    let u32 wide = u32(4294967295);
+    switch (wide) {
+        case 4294967295: print("u32-max"); break;
+        default: print("wrong-u32"); break;
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/switch-fixed-width.yl >/dev/null
+./build/ylang build build/switch-fixed-width.yl -o build/test-switch-fixed-width >/dev/null
+./build/test-switch-fixed-width > build/switch-fixed-width.out
+printf 'i8-min\nu32-max\n' > build/switch-fixed-width.expected
+diff -u build/switch-fixed-width.expected build/switch-fixed-width.out
+
+cat > build/switch-case-range.yl <<'EOF'
+function main() -> int {
+    let i8 small = i8(1);
+    switch (small) {
+        case 128: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-case-range.yl > build/switch-case-range.out 2>&1; then
+    echo "FAIL: out-of-range switch case was accepted" >&2
+    exit 1
+fi
+grep -q 'E2184' build/switch-case-range.out
+
+cat > build/switch-u64-selector.yl <<'EOF'
+function main() -> int {
+    let u64 wide = u64(1);
+    switch (wide) { case 1: break; }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-u64-selector.yl > build/switch-u64-selector.out 2>&1; then
+    echo "FAIL: u64 switch selector was accepted" >&2
+    exit 1
+fi
+grep -q 'E2180' build/switch-u64-selector.out
+
+
 # break exits the nearest switch; continue still targets the nearest loop.
 cat > build/switch-nested-control.yl <<'EOF'
 function main() -> int {
