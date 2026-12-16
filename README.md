@@ -26,7 +26,7 @@ fn int main() {
 }
 ```
 
-The initial source standard library includes `std.math`, `std.random`, `std.string`, `std.io`, `std.path`, `std.binary`, `std.fs`, `std.json`, `std.http`, `std.env`, `std.terminal`, `std.image`, and `std.tui`, with optional `std.gui` (SDL2) and `std.voice` (SDL2_mixer). A source checkout resolves `std.*` from `stdlib/`; `make install` installs the modules under `share/ylang/stdlib`. External source modules can still use `YLANG_PATH`.
+The initial source standard library includes `std.math`, `std.random`, `std.string`, `std.io`, `std.path`, `std.binary`, `std.fs`, `std.json`, `std.http`, `std.env`, `std.terminal`, `std.image`, and `std.tui`, with optional `std.gui` (SDL2) and `std.voice` (SDL2_mixer). A source checkout resolves `std.*` from `stdlib/`; `make install` installs the modules under `share/ylang/stdlib`. External source modules can still use `YLANG_PATH`. See the [random module guide](docs/random.md) for seeding, ranges, and reproducible output.
 
 ## Release status
 
