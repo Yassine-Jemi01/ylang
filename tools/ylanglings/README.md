@@ -4,7 +4,7 @@ YLanglings is YLang's offline, compiler-backed learning track, inspired by Rustl
 It ships intentionally broken YLang source files. Learners edit each exercise,
 then use the real YLang compiler to check, build, and run their solution.
 
-YLanglings is included in the YLang 2.3 developer experience and release review.
+YLanglings is included in the YLang 2.4 developer experience and release review.
 It is a companion tool rather than a compiler dependency.
 
 ## Requirements
@@ -99,7 +99,7 @@ Add a broken starter under `exercises/` and a manifest entry containing:
 - `mode: check` only when the exercise is intentionally a compile-time API check
 - `optional: true` for challenges outside the core track
 
-Keep starter files small and focused on one learning objective. The 2.3
+Keep starter files small and focused on one learning objective. The 2.4
 manifest validator intentionally pins the curriculum at 16 core and 10 optional
 exercises; changing those counts requires updating the validator, contract tests,
 and release acceptance checklist in the same change. The YLanglings manifest
