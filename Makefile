@@ -161,9 +161,12 @@ install-gui: gui
 	install -m 644 stdlib/gui/gui.c '$(DESTDIR)$(PREFIX)/share/ylang/stdlib/gui/gui.c'
 	install -m 644 build/libylang_gui.a '$(DESTDIR)$(PREFIX)/lib/libylang_gui.a'
 
+STDLIB_MODULES := $(wildcard stdlib/*.yl)
+
 install: $(BIN)
-	install -d '$(DESTDIR)$(BINDIR)'
+	install -d '$(DESTDIR)$(BINDIR)' '$(DESTDIR)$(PREFIX)/share/ylang/stdlib'
 	install -m 755 $(BIN) '$(DESTDIR)$(BINDIR)/ylang'
+	install -m 644 $(STDLIB_MODULES) '$(DESTDIR)$(PREFIX)/share/ylang/stdlib/'
 
 install-ylanglings:
 	$(MAKE) -C tools/ylanglings install PREFIX="$(PREFIX)" BINDIR="$(BINDIR)" DATADIR="$(PREFIX)/share/ylanglings" PYTHON="$(PYTHON)"

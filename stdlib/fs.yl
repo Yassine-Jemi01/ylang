@@ -1,0 +1,9 @@
+function exists(string path) -> bool { return io.file_exists(path); }
+function read_text(string path) -> string { return io.read_file(path); }
+function read_text_owned(string path) -> owned_string { return io.read_file_owned(path); }
+function try_read_text(string path) -> owned_string { return io.try_read_file(path); }
+function write_text(string path, string content) -> bool { return io.write_file(path, content); }
+function write_text_atomic(string path, string content) -> bool {
+    return io.write_file_atomic(path, content);
+}
+function last_error() -> string { return io.last_error(); }

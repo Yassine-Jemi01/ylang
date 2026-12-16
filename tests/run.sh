@@ -1726,6 +1726,174 @@ EOF
 printf '11 22\n3\n7\n' > build/repeated-imports.expected
 diff -u build/repeated-imports.expected build/repeated-imports.out
 
+# Selective import aliases keep the source name separate from the local binding.
+cat > build/imports/alias-import.yl <<'EOF'
+from "./reusable.yl" import reusable_one as answer, reusable_counter as counter;
+function main() -> int {
+    print(answer());
+    print(counter);
+    return 0;
+}
+EOF
+./build/ylang build build/imports/alias-import.yl -o build/test-alias-import >/dev/null
+./build/test-alias-import > build/alias-import.out
+printf '11\n3\n' > build/alias-import.expected
+diff -u build/alias-import.expected build/alias-import.out
+
+cat > build/imports/alias-original-hidden.yl <<'EOF'
+from "./reusable.yl" import reusable_one as answer;
+function main() -> int { return reusable_one(); }
+EOF
+if ./build/ylang check build/imports/alias-original-hidden.yl > build/alias-original-hidden.out 2>&1; then
+    echo "FAIL: the original source name remained visible after aliasing" >&2
+    exit 1
+fi
+grep -Fq 'Call to an unknown function' build/alias-original-hidden.out
+
+cat > build/imports/duplicate-alias.yl <<'EOF'
+from "./reusable.yl" import reusable_one as selected;
+from "./reusable.yl" import reusable_two as selected;
+function main() -> int { return 0; }
+EOF
+if ./build/ylang check build/imports/duplicate-alias.yl > build/duplicate-alias.out 2>&1; then
+    echo "FAIL: duplicate selective-import aliases were accepted" >&2
+    exit 1
+fi
+grep -Fq 'E1025' build/duplicate-alias.out
+
+cat > build/imports/alias-local-collision.yl <<'EOF'
+from "./reusable.yl" import reusable_one as selected;
+function selected() -> int { return 99; }
+function main() -> int { return 0; }
+EOF
+if ./build/ylang check build/imports/alias-local-collision.yl > build/alias-local-collision.out 2>&1; then
+    echo "FAIL: an import alias colliding with a local declaration was accepted" >&2
+    exit 1
+fi
+grep -Fq 'E1025' build/alias-local-collision.out
+
+# Whole-module imports support local paths, explicit aliases, and inferred basenames.
+cat > build/imports/module-alias.yl <<'EOF'
+import "./reusable.yl" as helpers;
+import "./reusable.yl";
+function main() -> int {
+    print(helpers.reusable_one());
+    print(reusable.reusable_two());
+    return 0;
+}
+EOF
+./build/ylang build build/imports/module-alias.yl -o build/test-module-alias >/dev/null
+./build/test-module-alias > build/module-alias.out
+printf '11\n22\n' > build/module-alias.expected
+diff -u build/module-alias.expected build/module-alias.out
+
+# Standard-library imports resolve with an empty YLANG_PATH.
+cat > build/imports/std-selective.yl <<'EOF'
+from std.math import sqrt as root;
+from std.string import length as text_length, upper as uppercase;
+import std.math as maths;
+function main() -> int {
+    print(root(25.0));
+    print(maths.sqrt(81.0));
+    print(text_length("ylang"), uppercase("ylang"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-selective.yl -o build/test-std-selective >/dev/null
+./build/test-std-selective > build/std-selective.out
+grep -Fqx '5' build/std-selective.out
+grep -Fqx '9' build/std-selective.out
+grep -Fqx '5 YLANG' build/std-selective.out
+
+cat > build/imports/std-default-alias.yl <<'EOF'
+import std.math;
+function main() -> int {
+    print(math.sqrt(49.0));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-default-alias.yl -o build/test-std-default-alias >/dev/null
+./build/test-std-default-alias > build/std-default-alias.out
+grep -Fqx '7' build/std-default-alias.out
+
+cat > build/imports/std-io-json.yl <<'EOF'
+from std.json import valid as json_valid;
+from std.path import basename as path_basename;
+function main() -> int {
+    print(json_valid("{}"));
+    print(path_basename("folder/file.txt"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-io-json.yl -o build/test-std-io-json >/dev/null
+./build/test-std-io-json > build/std-io-json.out
+grep -Fqx 'true' build/std-io-json.out
+grep -Fqx 'file.txt' build/std-io-json.out
+
+cat > build/imports/std-io.yl <<'EOF'
+from std.io import write_file as save_text, read_file as load_text;
+function main() -> int {
+    print(save_text("build/std-io-file.txt", "direct-io"));
+    print(load_text("build/std-io-file.txt"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-io.yl -o build/test-std-io >/dev/null
+./build/test-std-io > build/std-io.out
+grep -Fqx 'true' build/std-io.out
+grep -Fqx 'direct-io' build/std-io.out
+
+printf 'ABC' > build/std-binary-input.bin
+cat > build/imports/std-binary.yl <<'EOF'
+from std.binary import size as file_size, read_u8;
+function main() -> int {
+    print(file_size("build/std-binary-input.bin"));
+    print(read_u8("build/std-binary-input.bin", 1));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-binary.yl -o build/test-std-binary >/dev/null
+./build/test-std-binary > build/std-binary.out
+grep -Fqx '3' build/std-binary.out
+grep -Fqx '66' build/std-binary.out
+
+cat > build/imports/std-filesystem.yl <<'EOF'
+from std.fs import write_text as save_text, read_text as load_text;
+function main() -> int {
+    print(save_text("build/std-fs-file.txt", "works"));
+    print(load_text("build/std-fs-file.txt"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-filesystem.yl -o build/test-std-filesystem >/dev/null
+./build/test-std-filesystem > build/std-filesystem.out
+grep -Fqx 'true' build/std-filesystem.out
+grep -Fqx 'works' build/std-filesystem.out
+
+# Check optional modules without performing I/O, network, GUI, or audio side effects.
+cat > build/imports/std-tui-image.yl <<'EOF'
+import std.tui as terminal_ui;
+from std.image import open as open_image;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-tui-image.yl >/dev/null
+
+cat > build/imports/std-optional-runtimes.yl <<'EOF'
+from std.gui import init as gui_init;
+from std.voice import init as voice_init;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-optional-runtimes.yl >/dev/null
+
+cat > build/imports/std-http-env-terminal-game2d.yl <<'EOF'
+import std.http;
+import std.env;
+import std.terminal;
+import std.game2d as game2d;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-http-env-terminal-game2d.yl >/dev/null
+
 # Quoted import paths must preserve spaces in filenames.
 cat > "build/imports/string tools.yl" <<'EOF'
 function spaced_import() -> string { return "path with spaces"; }

@@ -1,0 +1,13 @@
+function length(string value) -> int { return string.length(value); }
+function own(string value) -> owned_string { return string.own(value); }
+function contains(string value, string needle) -> bool { return string.contains(value, needle); }
+function starts_with(string value, string prefix) -> bool { return string.starts_with(value, prefix); }
+function ends_with(string value, string suffix) -> bool { return string.ends_with(value, suffix); }
+function concat(string left, string right) -> string { return string.concat(left, right); }
+function replace(string value, string needle, string replacement) -> string {
+    return string.replace(value, needle, replacement);
+}
+function upper(string value) -> string { return string.upper(value); }
+function lower(string value) -> string { return string.lower(value); }
+function parse_int(string value) -> int { return string.parse_int(value); }
+function is_int(string value) -> bool { return string.is_int(value); }

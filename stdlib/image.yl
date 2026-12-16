@@ -1,0 +1,1 @@
+function open(string path) -> bool { return image.open(path); }

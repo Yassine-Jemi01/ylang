@@ -1,0 +1,11 @@
+function read_line() -> string { return io.read_line(); }
+function read_line_owned() -> owned_string { return io.read_line_owned(); }
+function read_file(string path) -> string { return io.read_file(path); }
+function read_file_owned(string path) -> owned_string { return io.read_file_owned(path); }
+function try_read_file(string path) -> owned_string { return io.try_read_file(path); }
+function write_file(string path, string content) -> bool { return io.write_file(path, content); }
+function write_file_atomic(string path, string content) -> bool {
+    return io.write_file_atomic(path, content);
+}
+function file_exists(string path) -> bool { return io.file_exists(path); }
+function last_error() -> string { return io.last_error(); }

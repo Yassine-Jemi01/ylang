@@ -50,7 +50,9 @@
           make CC=${pkgs.stdenv.cc}/bin/cc PREFIX="$out" install
 
           install -d "$out/share/ylang" "$out/include/ylang" "$out/share/doc/ylang"
-          cp -R stdlib "$out/share/ylang/stdlib"
+          # make install already places top-level modules here. Copy the rest
+          # of the source tree into the same directory without nesting stdlib/.
+          cp -R stdlib/. "$out/share/ylang/stdlib/"
           cp -R include/ylang/. "$out/include/ylang/"
           install -m 0644 README.md CHANGELOG.md LICENSE "$out/share/doc/ylang/"
           version="$(tr -d '\r\n' < VERSION)"
@@ -62,7 +64,6 @@
           done
 
           wrapProgram "$out/bin/ylang" \
-            --set YLANG_PATH "$out/share/ylang/stdlib" \
             --prefix PATH : "${pkgs.lib.makeBinPath [
               pkgs.gcc
               pkgs.clang
@@ -71,6 +72,19 @@
             ]}" \
             --prefix PKG_CONFIG_PATH : "${pkgs.curl.dev}/lib/pkgconfig" \
             --prefix LD_LIBRARY_PATH : "${pkgs.curl}/lib"
+
+          # Verify std.* resolution against the installed package path, not
+          # the source checkout or YLANG_PATH.
+          cat > "$TMPDIR/std-import-smoke.yl" <<'EOF'
+from std.math import sqrt as root;
+fn int main() {
+    print(root(25.0));
+    return 0;
+}
+EOF
+          env -u YLANG_PATH "$out/bin/ylang" build \
+            "$TMPDIR/std-import-smoke.yl" -o "$TMPDIR/std-import-smoke"
+          test "$("$TMPDIR/std-import-smoke")" = "5"
 
           runHook postInstall
         '';

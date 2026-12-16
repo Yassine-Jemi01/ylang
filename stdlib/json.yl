@@ -1,0 +1,19 @@
+function parse(string text) -> owned_string { return json.parse(text); }
+function stringify(string value) -> owned_string { return json.stringify(value); }
+function pretty(string value) -> owned_string { return json.pretty(value); }
+function object() -> owned_string { return json.object(); }
+function array() -> owned_string { return json.array(); }
+function set(string value, string key, string replacement) -> owned_string { return json.set(value, key, replacement); }
+function remove(string value, string key) -> owned_string { return json.remove(value, key); }
+function push(string value, string item) -> owned_string { return json.push(value, item); }
+function valid(string value) -> bool { return json.valid(value); }
+function get(string value, string key) -> owned_string { return json.get(value, key); }
+function get_string(string value, string key) -> owned_string { return json.get_string(value, key); }
+function get_int(string value, string key) -> int { return json.get_int(value, key); }
+function get_float(string value, string key) -> float { return json.get_float(value, key); }
+function get_bool(string value, string key) -> bool { return json.get_bool(value, key); }
+function has(string value, string key) -> bool { return json.has(value, key); }
+function array_length(string value) -> int { return json.array_length(value); }
+function at(string value, int index) -> owned_string { return json.at(value, index); }
+function escape(string value) -> owned_string { return json.escape(value); }
+function last_error() -> string { return json.last_error(); }

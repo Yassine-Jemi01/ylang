@@ -187,7 +187,19 @@ static Function *resolve_function(Checker *checker, const char *name)
     Function *local = module_local_function(checker->module, name);
     if (local) return local;
     ImportName *symbol = module_imported_name(checker->module, name);
-    return symbol ? symbol->function : NULL;
+    if (symbol) return symbol->function;
+    const char *dot = strchr(name, '.');
+    if (!dot || dot == name || dot[1] == '\0' || strchr(dot + 1, '.') != NULL)
+        return NULL;
+    size_t alias_length = (size_t)(dot - name);
+    for (size_t i = 0; i < checker->module->program->import_count; i++) {
+        ImportDecl *import = checker->module->program->imports[i];
+        if (!import->is_module_import || !import->module_alias ||
+            strlen(import->module_alias) != alias_length ||
+            strncmp(import->module_alias, name, alias_length) != 0) continue;
+        return module_local_function(import->target, dot + 1);
+    }
+    return NULL;
 }
 
 static const char *nearest_function(Checker *checker, const char *name)
@@ -2733,7 +2745,16 @@ bool check_program(Compiler *c)
                                "Rename the local declaration or import the name only once.");
                     continue;
                 }
-                (void)scope_add(&checker, globals, symbol->variable);
+                /* Keep the defining C storage name, but create a separate local
+                   binding for an imported alias and its flow-analysis state. */
+                VarDecl *visible = symbol->variable;
+                if (strcmp(visible->name, symbol->name) != 0) {
+                    visible = arena_alloc(&c->arena, sizeof(*visible));
+                    *visible = *symbol->variable;
+                    visible->token = symbol->token;
+                    visible->name = symbol->name;
+                }
+                (void)scope_add(&checker, globals, visible);
             }
         }
     }

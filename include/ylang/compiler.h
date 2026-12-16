@@ -228,7 +228,8 @@ struct StructDecl {
 
 struct ImportName {
     Token token;
-    char *name;
+    char *source_name; /* Name declared by the imported module. */
+    char *name;        /* Name visible in the importing module (possibly an alias). */
     Function *function;
     VarDecl *variable;
 };
@@ -239,6 +240,8 @@ struct ImportDecl {
     ImportName **names;
     size_t name_count;
     Module *target;
+    bool is_module_import;
+    char *module_alias;
 };
 
 struct Program {

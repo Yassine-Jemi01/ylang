@@ -1,0 +1,23 @@
+function init() -> bool { return gui.init(); }
+function create_window(string title, int width, int height) -> bool {
+    return gui.create_window(title, width, height);
+}
+function poll() -> bool { return gui.poll(); }
+function key_down(string key) -> bool { return gui.key_down(key); }
+function mouse_x() -> int { return gui.mouse_x(); }
+function mouse_y() -> int { return gui.mouse_y(); }
+function mouse_button_down(int button) -> bool {
+    return gui.mouse_button_down(button);
+}
+function ticks_ms() -> int { return gui.ticks_ms(); }
+function clear(int red, int green, int blue) -> bool {
+    return gui.clear(red, green, blue);
+}
+function draw_rect(int x, int y, int width, int height,
+                   int red, int green, int blue) -> bool {
+    return gui.draw_rect(x, y, width, height, red, green, blue);
+}
+function present() -> bool { return gui.present(); }
+function last_error() -> string { return gui.last_error(); }
+function close() -> void { gui.close(); }
+function shutdown() -> void { gui.shutdown(); }
