@@ -470,6 +470,11 @@ static void emit_temp_declarations_stmt(Compiler *compiler, FILE *out,
             for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++)
                 emit_temp_declarations_stmt(compiler, out, stmt->as.match_stmt.arms[i]->body, indent);
             break;
+        case STMT_SWITCH:
+            emit_temp_declarations_expr(compiler, out, stmt->as.switch_stmt.value, indent);
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++)
+                emit_temp_declarations_stmt(compiler, out, stmt->as.switch_stmt.arms[i]->body, indent);
+            break;
         case STMT_UNSAFE:
             emit_temp_declarations_stmt(compiler, out, stmt->as.unsafe_body, indent);
             break;
