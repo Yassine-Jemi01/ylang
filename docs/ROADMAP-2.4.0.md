@@ -75,6 +75,7 @@ The checks below apply to one exact release-candidate commit. Passing an earlier
 - [x] Windows UCRT64, YSPM package lifecycle, editor diagnostics, Zed Tree-sitter, homepage, and online-book/website integrity jobs pass on the same current head.
 - [x] Nix Flake build/test/package/profile/development-shell workflow passes on the same current head.
 - [x] The canonical roadmap/changelog and generated book copies in the documentation refresh passed post-refresh CI on `1a26dbc8abd947b032a02fd4e171cf7514253df2` (GitHub Actions run `49806173097`; Nix run `49806173239`).
+- [ ] C-like `switch` passes integer/enum selector, constant-label, duplicate/default, no-fallthrough, evaluation-order, nested break/continue, owned-resource cleanup, Tree-sitter, GCC/Clang, and sanitizer tests on the exact final head.
 - [ ] General `*T` / `*mut T` pointers pass positive/negative semantic fixtures, generated-C inspection, GCC/Clang execution, null traps, and ASan/UBSan.
 - [ ] Generic functions/types, `impl`, trait constraints, operator traits, and `Index`/`IndexMut` pass compile-time diagnostics and monomorphized C-backend tests.
 - [ ] PR review is complete; no independent review is recorded yet. Keep this PR Draft and do not merge or publish until a separate release authorization.
