@@ -69,7 +69,7 @@ This roadmap is a long-term capability target, not a claim that every project ca
 ## Initial implementation order
 
 1. Establish this branch and freeze the 2.4 capability contract.
-2. Audit the current lexer, parser, semantic checker, AST, C generator, NASM feature gates, and tests for the P0 integer/bitwise work.
+2. Audit the current lexer, parser, semantic checker, AST, C generator, backend feature gates, and tests for the P0 integer/bitwise work.
 3. Add fixed-width integer types and bitwise operators in a minimal vertical slice: lexer → parser → AST → semantic analysis → C codegen → runtime/diagnostic tests.
 4. Implement the already documented FFI v1 contract as a separate vertical slice, including linker configuration and C/Rust proof fixtures.
 5. Expand arrays and memory semantics only after the required representation and lifetime rules are approved by tests.
