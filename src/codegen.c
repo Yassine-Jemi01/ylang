@@ -731,6 +731,10 @@ static const char *builtin_c_name(const char *name)
 {
     const char *math_name = math_c_name(name);
     if (math_name) return math_name;
+    if (strcmp(name, "random.int") == 0) return "yl_random_int";
+    if (strcmp(name, "random.float") == 0) return "yl_random_float";
+    if (strcmp(name, "random.bool") == 0) return "yl_random_bool";
+    if (strcmp(name, "random.seed") == 0) return "yl_random_seed";
     if (strcmp(name, "json.parse") == 0) return "yl_json_parse";
     if (strcmp(name, "json.stringify") == 0) return "yl_json_stringify";
     if (strcmp(name, "json.pretty") == 0) return "yl_json_pretty";
