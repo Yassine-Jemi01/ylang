@@ -447,6 +447,30 @@ static Expr *parse_fstring(Parser *p, Token token)
     while (pos < length) {
         char ch = inside[pos];
         if (ch == '\\' && pos + 1 < length) {
+            if (inside[pos + 1U] == 'u' || inside[pos + 1U] == 'U') {
+                unsigned char encoded[4];
+                size_t encoded_length = 0U;
+                size_t consumed = 0U;
+                if (!decode_unicode_escape_sequence(inside + pos + 1U,
+                                                    length - pos - 1U,
+                                                    encoded, &encoded_length,
+                                                    &consumed)) {
+                    diagnostic(p->compiler, token, "error", "E2016",
+                               "Invalid Unicode escape sequence in f-string.",
+                               "Use \\u followed by four hex digits or \\U followed by eight valid Unicode scalar hex digits.");
+                    pos += 2U;
+                } else {
+                    if (encoded_length == 1U && encoded[0] == 0U) {
+                        diagnostic(p->compiler, token, "error", "E2015",
+                                   "F-string text cannot contain NUL bytes.",
+                                   "Use a byte buffer for binary data; keep string values NUL-free.");
+                    }
+                    sb_append_n(&text, (const char *)encoded, encoded_length);
+                    pos += consumed + 1U;
+                }
+                continue;
+            }
+
             unsigned char decoded = 0;
             size_t consumed = 0;
             if (decode_escape_sequence(inside + pos + 1, length - pos - 1,
