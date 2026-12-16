@@ -141,6 +141,42 @@ static char *canonical_join(Compiler *compiler, const char *directory,
     return canonical_path(compiler, joined);
 }
 
+static char *resolve_std_module_path(Compiler *compiler,
+                                        const char *requested)
+{
+    const char *module = requested + 4U;
+    if (strncmp(requested, "std.", 4U) != 0 || *module == '\0') return NULL;
+
+    size_t length = strlen(module);
+    if (length > SIZE_MAX - 4U) return NULL;
+    char *relative = arena_alloc(&compiler->arena, length + 4U);
+    for (size_t i = 0; i < length; i++) {
+        unsigned char ch = (unsigned char)module[i];
+        if (ch == '.') {
+            relative[i] = '/';
+        } else if ((ch >= 'a' && ch <= 'z') ||
+                   (ch >= 'A' && ch <= 'Z') ||
+                   (ch >= '0' && ch <= '9') || ch == '_') {
+            relative[i] = (char)ch;
+        } else {
+            errno = EINVAL;
+            return NULL;
+        }
+    }
+    memcpy(relative + length, ".yl", 4U);
+
+    /* Prefer the repository's source tree; this path is independent of
+       YLANG_PATH and therefore deterministic for std.* imports. */
+    char *resolved = canonical_join(compiler, "stdlib", 6U, relative);
+    if (resolved) return resolved;
+
+    /* Installed builds place modules below share/ylang/stdlib. */
+    char *installed = canonical_join(compiler, YLANG_SHARE_DIR,
+                                     strlen(YLANG_SHARE_DIR), "stdlib");
+    if (!installed) return NULL;
+    return canonical_join(compiler, installed, strlen(installed), relative);
+}
+
 static char *resolve_import_path(Compiler *compiler, Module *from,
                                  const char *requested)
 {
