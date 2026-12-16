@@ -262,6 +262,11 @@ static bool ffi_abi_type(YType type)
 
 static bool fit_fixed_integer_literal(Compiler *c, Expr *expr, YType target);
 
+static bool is_raw_pointer_type(YType type)
+{
+    return type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT;
+}
+
 static bool is_string_type(YType type)
 {
     return type == TYPE_STRING || type == TYPE_BORROWED_STRING ||
@@ -708,6 +713,7 @@ static YType check_expr(Checker *checker, Expr *expr)
             return expr->type;
         }
         case EXPR_BOOL: expr->type = TYPE_BOOL; return expr->type;
+        case EXPR_NULL: expr->type = TYPE_NULL; return expr->type;
         case EXPR_STRING: {
             unsigned char *bytes = NULL;
             size_t length = 0U;
@@ -904,6 +910,10 @@ static YType check_expr(Checker *checker, Expr *expr)
                 diagnostic(c, right_expr->token, "error", "E2115",
                            "Assigning an owned_string variable would copy ownership.",
                            "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
+            }
+            if (right == TYPE_NULL && is_raw_pointer_type(target_type)) {
+                right = target_type;
+                right_expr->type = target_type;
             }
             if (right != TYPE_ERROR && target_type != TYPE_ERROR && right != target_type) {
                 if (is_fixed_integer_type(target_type) &&
@@ -1115,6 +1125,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             if (op == TOKEN_EQUAL_EQUAL || op == TOKEN_BANG_EQUAL) {
+                if (left == TYPE_NULL && is_raw_pointer_type(right)) {
+                    left = right;
+                    expr->as.binary.left->type = right;
+                } else if (right == TYPE_NULL && is_raw_pointer_type(left)) {
+                    right = left;
+                    expr->as.binary.right->type = left;
+                }
                 bool comparable_string_pair = is_string_type(left) && is_string_type(right);
                 bool tuple_pair = left == right && ylang_type_is_tuple(c, left) &&
                                   sema_equality_supported(c, left, 0U);
@@ -2407,6 +2424,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                         }
                     }
                     init_type = var->type;
+                }
+                if (init_type == TYPE_NULL && is_raw_pointer_type(var->type)) {
+                    init_type = var->type;
+                    var->initializer->type = var->type;
                 }
                 if (init_type != TYPE_ERROR && init_type != var->type) {
                     char suggestion[256];
