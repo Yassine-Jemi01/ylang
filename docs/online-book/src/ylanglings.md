@@ -46,9 +46,10 @@ progress, while `next` shows the first incomplete core exercise. Use `next --opt
 ## Learning path
 
 The core track contains 16 exercises. It starts with program structure,
-variables and types, and mutability, then moves through conditions, loops,
-functions, arrays, structs, enums, strings, modules, f-string interpolation,
-explicit conversions, loop control, and text file I/O.
+variables and types, and mutability, then moves through conditions (including
+`&&`, `||`, and `!`), loops, functions, arrays, structs, enums, strings and
+Unicode scalar characters (`chr`), modules, f-string interpolation, explicit
+conversions, loop control, and text file I/O.
 
 The optional track contains 10 challenges for nested loops, enum logic,
 struct functions, JSON parsing, Binary I/O, HTTP Streaming, terminal UI,
