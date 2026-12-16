@@ -39,6 +39,7 @@ The initial standard-library source modules wrap APIs already present in YLang's
 | Module | Initial API coverage |
 |---|---|
 | `std.math` | Trigonometry, exponentials, rounding, min/max, hypot, clamp |
+| `std.random` | Seeded pseudo-random integers, floats, and booleans |
 | `std.string` | Length, ownership conversion, search, concatenation, replacement, case conversion, integer parsing |
 | `std.io` | Text input/output, file read/write, atomic writes, error access |
 | `std.path` | Existence, basename, extension |
