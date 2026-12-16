@@ -51,8 +51,8 @@ C Backend هو مسار توليد الكود الوحيد المدعوم. نج�
 تستخدم صياغة التطوير 2.4 الشكل نفسه لتعريف الدوال في البرامج ووحدات المكتبة القياسية. يوضع نوع الإرجاع قبل اسم الدالة، ويوضع اسم كل وسيط قبل نوعه:
 
 ```ylang
-fn int count_lines(path: string) {
-    return io.line_count(path);
+fn bool path_exists(path: string) {
+    return io.file_exists(path);
 }
 
 fn void print_message(message: string) {
@@ -60,4 +60,4 @@ fn void print_message(message: string) {
 }
 ```
 
-التصريحات صريحة: استخدم `let name: Type` للمتغير غير القابل لإعادة الإسناد، و`mut name: Type` للمتغير القابل للتغيير، و`const NAME: Type` للثوابت وقت الترجمة. لا تخلط صياغة 2.3 (`function name(Type value) -> Type`) بصياغة 2.4. تبقى مواصفات 2.3 المستقرة دون تغيير؛ راجع RFC الصياغة وخارطة إصدار 2.4 لمعرفة عقد التطوير.
+التصريحات صريحة: استخدم `let name: Type` للمتغير غير القابل لإعادة الإسناد، و`mut name: Type` للمتغير القابل للتغيير، و`const LIMIT: int` للثوابت وقت الترجمة. لا تخلط صياغة 2.3 (`function name(Type value) -> Type`) بصياغة 2.4. تبقى مواصفات 2.3 المستقرة دون تغيير؛ راجع RFC الصياغة وخارطة إصدار 2.4 لمعرفة عقد التطوير.
