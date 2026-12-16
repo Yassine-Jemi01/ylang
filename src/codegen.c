@@ -282,6 +282,11 @@ static void assign_stmt_codegen_ids(Stmt *stmt, size_t *next_id)
             for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++)
                 assign_stmt_codegen_ids(stmt->as.match_stmt.arms[i]->body, next_id);
             break;
+        case STMT_SWITCH:
+            assign_expr_codegen_ids(stmt->as.switch_stmt.value, next_id);
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++)
+                assign_stmt_codegen_ids(stmt->as.switch_stmt.arms[i]->body, next_id);
+            break;
         case STMT_UNSAFE:
             assign_stmt_codegen_ids(stmt->as.unsafe_body, next_id);
             break;
@@ -1779,6 +1784,9 @@ typedef struct {
     size_t *loop_marks;
     size_t loop_count;
     size_t loop_capacity;
+    size_t *break_marks;
+    size_t break_count;
+    size_t break_capacity;
     unsigned statement_depth;
 } CodegenContext;
 
@@ -1891,6 +1899,34 @@ static void push_loop_mark(CodegenContext *ctx)
 static void pop_loop_mark(CodegenContext *ctx)
 {
     if (ctx->loop_count > 0U) ctx->loop_count--;
+}
+
+static void push_break_mark(CodegenContext *ctx)
+{
+    if (ctx->break_count == ctx->break_capacity) {
+        size_t capacity = ctx->break_capacity ? ctx->break_capacity * 2U : 8U;
+        if (capacity < ctx->break_capacity ||
+            capacity > SIZE_MAX / sizeof(*ctx->break_marks)) codegen_fatal_out_of_memory();
+        size_t *grown = realloc(ctx->break_marks, capacity * sizeof(*grown));
+        if (!grown) codegen_fatal_out_of_memory();
+        ctx->break_marks = grown;
+        ctx->break_capacity = capacity;
+    }
+    ctx->break_marks[ctx->break_count++] = ctx->scope_count;
+}
+
+static void pop_break_mark(CodegenContext *ctx)
+{
+    if (ctx->break_count > 0U) ctx->break_count--;
+}
+
+static void emit_cleanup_to_break_mark(CodegenContext *ctx, unsigned indent)
+{
+    if (ctx->break_count == 0U) return;
+    size_t mark = ctx->break_marks[ctx->break_count - 1U];
+    for (size_t i = ctx->scope_count; i > mark; i--) {
+        emit_cleanup_scope_frame(ctx, &ctx->scopes[i - 1U], indent);
+    }
 }
 
 static void emit_cleanup_to_loop_mark(CodegenContext *ctx, unsigned indent)
@@ -2059,7 +2095,9 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
         case STMT_LOOP:
             emit_indent(out, indent); fputs("for (;;)\n", out);
             push_loop_mark(ctx);
+            push_break_mark(ctx);
             emit_control_body(ctx, stmt->as.loop_body, indent);
+            pop_break_mark(ctx);
             pop_loop_mark(ctx);
             break;
         case STMT_WHILE:
@@ -2067,7 +2105,9 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
             emit_condition_to_file(out, stmt->as.while_stmt.condition);
             fputc('\n', out);
             push_loop_mark(ctx);
+            push_break_mark(ctx);
             emit_control_body(ctx, stmt->as.while_stmt.body, indent);
+            pop_break_mark(ctx);
             pop_loop_mark(ctx);
             break;
         case STMT_FOR:
@@ -2083,13 +2123,15 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
                 emit_expr_to_file(out, stmt->as.for_stmt.increment);
             fputs(")\n", out);
             push_loop_mark(ctx);
+            push_break_mark(ctx);
             emit_control_body(ctx, stmt->as.for_stmt.body, indent + 1U);
+            pop_break_mark(ctx);
             pop_loop_mark(ctx);
             pop_owned_scope(ctx, indent + 1U, true);
             emit_indent(out, indent); fputs("}\n", out);
             break;
         case STMT_BREAK:
-            emit_cleanup_to_loop_mark(ctx, indent);
+            emit_cleanup_to_break_mark(ctx, indent);
             emit_indent(out, indent); fputs("break;\n", out);
             break;
         case STMT_CONTINUE:
@@ -2133,6 +2175,38 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
                 emit_control_body(ctx, arm->body, indent + 1U);
             }
             emit_indent(out, indent); fputs("}\n", out);
+            break;
+        }
+        case STMT_SWITCH: {
+            char switch_name[96];
+            (void)snprintf(switch_name, sizeof(switch_name), "yl_switch_%zu_%zu",
+                           stmt->token.line, stmt->token.column);
+            emit_indent(out, indent); fputs("{\\n", out);
+            emit_indent(out, indent + 1U);
+            fprintf(out, "int64_t %s = (int64_t)(", switch_name);
+            emit_expr_to_file(out, stmt->as.switch_stmt.value);
+            fputs(");\\n", out);
+            emit_indent(out, indent + 1U);
+            fprintf(out, "switch (%s) {\\n", switch_name);
+            push_break_mark(ctx);
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+                SwitchArm *arm = stmt->as.switch_stmt.arms[i];
+                emit_indent(out, indent + 2U);
+                if (arm->is_default) {
+                    fputs("default:\\n", out);
+                } else {
+                    uint64_t bits = 0U;
+                    memcpy(&bits, &arm->constant_value, sizeof(bits));
+                    fprintf(out, "case ((int64_t)UINT64_C(0x%016llX)):\\n",
+                            (unsigned long long)bits);
+                }
+                emit_control_body(ctx, arm->body, indent + 2U);
+                emit_indent(out, indent + 2U);
+                fputs("break;\\n", out);
+            }
+            pop_break_mark(ctx);
+            emit_indent(out, indent + 1U); fputs("}\\n", out);
+            emit_indent(out, indent); fputs("}\\n", out);
             break;
         }
         case STMT_UNSAFE:
@@ -2442,13 +2516,17 @@ bool generate_c(Compiler *c, const char *path)
             .scope_capacity = 0U,
             .loop_marks = NULL,
             .loop_count = 0U,
-            .loop_capacity = 0U
+            .loop_capacity = 0U,
+            .break_marks = NULL,
+            .break_count = 0U,
+            .break_capacity = 0U
         };
         /* Keep the source function body's block scope, including parameter shadowing rules. */
         emit_stmt(&context, fn->body, 1U);
         emit_cleanup_function_owned(&context, 1U);
         free(context.scopes);
         free(context.loop_marks);
+        free(context.break_marks);
         fputs("}\n\n", out);
     }
 
