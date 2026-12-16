@@ -1,12 +1,12 @@
-function init() -> bool { return voice.init(); }
-function play(string path) -> bool { return voice.play(path); }
-function play_stream(http_stream stream) -> bool { return voice.play_stream(stream); }
-function pause() -> void { voice.pause(); }
-function resume() -> void { voice.resume(); }
-function stop() -> void { voice.stop(); }
-function is_playing() -> bool { return voice.is_playing(); }
-function is_paused() -> bool { return voice.is_paused(); }
-function is_finished() -> bool { return voice.is_finished(); }
-function set_volume(int volume) -> bool { return voice.set_volume(volume); }
-function last_error() -> string { return voice.last_error(); }
-function shutdown() -> void { voice.shutdown(); }
+fn bool init() { return voice.init(); }
+fn bool play(path: string) { return voice.play(path); }
+fn bool play_stream(stream: http_stream) { return voice.play_stream(stream); }
+fn void pause() { voice.pause(); }
+fn void resume() { voice.resume(); }
+fn void stop() { voice.stop(); }
+fn bool is_playing() { return voice.is_playing(); }
+fn bool is_paused() { return voice.is_paused(); }
+fn bool is_finished() { return voice.is_finished(); }
+fn bool set_volume(volume: int) { return voice.set_volume(volume); }
+fn string last_error() { return voice.last_error(); }
+fn void shutdown() { voice.shutdown(); }
