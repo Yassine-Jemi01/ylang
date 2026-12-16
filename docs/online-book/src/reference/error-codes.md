@@ -106,5 +106,11 @@ YLang diagnostics include stable codes to help users search documentation and re
 | E2135 | Binary buffer is not a byte array. | Pass a named `byte[]` variable to a buffer or streaming operation. |
 | E2155 | Bitwise operator operands are not valid `int` values. | Use `&`, `|`, `^`, `<<`, and `>>` with two integer operands, or `~` with one integer operand. Shift counts must be 0–63. |
 | E2170 | Raw pointer offset is outside an `unsafe` block. | Place `ptr.offset(...)` inside `unsafe { ... }` and ensure the result stays within the same object or one-past it. |
+| E2180 | `switch` selector is not a supported integer or enum type. | Use `int`, `byte`, a supported fixed-width integer through `u32`, or a declared enum. |
+| E2181 | A `switch` contains more than one `default` arm. | Keep at most one `default:` label. |
+| E2182 | A `switch` case label is incompatible with its selector. | Use a constant integer for an integer selector or a variant from the same enum. |
+| E2183 | A `switch` case label is not a compile-time integer constant. | Use an integer literal, constant integer expression, or enum variant. |
+| E2184 | A `switch` case value is outside the selector type's range. | Choose a representable value for the selector type. |
+| E2185 | A `switch` case value is duplicated. | Give each case a distinct constant value. |
 
 Runtime arithmetic and bounds failures currently use descriptive text rather than compiler error codes. Runtime source line and function attribution are not yet implemented.
