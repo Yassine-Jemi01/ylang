@@ -26,7 +26,7 @@ fn int main() {
 }
 ```
 
-The initial source standard library includes `std.math`, `std.string`, `std.io`, `std.path`, `std.fs`, `std.json`, `std.http`, `std.env`, and `std.terminal`. A source checkout resolves `std.*` from `stdlib/`; `make install` installs the modules under `share/ylang/stdlib`. External source modules can still use `YLANG_PATH`.
+The initial source standard library includes `std.math`, `std.string`, `std.io`, `std.path`, `std.binary`, `std.fs`, `std.json`, `std.http`, `std.env`, and `std.terminal`. A source checkout resolves `std.*` from `stdlib/`; `make install` installs the modules under `share/ylang/stdlib`. External source modules can still use `YLANG_PATH`.
 
 ## Release status
 
