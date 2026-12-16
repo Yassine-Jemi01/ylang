@@ -274,7 +274,7 @@ static void yl_cleanup(void) {
                 "YLang memory stats: tracked_allocations=%zu tracked_bytes=%zu\n",
                 yl_tracked_allocations, yl_tracked_bytes);
 #ifdef YLANG_USE_DYNAMIC_ARRAY
-        fprintf(stderr, "YLang dynamic array stats: live_arrays=%zu\\n",
+        fprintf(stderr, "YLang dynamic array stats: live_arrays=%zu\n",
                 yl_dynamic_array_live_count());
 #endif
     }
