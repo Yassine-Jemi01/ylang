@@ -123,6 +123,17 @@ static size_t encode_utf8(uint32_t scalar, unsigned char output[4])
     return 4U;
 }
 
+bool decode_unicode_escape_sequence(const char *text, size_t available,
+                                    unsigned char output[4], size_t *output_length,
+                                    size_t *consumed)
+{
+    if (!output || !output_length) return false;
+    uint32_t scalar = 0U;
+    if (!decode_unicode_escape(text, available, &scalar, consumed)) return false;
+    *output_length = encode_utf8(scalar, output);
+    return true;
+}
+
 /*
  * Decode a quoted YLang string or character token into bytes.
  * Recognized escapes share one implementation for the C code-generation path.
