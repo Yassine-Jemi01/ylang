@@ -45,6 +45,7 @@ let const int LIMIT = 100;
 | `float` | 64-bit floating-point value |
 | `bool` | `true` or `false` |
 | `char` | One byte; ASCII-oriented character value |
+| `chr` | Unicode scalar value (0–0x10FFFF, excluding surrogate code points); stored as `uint32_t` |
 | `byte` | Unsigned 8-bit integer (0–255); existing Binary I/O alias included in the 2.4 fixed-width type set |
 | `i8` | Signed 8-bit integer (-128–127) |
 | `i16` | Signed 16-bit integer (-32768–32767) |
@@ -502,3 +503,25 @@ The documented 2.4 binary I/O facilities are synchronous and supported by the C 
 The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, general references/borrowing, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. A deliberately narrow `*int`/`*mut int` raw-pointer subset exists only on the C backend and requires explicit `unsafe` for dereference, write, and pointer offset; it has no automatic lifetime, provenance, bounds, alignment, or alias analysis. See [MEMORY-MODEL.md](MEMORY-MODEL.md) for its exact limits. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
 
 The compiler generates C, so native code inherits ordinary process privileges and is not sandboxed. Some formatted string values are stored until process exit; creating many such values in a long-running loop can increase memory consumption. YLang 2.4 includes a limited `owned_string` move/cleanup model, but does not provide general borrowing, lifetime checking, or a garbage collector. Do not assume Rust-like memory-safety guarantees.
+
+## Unicode characters (`chr`)
+
+`char` remains the existing one-byte, ASCII-oriented type. Use `chr` when a value represents a Unicode scalar value. A `chr` stores one Unicode code point, not a UTF-8 byte sequence. The valid range is U+0000 through U+10FFFF, excluding U+D800 through U+DFFF (the surrogate range).
+
+The built-in `std` namespace provides:
+
+- `std::chr(code: int): chr` converts a Unicode scalar value to `chr`. It raises a runtime error for a negative value, a value above U+10FFFF, or a surrogate.
+- `std::ord(value: chr): int` returns the Unicode code point.
+
+Printing a `chr` writes its UTF-8 encoding. For example:
+
+```ylang
+fn int main() {
+    let smile: chr = std::chr(128512);
+    print(smile);
+    print(std::ord(smile));
+    return 0;
+}
+```
+
+This prints the character 😀 and then `128512`. `chr` is not implicitly interchangeable with `char`, `byte`, or integer types; use the conversion functions explicitly.
