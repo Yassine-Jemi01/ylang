@@ -39,7 +39,6 @@ bool decode_escape_sequence(const char *text, size_t available,
         case 'n': *value = (unsigned char)'\n'; *consumed = 1U; return true;
         case 'r': *value = (unsigned char)'\r'; *consumed = 1U; return true;
         case 't': *value = (unsigned char)'\t'; *consumed = 1U; return true;
-        case '0': *value = 0U; *consumed = 1U; return true;
         case '\\': *value = (unsigned char)'\\'; *consumed = 1U; return true;
         case '\'': *value = (unsigned char)'\''; *consumed = 1U; return true;
         case '"': *value = (unsigned char)'"'; *consumed = 1U; return true;
