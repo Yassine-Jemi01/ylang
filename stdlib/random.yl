@@ -1,5 +1,5 @@
 fn int integer(minimum: int, maximum: int) {
-    return random.int(minimum, maximum);
+    return random.integer(minimum, maximum);
 }
 
 fn float decimal() {
