@@ -1,0 +1,9 @@
+fn int main() {
+    let mut score: int = 41;
+    let pointer: *int = ptr.address_of_mut(score);
+    unsafe {
+        ptr.write(pointer, 42);
+        print(ptr.deref(pointer));
+    }
+    return 0;
+}
