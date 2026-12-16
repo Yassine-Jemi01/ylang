@@ -2264,7 +2264,7 @@ static bool global_initializer_is_constant(Expr *expr)
 {
     if (!expr) return true;
     switch (expr->kind) {
-        case EXPR_INT: case EXPR_FLOAT: case EXPR_BOOL: case EXPR_CHAR: case EXPR_STRING:
+        case EXPR_INT: case EXPR_FLOAT: case EXPR_BOOL: case EXPR_NULL: case EXPR_CHAR: case EXPR_STRING:
         case EXPR_ENUM_VALUE:
             return true;
         case EXPR_ARRAY:
