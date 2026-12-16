@@ -1,6 +1,6 @@
-# YLang Pointer and Composition Design (future milestone)
+# YLang 2.4 Pointer and Trait Design
 
-Status: future design proposal, not a YLang 2.4.0 implementation or release commitment. YLang 2.4 currently supports only the documented `*int` / `*mut int` C-backend subset; generic raw pointers, references, traits, and generic types remain deferred.
+Status: implementation contract for unfinished YLang 2.4 work. The current compiler still supports only the documented `*int` / `*mut int` C-backend subset. The generalized pointer, generic, trait, and `impl` rules below are release targets, not claims that the compiler already implements them.
 
 This proposal extends YLang's existing C-backed model without turning it into an object-oriented runtime. The guiding rule is: **data layout, ownership, dispatch, and allocation must remain visible in source code.**
 
@@ -13,7 +13,7 @@ This proposal extends YLang's existing C-backed model without turning it into an
 - Preserve a straightforward C backend and readable generated C.
 - Reject features that require an implicit runtime or unclear ownership.
 
-## 2. General raw pointers (future work beyond the 2.4 subset)
+## 2. General raw pointers (2.4 implementation target)
 
 ### Type syntax
 
@@ -145,11 +145,13 @@ impl Measurable for Circle {
 }
 ```
 
-Generic functions may later constrain type parameters by traits. The initial implementation should use static dispatch and monomorphization or compile-time specialization; if that cannot be implemented safely in the current compiler, traits stay a later milestone rather than silently becoming vtables.
+Generic functions, structs, and enums may constrain type parameters by traits. The 2.4 implementation must use compile-time validation and static dispatch through monomorphization or compile-time specialization; runtime vtables and implicit heap allocation are not acceptable substitutes.
+
+The approved operator traits are `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Eq`, and `Ord`. Indexing may be overloaded through `Index` and `IndexMut`; all index operations retain mandatory bounds checks, and neither trait may bypass ownership, borrowing, or `unsafe` rules.
 
 ### Composition is fields plus functions
 
-Reuse data by embedding named fields, and reuse behavior by calling ordinary functions or satisfying contracts. There is no implicit multiple inheritance, member conflict resolution, or hidden delegation:
+Reuse data by embedding named fields, and reuse behavior by calling ordinary functions or satisfying traits. There is no implicit multiple inheritance, member conflict resolution, or hidden delegation:
 
 ```yl
 struct Transform {
@@ -175,8 +177,8 @@ This is intentionally boring at runtime: a struct is a C struct and a function i
 4. Generalize null inference and pointer equality.
 5. Add pointer formatting and C emission tests across GCC and Clang, plus ASan/UBSan coverage.
 6. Stabilize explicit references `&T` and `&mut T` as a separate, safer borrowing layer; do not equate references with raw pointers.
-7. Implement Units in stages: associated functions with explicit receivers, then compile-time traits, then constrained generic functions.
-8. Only after semantics and diagnostics are stable, promote the syntax into the canonical language spec and book.
+7. Implement Units in stages: associated functions with explicit receivers, then compile-time traits and constrained generic functions/types, then the approved operator traits.
+8. Promote the syntax into the canonical language spec and book only after implementation, diagnostics, GCC/Clang tests, and sanitizer checks pass.
 
 ## 5. Non-goals for this milestone
 
