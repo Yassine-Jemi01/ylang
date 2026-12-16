@@ -886,14 +886,7 @@ int ylang_run(const char *command, const char *input_path,
                     compiler.error_count);
         } else if (strcmp(command, "emit-c") == 0) {
             fprintf(stderr, "ylang: emit-c failed with %u error(s); no C source was generated.\n",
-                    compiler.error_count);
-        } else if (strcmp(command, "emit-asm") == 0) {
-            fprintf(stderr, "ylang: emit-asm failed with %u error(s); no assembly was generated.\n",
-                    compiler.error_count);
-        } else if (strcmp(command, "build-asm") == 0) {
-            fprintf(stderr, "ylang: build-asm failed with %u error(s); no executable was produced.\n",
-                    compiler.error_count);
-        } else {
+                    compiler.error_count);        } else {
             fprintf(stderr, "ylang: build failed with %u error(s); no executable was produced.\n",
                     compiler.error_count);
         }
