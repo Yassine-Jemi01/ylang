@@ -31,6 +31,11 @@ bool decode_escape_sequence(const char *text, size_t available,
 
     unsigned char ch = (unsigned char)text[0];
     switch (ch) {
+        case 'a': *value = 7U; *consumed = 1U; return true;
+        case 'b': *value = 8U; *consumed = 1U; return true;
+        case 'f': *value = 12U; *consumed = 1U; return true;
+        case 'v': *value = 11U; *consumed = 1U; return true;
+        case 'e': *value = 0x1BU; *consumed = 1U; return true;
         case 'n': *value = (unsigned char)'\n'; *consumed = 1U; return true;
         case 'r': *value = (unsigned char)'\r'; *consumed = 1U; return true;
         case 't': *value = (unsigned char)'\t'; *consumed = 1U; return true;
@@ -54,6 +59,18 @@ bool decode_escape_sequence(const char *text, size_t available,
             return true;
         }
         default:
+            if (ch >= '0' && ch <= '7') {
+                unsigned octal = (unsigned)(ch - '0');
+                size_t digits = 1U;
+                while (digits < 3U && digits < available &&
+                       text[digits] >= '0' && text[digits] <= '7') {
+                    octal = (octal << 3U) | (unsigned)(text[digits] - '0');
+                    digits++;
+                }
+                *value = (unsigned char)(octal & 0xFFU);
+                *consumed = digits;
+                return true;
+            }
             return false;
     }
 }
