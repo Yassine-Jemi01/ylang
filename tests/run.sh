@@ -2965,6 +2965,32 @@ EOF
 ./build/dynamic-array-core > build/dynamic-array-core.out
 diff -u build/dynamic-array-core.expected build/dynamic-array-core.out
 
+# Scope cleanup must release dynamic arrays before process shutdown.
+YLANG_MEMORY_STATS=1 ./build/dynamic-array-core > build/dynamic-array-core.memory.stdout 2> build/dynamic-array-core.memory.stderr
+diff -u build/dynamic-array-core.expected build/dynamic-array-core.memory.stdout
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-core.memory.stderr
+
+cat > build/dynamic-array-scope-cleanup.yl <<'EOF'
+fn int early_return() {
+    mut values: Array<int> = array.new(3);
+    array.push(values, 41);
+    return 7;
+}
+
+fn int main() {
+    {
+        mut scoped: Array<int> = array.new(4);
+        array.push(scoped, 10);
+    }
+    print(early_return());
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-scope-cleanup.yl >/dev/null
+./build/ylang build build/dynamic-array-scope-cleanup.yl -o build/dynamic-array-scope-cleanup >/dev/null
+[ "$(YLANG_MEMORY_STATS=1 ./build/dynamic-array-scope-cleanup 2> build/dynamic-array-scope-cleanup.stderr)" = "7" ]
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-scope-cleanup.stderr
+
 # Explicit release consumes the owner.
 cat > build/dynamic-array-free.yl <<'EOF'
 fn int main() {
