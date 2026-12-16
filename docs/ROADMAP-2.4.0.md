@@ -51,11 +51,11 @@ The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-D
 
 ### Broader design proposals — explicitly deferred from 2.4
 
-- [x] **C ABI FFI v1 imports — PARTIAL / not stable in 2.4** — implemented `extern "C"` parsing, ABI type validation, C prototypes/direct calls, safe `--link-dir/--link-lib` argument-vector linking, and a C static-library fixture. Added a minimal Rust `cdylib` fixture and Linux CI invocation; this new Rust proof is pending execution on the current PR head and is not yet counted as passing. Keep FFI partial until both integrations pass on the same head. C export, headers, struct/callback/variadic support, and project linker configuration remain deferred; follow-up: [#144](https://github.com/Yassine-Jemi01/ylang/issues/144).
+- [x] **C ABI FFI v1 imports — PARTIAL / import-only C-backend subset** — extern C declarations, ABI validation, generated C prototypes/direct calls, and safe argument-vector --link-dir/--link-lib linking are implemented. Both the C static-library fixture and Rust cdylib fixture are in tests/run.sh; the Rust fixture returns 42 under Linux GCC and Clang on current head 452df6bb8b3812aa08fbf057747743d4f3496471. C exports, generated headers, aggregates, callbacks, variadics, and project-level linker metadata remain excluded; follow-up: [#144](https://github.com/Yassine-Jemi01/ylang/issues/144).
 - [x] **Raw pointers and unsafe operations — PARTIAL C-BACKEND SUBSET** — `*int`/`*mut int` address-of, dereference, writes, and offsets are limited to named `int` variables. Dereference, write, and offset require `unsafe`; an offset outside `unsafe` is rejected with `E2170`. Pointers are non-owning, with no null, provenance, alignment, bounds, aliasing, or lifetime analysis; a pointer offset must stay within one object or one-past it. The FFI boundary rejects raw-pointer values. This is not a borrow checker; follow-ups: [#145](https://github.com/Yassine-Jemi01/ylang/issues/145) and [#138](https://github.com/Yassine-Jemi01/ylang/issues/138).
 - [x] **Generics, traits, Option/Result, and `?` — DEFERRED FROM 2.4** — these remain design targets in the decision log; the language specification excludes generic types and these constructs. Follow-up: [#146](https://github.com/Yassine-Jemi01/ylang/issues/146).
-- [ ] **Tuples — IN PROGRESS (not yet promoted)** — tuple type annotations, tuple literals, numeric member access (including nested tuples), mutable element assignment, function parameters, and structural equality have an initial implementation. The new `tuple-core` positive and negative regression fixtures are wired into `tests/run.sh`; they must pass on the same PR head under GCC and Clang before promotion. Owned/borrowed aggregate elements remain rejected until aggregate ownership and drop glue are implemented.
-- [ ] **Owned dynamic arrays and slices — PARTIAL C-backend subset** — the current branch implements an initial move-only `Array<int>` with `array.new/push/get/set/resize/length/free`, bounds checks, zero-initialized growth, local/parameter cleanup, and explicit `move(name)` transfers. The C backend is the only supported backend. Same-head GCC/Clang/sanitizer acceptance is still pending. Generic `Array<T>`, non-int elements, `values[index]` syntax, dynamic slices, nested dynamic arrays, globals, and aggregate fields remain unsupported. Follow-up: [#147](https://github.com/Yassine-Jemi01/ylang/issues/147).
+- [x] **Tuples — PROMOTED for the bounded C-backend value subset** — 2–64 element tuple types/literals, nested tuples, numeric member access, mutable element assignment through mutable bindings, function parameters/returns, fixed-size array storage, structural equality, and left-to-right single evaluation are covered by positive, negative, boundary, and evaluation-order fixtures. Tuples containing owned/borrowed aggregate values are rejected before code generation; destructuring and aggregate drop glue are not included. GCC/Clang and same-head CI passed on 452df6bb8b3812aa08fbf057747743d4f3496471.
+- [ ] **Owned dynamic arrays and slices — PARTIAL C-backend Array<int> subset** — array.new/push/get/set/resize/length/free, move-only ownership, explicit transfers, bounds/capacity checks, zero-initialized growth, unsupported-element rejection, and immutable-mutation rejection have focused regression fixtures. The current GCC/Clang CI and sanitizer runs pass on 452df6bb8b3812aa08fbf057747743d4f3496471, but this narrow vertical slice is not promoted as general collection support: cleanup/lifetime stress, allocation-failure behavior, Array<T>, slices, indexing syntax, nested arrays, globals, and aggregate fields remain incomplete. Follow-up: [#147](https://github.com/Yassine-Jemi01/ylang/issues/147).
 - [x] **General async runtime, concurrency, and TCP/UDP/DNS — DEFERRED FROM 2.4** — current asynchronous handles are specific to HTTP tasks; they do not provide general `async` functions, a Future/executor model, threads/channels, or socket APIs. Follow-up: [#148](https://github.com/Yassine-Jemi01/ylang/issues/148).
 
 ## Release exit criteria
@@ -63,29 +63,30 @@ The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-D
 The checks below apply to one exact release-candidate commit. Passing an earlier SHA is evidence for that SHA only; it does not automatically validate later source or documentation commits.
 
 - [x] Every inventory item is explicitly marked Promoted, Partial, or Deferred from 2.4.
-- [x] Stable 2.3.0 version metadata and release artifacts are not changed by this PR.
-- [x] C and Rust extern-C import fixtures both execute successfully; Rust fixture output is 42 under Linux GCC and Clang.
-- [x] Linux GCC and Clang compiler regression suites and ASan/UBSan pass on SHA `153ceb514b3239ef709543cd18f97c75c5d0c37c`.
-- [ ] macOS Clang/SDL2_mixer discovery and Voice build pass on the final release-candidate SHA.
-- [x] Nix Flake package, test, profile, and development-shell checks pass on SHA `153ceb514b3239ef709543cd18f97c75c5d0c37c`.
-- [x] Windows UCRT64, YSPM, editor, Tree-sitter, homepage, and online-book checks pass on SHA `153ceb514b3239ef709543cd18f97c75c5d0c37c`.
-- [ ] Canonical docs, generated mdBook, website claims, package metadata, and examples match the final documentation/code SHA after this verification-snapshot update.
-- [ ] The PR review is complete and all mandatory checks are green before the PR is marked ready or merged.
+- [x] Stable VERSION remains 2.3.0; this PR does not modify stable package metadata or publish a release.
+- [x] Bounded tuple positive, negative, nested, mutation, array-storage, and evaluation-order fixtures pass on the current PR head.
+- [x] C and Rust extern-C import fixtures pass under Linux GCC and Clang; the Rust fixture returns 42.
+- [x] Linux GCC and Clang full regression suites pass on current head 452df6bb8b3812aa08fbf057747743d4f3496471.
+- [x] CircleCI GCC build/test and GCC ASan/UBSan jobs pass on the same current head.
+- [x] macOS Clang/SDL2_mixer discovery and Voice build pass on the same current head.
+- [x] Windows UCRT64, YSPM package lifecycle, editor diagnostics, Zed Tree-sitter, homepage, and online-book/website integrity jobs pass on the same current head.
+- [x] Nix Flake build/test/package/profile/development-shell workflow passes on the same current head.
+- [ ] The canonical roadmap/changelog and generated book copies in this documentation refresh must pass the post-refresh CI run.
+- [ ] PR review is complete; keep this PR Draft and do not merge or publish until a separate release authorization.
 
 ## Current verification snapshot
 
-Latest fully completed CI evidence before this documentation refresh: commit `153ceb514b3239ef709543cd18f97c75c5d0c37c`.
+Current source/test head before this documentation-only synchronization: 452df6bb8b3812aa08fbf057747743d4f3496471.
 
-- **Linux GCC:** complete job passed, including compiler build, generated runtime template, GUI/TUI/Voice builds, regression tests, YLanglings, Rust FFI fixture, pointer safety diagnostics, fixed-width conversion boundary tests, and ASan/UBSan.
-- **Linux Clang:** complete job passed, including compiler build, GUI/TUI/Voice builds, regression tests, Rust FFI fixture, pointer safety diagnostics, fixed-width conversion boundary tests, fuzz smoke, and ASan/UBSan.
-- **Nix Flake:** complete job passed, including package build, compiler/test suite, packaged CLI, installed profile entry point, and optional runtime builds in the development shell. `rustc` is supplied as a build-time tool for the Rust ABI fixture.
-- **Windows native UCRT64:** native smoke job passed, including 2.4 syntax/fixed-width operators, multi-file import, HTTP/task/redirect safety, TUI, and debugger rejection.
-- **Also passed:** YSPM package lifecycle, homepage build/assets, online book and website integrity, editor diagnostics, and Zed Tree-sitter.
-- **macOS:** Clang job `152620613844` in CI run `49566621223` was still queued when inspected. No macOS success is claimed. In particular, Homebrew SDL2_mixer discovery/Voice must still pass on macOS before the release gate is clear.
-- The test logs on this SHA show the new `ptr.offset`-outside-`unsafe` rejection (`E2170`), Rust FFI output `42`, `u64 → u32` overflow trap, and `u64 → byte` overflow trap under both GCC and Clang.
+- GitHub Actions CI run 49794555237: all 9 jobs passed, including Linux GCC, Linux Clang, macOS Clang, Windows UCRT64, YSPM packaging, editor diagnostics, Zed Tree-sitter, homepage assets, and online-book/website integrity.
+- Nix Flake run 49794555222: x86_64-linux build/test job passed.
+- CircleCI: both build-and-test and sanitizer-tests statuses passed on the same SHA.
+- Tuple and Array<int> tests: both fixture groups are wired into tests/run.sh; their GCC/Clang regression execution is included in the successful CI jobs. The Array<int> feature remains partial by design despite these checks passing.
+- FFI: C static-library and Rust cdylib imports are covered by the Linux GCC/Clang suite; this does not promote C exports, generated headers, aggregate ABI, callbacks, or variadics.
+- NASM removal: no NASM/assembly backend paths remain in the PR-head Git tree. The Makefile has no NASM build/test targets or dependency, and the project uses the C17 backend with GCC/Clang only.
+- Stable version: VERSION is still 2.3.0.
 
-This snapshot records evidence for the exact SHA above. The mandatory release checks remain open until macOS completes and all checks are re-run against the final documentation/code head.
-
+The checks above validate the exact source/test SHA shown. The documentation synchronization creates a new commit and therefore requires a fresh CI run before the release gate can be considered complete.
 ## Tracking
 
 This is a strict release checklist. Do not convert an unchecked item to checked until its result is visible for the exact current PR head. Physical multimedia/device verification, MSVC/full Windows parity, full NixOS hardware validation, Zed runtime packaging, and the broader deferred language proposals remain outside the 2.4 release claim.
