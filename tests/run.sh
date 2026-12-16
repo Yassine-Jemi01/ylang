@@ -3434,5 +3434,5 @@ fn int main() {
 EOF
 ./build/ylang build build/unicode-chr-nul.yl -o build/unicode-chr-nul >/dev/null
 ./build/unicode-chr-nul > build/unicode-chr-nul.out
-printf '\\000\\n' > build/unicode-chr-nul.expected
+printf '\000\n' > build/unicode-chr-nul.expected
 cmp build/unicode-chr-nul.expected build/unicode-chr-nul.out
