@@ -1241,6 +1241,32 @@ static YType check_expr(Checker *checker, Expr *expr)
             return expr->type;
         }
         case EXPR_CALL: {
+            if (strcmp(expr->as.call.name, "std.chr") == 0 ||
+                strcmp(expr->as.call.name, "std.ord") == 0) {
+                const bool make_character = strcmp(expr->as.call.name, "std.chr") == 0;
+                if (expr->as.call.count != 1U) {
+                    diagnostic(c, expr->token, "error", "E2180",
+                               "Unicode conversion expects exactly one argument.",
+                               make_character ? "Use std::chr(code) with one int Unicode scalar value."
+                                              : "Use std::ord(character) with one chr value.");
+                    for (size_t i = 0; i < expr->as.call.count; i++)
+                        (void)check_expr(checker, expr->as.call.args[i]);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                YType argument_type = check_expr(checker, expr->as.call.args[0]);
+                YType expected_type = make_character ? TYPE_INT : TYPE_CHR;
+                if (argument_type != expected_type && argument_type != TYPE_ERROR) {
+                    diagnostic(c, expr->as.call.args[0]->token, "error", "E2181",
+                               "Unicode conversion argument has the wrong type.",
+                               make_character ? "std::chr expects an int Unicode code point."
+                                              : "std::ord expects a chr Unicode character.");
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                expr->type = make_character ? TYPE_CHR : TYPE_INT;
+                return expr->type;
+            }
             if (strncmp(expr->as.call.name, "array.", 6U) == 0) {
                 const char *name = expr->as.call.name;
                 size_t expected = strcmp(name, "array.new") == 0 ? 1U :
