@@ -210,6 +210,15 @@ static int64_t yl_array_move(int64_t *source)
     return id;
 }
 
+static size_t yl_dynamic_array_live_count(void)
+{
+    size_t count = 0U;
+    for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
+        if (yl_dynamic_arrays[i].id != 0) count++;
+    }
+    return count;
+}
+
 static void yl_dynamic_array_shutdown(void)
 {
     for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
@@ -251,9 +260,6 @@ static void yl_binary_buffer_shutdown(void);
 #endif
 
 static void yl_cleanup(void) {
-#ifdef YLANG_USE_DYNAMIC_ARRAY
-    yl_dynamic_array_shutdown();
-#endif
 #ifdef YLANG_USE_VOICE
     ylvoice_shutdown();
 #endif
@@ -267,7 +273,14 @@ static void yl_cleanup(void) {
         fprintf(stderr,
                 "YLang memory stats: tracked_allocations=%zu tracked_bytes=%zu\n",
                 yl_tracked_allocations, yl_tracked_bytes);
+#ifdef YLANG_USE_DYNAMIC_ARRAY
+        fprintf(stderr, "YLang dynamic array stats: live_arrays=%zu\\n",
+                yl_dynamic_array_live_count());
+#endif
     }
+#ifdef YLANG_USE_DYNAMIC_ARRAY
+    yl_dynamic_array_shutdown();
+#endif
     while (yl_tracked) {
         YLTracked *next = yl_tracked->next;
         free(yl_tracked->ptr);
