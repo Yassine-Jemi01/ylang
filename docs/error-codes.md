@@ -55,7 +55,7 @@ YLang diagnostics include stable codes to help users search documentation and re
 | E2045 | An explicit conversion received an unsupported source type. | Check the conversion function's accepted input type. |
 | E2050 | `print` received a `void` expression. | Print a value, or change the function to return one. |
 | E2051 | An `if`, `while`, or `for` condition is not boolean. | Use a boolean expression. |
-| E2052 | `break` or `continue` appears outside a loop. | Place it inside a loop. |
+| E2052 | `break` appears outside a loop/switch or `continue` appears outside a loop. | Place `break` inside a loop or switch, and `continue` inside a loop. |
 | E2053 | A non-void function return omits a value. | Return a value of the declared type. |
 | E2054 | A void function returns a value. | Use `return;` or change the return type. |
 | E2055 | Function return type mismatch. | Return the declared type. |
