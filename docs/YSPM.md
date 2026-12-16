@@ -39,9 +39,11 @@ For later releases, use the matching `.yspkg` asset attached to that version's G
 
 The system package installs the `ylang` executable in `/usr/bin`, source modules in `/usr/share/ylang/stdlib`, the optional GUI runtime source, the GUI public header, and documentation under `/usr/share/doc/ylang`.
 
-For named imports of installed standard-library source modules, add the shared standard-library directory to YLANG_PATH when needed:
+Modern standard-library imports such as `import std.math;` and `from std.string import trim;` resolve directly from `/usr/share/ylang/stdlib`; they do not require `YLANG_PATH`.
 
-    export YLANG_PATH=/usr/share/ylang/stdlib
+Keep `YLANG_PATH` for additional project or third-party source-module directories. For example:
+
+    export YLANG_PATH="$HOME/.local/share/ylang/modules"
 
 ## Important boundaries
 
