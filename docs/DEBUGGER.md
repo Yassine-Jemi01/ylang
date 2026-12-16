@@ -1,6 +1,6 @@
 # YLang Debugger
 
-**Status: promoted for YLang 2.4 as a CLI wrapper subset.** The CLI creates a C-backend debug build and launches GDB on Linux or LLDB on macOS. This is not a YLang Debug Adapter Protocol implementation and does not claim Windows or NASM debugger support.
+**Status: promoted for YLang 2.4 as a CLI wrapper subset.** The CLI creates a C-backend debug build and launches GDB on Linux or LLDB on macOS. This is not a YLang Debug Adapter Protocol implementation and does not claim Windows debugger support.
 
 ## Requirements
 
@@ -53,8 +53,7 @@ Adjust the source filename and line for the program being debugged.
 
 - The native debugger is operating on the compiler's generated C program with YLang source line markers. This improves source locations and breakpoints, but it is not the same as a dedicated YLang debug adapter.
 - Locals may use generated C names; scope and optimized-out values may not always resemble a higher-level language debugger.
-- The generated program uses the C backend. The NASM backend has no matching source-level debug contract.
-- The VS Code command starts an interactive debugger in the integrated terminal. Breakpoint gutter integration, a dedicated Variables/Call Stack UI, and Debug Adapter Protocol support are future work.
+- The generated program uses the C backend.- The VS Code command starts an interactive debugger in the integrated terminal. Breakpoint gutter integration, a dedicated Variables/Call Stack UI, and Debug Adapter Protocol support are future work.
 - The Windows interactive debugger path is not implemented. Do not infer macOS/Windows parity from Linux test results.
 - Debugging executes the target with the current user's privileges; it is not a sandbox.
 
