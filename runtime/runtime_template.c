@@ -70,6 +70,16 @@ static void yl_runtime_error(const char *message) {
     exit(70);
 }
 
+static const int64_t *yl_ptr_require_nonnull(const int64_t *pointer) {
+    if (!pointer) yl_runtime_error("null pointer dereference");
+    return pointer;
+}
+
+static int64_t *yl_mut_ptr_require_nonnull(int64_t *pointer) {
+    if (!pointer) yl_runtime_error("null pointer write");
+    return pointer;
+}
+
 #ifdef YLANG_USE_DYNAMIC_ARRAY
 #define YL_DYNAMIC_ARRAY_SLOTS 64U
 #define YL_DYNAMIC_ARRAY_MAX_ITEMS (16U * 1024U * 1024U)
