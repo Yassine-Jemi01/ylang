@@ -65,6 +65,7 @@ static const char *format_for_type(YType type)
         case TYPE_FLOAT: return "%.17g";
         case TYPE_BOOL: return "%s";
         case TYPE_CHAR: return "%c";
+        case TYPE_CHR: return "%s";
         case TYPE_BYTE: return "%u";
         case TYPE_I8: return "%d";
         case TYPE_I16: return "%d";
@@ -731,7 +732,9 @@ static const char *builtin_c_name(const char *name)
 {
     const char *math_name = math_c_name(name);
     if (math_name) return math_name;
-    if (strcmp(name, "random.integer") == 0) return "yl_random_int";
+    if (strcmp(name, "std.chr") == 0) return "yl_chr";
+    if (strcmp(name, "std.ord") == 0) return "yl_ord";
+    if (strcmp(name, "random.integer") == 0 return "yl_random_int";
     if (strcmp(name, "random.float") == 0) return "yl_random_float";
     if (strcmp(name, "random.bool") == 0) return "yl_random_bool";
     if (strcmp(name, "random.seed") == 0) return "yl_random_seed";
@@ -1669,6 +1672,9 @@ static void emit_print_value(FILE *out, Expr *expr, unsigned indent)
         case TYPE_CHAR:
             fputs("printf(\"%c\", (int)(", out); emit_expr_to_file(out, expr);
             fputs("));\n", out); break;
+        case TYPE_CHR:
+            fputs("fputs(yl_chr_to_utf8((uint32_t)(", out); emit_expr_to_file(out, expr);
+            fputs(")), stdout);\\n", out); break;
         case TYPE_BYTE:
             fputs("printf(\"%u\", (unsigned)(", out); emit_expr_to_file(out, expr);
             fputs("));\n", out); break;
