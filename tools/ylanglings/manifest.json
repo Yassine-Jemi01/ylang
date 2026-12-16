@@ -281,6 +281,6 @@
     "mode": "run",
     "optional": true,
     "solution": "optional-11-raw-pointers.yl",
-    "expected_output": "42\\n"
+    "expected_output": "42\n"
   }
 ]
