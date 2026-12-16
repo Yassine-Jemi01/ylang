@@ -376,6 +376,32 @@ static const char *yl_chr_to_utf8(uint32_t character)
     return (const char *)yl_track(result, length + 1U);
 }
 
+static void yl_chr_write(uint32_t character)
+{
+    unsigned char encoded[4];
+    size_t length = 0U;
+    if (character <= 0x7FU) {
+        encoded[length++] = (unsigned char)character;
+    } else if (character <= 0x7FFU) {
+        encoded[length++] = (unsigned char)(0xC0U | (character >> 6));
+        encoded[length++] = (unsigned char)(0x80U | (character & 0x3FU));
+    } else if (character <= 0xFFFFU &&
+               !(character >= 0xD800U && character <= 0xDFFFU)) {
+        encoded[length++] = (unsigned char)(0xE0U | (character >> 12));
+        encoded[length++] = (unsigned char)(0x80U | ((character >> 6) & 0x3FU));
+        encoded[length++] = (unsigned char)(0x80U | (character & 0x3FU));
+    } else if (character <= 0x10FFFFU) {
+        encoded[length++] = (unsigned char)(0xF0U | (character >> 18));
+        encoded[length++] = (unsigned char)(0x80U | ((character >> 12) & 0x3FU));
+        encoded[length++] = (unsigned char)(0x80U | ((character >> 6) & 0x3FU));
+        encoded[length++] = (unsigned char)(0x80U | (character & 0x3FU));
+    } else {
+        yl_runtime_error("cannot print an invalid Unicode scalar value");
+    }
+    if (fwrite(encoded, 1U, length, stdout) != length)
+        yl_runtime_error("failed to write Unicode character");
+}
+
 static const char *yl_string_own(const char *value) {
     if (!value) yl_runtime_error("cannot clone a null string");
     size_t length = strlen(value);
