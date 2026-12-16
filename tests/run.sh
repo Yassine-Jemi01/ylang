@@ -1405,6 +1405,213 @@ if ./build/ylang check build/enum-duplicate-arm.yl > build/enum-duplicate-arm.ou
 fi
 grep -q 'E2059' build/enum-duplicate-arm.out
 
+# C-like switch supports integer and enum selectors, one-shot evaluation, and no fallthrough.
+cat > build/switch-basic.yl <<'EOF'
+enum Direction { North, East, South }
+let mut int selector_calls = 0;
+function select_value() -> int {
+    selector_calls = selector_calls + 1;
+    return 2;
+}
+function main() -> int {
+    switch (select_value()) {
+        case 1:
+            print("one");
+            break;
+        case 2:
+            print("two");
+            break;
+        default:
+            print("other");
+            break;
+    }
+    let Direction facing = Direction.East;
+    switch (facing) {
+        case Direction.North:
+            print("north");
+            break;
+        case Direction.East:
+            print("east");
+            break;
+        default:
+            print("other-direction");
+            break;
+    }
+    print(selector_calls);
+    return 0;
+}
+EOF
+./build/ylang check build/switch-basic.yl >/dev/null
+./build/ylang build build/switch-basic.yl -o build/test-switch-basic >/dev/null
+./build/test-switch-basic > build/switch-basic.out
+printf 'two\neast\n1\n' > build/switch-basic.expected
+diff -u build/switch-basic.expected build/switch-basic.out
+
+# break exits the nearest switch; continue still targets the nearest loop.
+cat > build/switch-nested-control.yl <<'EOF'
+function main() -> int {
+    let mut int count = 0;
+    loop() {
+        count = count + 1;
+        switch (count) {
+            case 1:
+                print("continue");
+                continue;
+            case 2:
+                switch (count) {
+                    case 2:
+                        print("nested");
+                        break;
+                    default:
+                        print("wrong");
+                        break;
+                }
+                break;
+            default:
+                break;
+        }
+        if (count == 2) { break; }
+    }
+    print(count);
+    return 0;
+}
+EOF
+./build/ylang check build/switch-nested-control.yl >/dev/null
+./build/ylang build build/switch-nested-control.yl -o build/test-switch-nested-control >/dev/null
+./build/test-switch-nested-control > build/switch-nested-control.out
+printf 'continue\nnested\n2\n' > build/switch-nested-control.expected
+diff -u build/switch-nested-control.expected build/switch-nested-control.out
+
+# break in a switch outside a loop is valid and cleans arm-local owned values.
+cat > build/switch-owned-break.yl <<'EOF'
+function main() -> int {
+    switch (1) {
+        case 1:
+            {
+                let owned_string message = string.own("owned");
+                print(message);
+                break;
+            }
+        default:
+            print("wrong");
+            break;
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/switch-owned-break.yl >/dev/null
+./build/ylang build build/switch-owned-break.yl -o build/test-switch-owned-break >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-switch-owned-break > build/switch-owned-break.out 2> build/switch-owned-break.err
+printf 'owned\n' > build/switch-owned-break.expected
+diff -u build/switch-owned-break.expected build/switch-owned-break.out
+grep -q 'live allocations: 0' build/switch-owned-break.err
+
+# Reject duplicate, non-constant, incompatible, and duplicate-default cases.
+cat > build/switch-duplicate-case.yl <<'EOF'
+function main() -> int {
+    let int value = 2;
+    switch (value) {
+        case 1 + 1: break;
+        case 2: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-duplicate-case.yl > build/switch-duplicate-case.out 2>&1; then
+    echo "FAIL: duplicate switch case values were accepted" >&2
+    exit 1
+fi
+grep -q 'E2185' build/switch-duplicate-case.out
+
+cat > build/switch-duplicate-default.yl <<'EOF'
+function main() -> int {
+    switch (1) {
+        default: break;
+        default: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-duplicate-default.yl > build/switch-duplicate-default.out 2>&1; then
+    echo "FAIL: duplicate switch defaults were accepted" >&2
+    exit 1
+fi
+grep -q 'E2181' build/switch-duplicate-default.out
+
+cat > build/switch-nonconstant-case.yl <<'EOF'
+function main() -> int {
+    let int value = 1;
+    switch (value) {
+        case value: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-nonconstant-case.yl > build/switch-nonconstant-case.out 2>&1; then
+    echo "FAIL: non-constant switch case was accepted" >&2
+    exit 1
+fi
+grep -q 'E2183' build/switch-nonconstant-case.out
+
+cat > build/switch-wrong-enum.yl <<'EOF'
+enum Direction { North, East }
+enum Color { Red, Blue }
+function main() -> int {
+    let Direction direction = Direction.North;
+    switch (direction) {
+        case Color.Red: break;
+        default: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-wrong-enum.yl > build/switch-wrong-enum.out 2>&1; then
+    echo "FAIL: switch accepted a case from another enum" >&2
+    exit 1
+fi
+grep -q 'E2182' build/switch-wrong-enum.out
+
+cat > build/switch-unsupported-selector.yl <<'EOF'
+function main() -> int {
+    switch (true) {
+        case 1: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-unsupported-selector.yl > build/switch-unsupported-selector.out 2>&1; then
+    echo "FAIL: switch accepted a bool selector" >&2
+    exit 1
+fi
+grep -q 'E2180' build/switch-unsupported-selector.out
+
+cat > build/switch-break-outside.yl <<'EOF'
+function main() -> int {
+    break;
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-break-outside.yl > build/switch-break-outside.out 2>&1; then
+    echo "FAIL: break outside loop/switch was accepted" >&2
+    exit 1
+fi
+grep -q 'E2052' build/switch-break-outside.out
+
+cat > build/switch-continue-outside-loop.yl <<'EOF'
+function main() -> int {
+    switch (1) {
+        case 1: continue;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-continue-outside-loop.yl > build/switch-continue-outside-loop.out 2>&1; then
+    echo "FAIL: continue outside a loop was accepted" >&2
+    exit 1
+fi
+grep -q 'E2052' build/switch-continue-outside-loop.out
+
+
 # Struct values: declaration, constructor, field access, parameters, and returns.
 ./build/ylang check examples/structs.yl >/dev/null
 ./build/ylang build examples/structs.yl -o build/test-structs-example >/dev/null
