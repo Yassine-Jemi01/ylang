@@ -23,6 +23,7 @@
 - [Voice and Audio Playback](voice-audio.md)
 - [Binary I/O](binary-io.md)
 - [Terminal UI (std.tui)](tui.md)
+- [ANSI Escape Sequences (std.ansi)](reference/ANSI.md)
 
 # Part III — Build Real Things
 
