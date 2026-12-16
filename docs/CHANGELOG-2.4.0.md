@@ -68,6 +68,7 @@
 
 ## Developer tooling
 
+- Promote the source-aware native debugger CLI wrapper for Linux GDB and macOS LLDB. The command builds with `-O0`, debug symbols, frame pointers, and YLang source-line directives; the VS Code **YLang: Debug Current File** command launches the same workflow in the integrated terminal. This is not a Debug Adapter Protocol implementation, and Windows interactive debugging remains unsupported.
 - Extend the Zed language server's lightweight current-file scanner to
   recognize 2.4 declarations, keywords, and fixed-width types.
 - Add focused Python tests for Zed symbols and wire them into the native CI

@@ -32,7 +32,7 @@ The initial source standard library includes `std.math`, `std.random`, `std.stri
 
 - **Latest stable release: 2.3.0.** Compiler hardening, bounded JSON builders, safer HTTP and binary streaming, a more robust YLanglings learning track, terminal/UI improvements, bilingual documentation, and expanded platform/editor checks are included. See the [2.3.0 release notes](docs/CHANGELOG-2.3.0.md).
 - **Next development milestone: YLang 2.4.** The current development branch focuses on completing and validating the language-syntax redesign, mutability, fixed-width types, ownership, bitwise operators, runtime APIs, and editor tooling. See the [2.4 completion roadmap](docs/ROADMAP-2.4.0.md). LLVM backend exploration remains a separate future direction; follow the [backend roadmap](docs/BACKEND-ROADMAP.md).
-- HTTP/API requests, the first asynchronous HTTP-task API, environment-variable access, source-aware native debugging, and the initial editor tooling were introduced in 2.2.0. See the [2.2.0 release notes](docs/CHANGELOG-2.2.0.md), [HTTP guide](docs/HTTP.md), [debugger guide](docs/DEBUGGER.md), [security model](docs/SECURITY.md), and [performance benchmark guide](docs/PERFORMANCE.md).
+- HTTP/API requests, the first asynchronous HTTP-task API, environment-variable access, source-aware native debugging, and the initial editor tooling were introduced in 2.2.0. In 2.4, the native debugger workflow is promoted for the CLI wrapper subset on Linux (GDB) and macOS (LLDB), with a VS Code command that launches it in the integrated terminal. See the [2.2.0 release notes](docs/CHANGELOG-2.2.0.md), [debugger guide](docs/DEBUGGER.md), [HTTP guide](docs/HTTP.md), [security model](docs/SECURITY.md), and [performance benchmark guide](docs/PERFORMANCE.md).
 - Async/await currently applies only to HTTP task handles; general async functions, a complete VS Code Debug Adapter Protocol integration, and Windows interactive debugging are not implemented. The 2.1.0 ownership proposal and its limits remain documented in the [2.1.0 candidate notes](docs/CHANGELOG-2.1.0.md) and [memory model](docs/MEMORY-MODEL.md).
 
 ## The online book
@@ -41,7 +41,7 @@ The [YLang Book](https://yassine-jemi01.github.io/ylang/learn/index.html) is a s
 
 ## Language design proposals
 
-The [2.4 pointer and trait design](docs/POINTERS-AND-COMPOSITION.md) describes the proposed general raw-pointer model and a lightweight alternative to class-based OOP. It is a design proposal, not a claim that the proposed syntax is already implemented.
+The [2.4 pointer and trait implementation contract](docs/POINTERS-AND-COMPOSITION.md) records the active work for generalized raw pointers, generics, traits, and static dispatch. These features remain implementation gaps until the compiler and acceptance tests are complete; the document is not a claim that they are already implemented.
 
 ## Editor support
 
@@ -212,8 +212,8 @@ fn int main() {
   The C backend is the only supported code-generation backend.
 - General borrowing and a lifetime checker are not part of 2.4.
 - **FFI is partial and import-only:** the C backend imports supported scalar C ABI functions through `extern "C"`; `--link-dir`/`--link-lib` are explicit, and C plus Rust `extern "C"` fixtures exercise the boundary. C exports, structs, callbacks, variadic functions, and generated headers remain deferred.
-- **Raw pointers are a restricted C-backend subset:** only `*int` and `*mut int` are supported; dereference, write, and offset require `unsafe`. There is no general borrow checker, pointer provenance, null, bounds, alignment, aliasing, or lifetime analysis.
-- Generics/traits/`Option`/`Result`, owned dynamic arrays/slices/tuples, and a general async/concurrency/socket runtime remain deferred design work. See the [2.4.0 release gate](docs/ROADMAP-2.4.0.md) and follow-ups [#138](https://github.com/Yassine-Jemi01/ylang/issues/138), [#144–#148](https://github.com/Yassine-Jemi01/ylang/issues).
+- **Raw pointers are a restricted C-backend subset today:** `*int` and `*mut int` support contextual `null`; dereference, write, and offset require `unsafe`. General `*T` / `*mut T` support is an active 2.4 implementation gap. There is no general borrow checker, provenance, alignment, bounds, aliasing, or lifetime analysis.
+- **Generics, traits, and `impl` are active 2.4 implementation gaps**, not completed features. `Option`/`Result` and `?`, general borrowing/lifetimes, general `Array<T>`/slices, and a general async/concurrency/socket runtime remain outside the agreed 2.4 scope. See the [2.4.0 release gate](docs/ROADMAP-2.4.0.md) and follow-ups [#138](https://github.com/Yassine-Jemi01/ylang/issues/138), [#144–#148](https://github.com/Yassine-Jemi01/ylang/issues).
 
 See the [language specification](docs/language-spec.md), the [2.4 roadmap](docs/ROADMAP-2.4.0.md),
 and the [unreleased 2.4 changelog](docs/CHANGELOG-2.4.0.md) for exact scope.

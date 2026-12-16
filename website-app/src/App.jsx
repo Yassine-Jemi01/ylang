@@ -367,8 +367,15 @@ function DevelopmentSection() {
             number="06"
             icon={<FiMonitor />}
             title="GUI, Voice and editors"
-            description="The 2.4 test scope covers Linux SDL2 dummy-video GUI/Game2D and mock/headless Voice lifecycle paths. Editor syntax support is improving; full Zed runtime packaging is deferred."
+            description="The 2.4 test scope covers Linux SDL2 dummy-video GUI/Game2D and mock/headless Voice lifecycle paths. VS Code, Neovim and Tree-sitter integrations have defined tested surfaces; full Zed runtime packaging is deferred."
             meta="HEADLESS TEST SCOPE · EDITOR TOOLING"
+          />
+          <FeatureCard
+            number="07"
+            icon={<FiTerminal />}
+            title="Native debugging"
+            description="Build with source-line directives, -O0, debug symbols and frame pointers, then launch GDB on Linux or LLDB on macOS. VS Code can start the same workflow in its integrated terminal."
+            meta="CLI WRAPPER · GDB / LLDB · NO DAP"
           />
         </div>
         <div className="preview-links">
@@ -394,7 +401,7 @@ function InstallSection() {
           <h2>From source to<br /><span>your first build.</span></h2>
           <p>Build the compiler, check a program, then produce a native executable. The repository includes the compiler, tests, and language documentation.</p>
           <a className="text-link" href={BOOK}>Follow the getting-started guide <FiArrowUpRight aria-hidden="true" /></a>
-          <div className="install-note"><span className="note-mark">i</span><p>The C17 backend is the only supported code-generation workflow; GUI/Game2D and Voice 2.4 checks cover Linux headless/mock lifecycles only. FFI is partial and import-only (scalar C ABI path with C/Rust fixtures); raw pointers are limited to `*int`/`*mut int` on the C backend and require `unsafe` for dereference, write, and offset. General borrowing/lifetimes, full Windows parity, NixOS runtime validation, full YSPM security, FFI exports/aggregates/callbacks/variadics, generics, dynamic collections, and general async/concurrency remain deferred.</p></div>
+          <div className="install-note"><span className="note-mark">i</span><p>The C17 backend is the only supported code-generation workflow. The native debugger CLI wrapper is supported on Linux (GDB) and macOS (LLDB); Windows interactive debugging remains unsupported, and VS Code launches the terminal workflow rather than a Debug Adapter Protocol session. GUI/Game2D and Voice checks cover Linux headless/mock lifecycles only. FFI remains partial and import-only. General borrowing/lifetimes, full Windows parity, NixOS runtime validation, full YSPM security, FFI exports/aggregates/callbacks/variadics, generalized pointers, generics/traits/impl, general dynamic collections, and general async/concurrency remain incomplete or deferred as recorded in the 2.4 roadmap.</p></div>
         </div>
         <div className="install-panel">
           <div className="install-panel-heading">
