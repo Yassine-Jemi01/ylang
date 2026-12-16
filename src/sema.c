@@ -19,6 +19,7 @@ typedef struct {
     Scope *scope;
     Function *function;
     unsigned loop_depth;
+    unsigned break_depth;
     Expr *allowed_assignment;
     bool allow_array_name;
     Module *module;
@@ -245,6 +246,29 @@ static bool is_fixed_integer_type(YType type)
     return type == TYPE_BYTE || type == TYPE_I8 || type == TYPE_I16 ||
            type == TYPE_I32 || type == TYPE_I64 || type == TYPE_U8 ||
            type == TYPE_U16 || type == TYPE_U32 || type == TYPE_U64;
+}
+
+static bool switch_integer_type(YType type)
+{
+    return type == TYPE_INT || type == TYPE_BYTE || type == TYPE_I8 ||
+           type == TYPE_I16 || type == TYPE_I32 || type == TYPE_I64 ||
+           type == TYPE_U8 || type == TYPE_U16 || type == TYPE_U32;
+}
+
+static bool switch_value_fits_type(int64_t value, YType type)
+{
+    switch (type) {
+        case TYPE_BYTE:
+        case TYPE_U8: return value >= 0 && value <= 255;
+        case TYPE_I8: return value >= INT8_MIN && value <= INT8_MAX;
+        case TYPE_U16: return value >= 0 && value <= UINT16_MAX;
+        case TYPE_I16: return value >= INT16_MIN && value <= INT16_MAX;
+        case TYPE_U32: return value >= 0 && (uint64_t)value <= UINT32_MAX;
+        case TYPE_I32: return value >= INT32_MIN && value <= INT32_MAX;
+        case TYPE_INT:
+        case TYPE_I64: return true;
+        default: return false;
+    }
 }
 
 static bool is_unsigned_fixed_integer_type(YType type)
@@ -2188,6 +2212,10 @@ static bool stmt_guarantees_return(Stmt *stmt)
 static bool constant_integer_value(Expr *expr, int64_t *value)
 {
     if (!expr || !value) return false;
+    if (expr->kind == EXPR_ENUM_VALUE && expr->as.enum_value.variant) {
+        *value = expr->as.enum_value.variant->value;
+        return true;
+    }
     if (expr->kind == EXPR_INT) {
         char *literal = malloc(expr->token.length + 1U);
         if (!literal) return false;
@@ -2569,8 +2597,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 before_moved[i] = c->all_vars[i]->moved;
             }
             checker->loop_depth++;
+            checker->break_depth++;
             check_stmt(checker, stmt->as.loop_body);
             checker->loop_depth--;
+            checker->break_depth--;
             for (size_t i = 0; i < n; i++) {
                 c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
                 c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
@@ -2592,8 +2622,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 before_moved[i] = c->all_vars[i]->moved;
             }
             checker->loop_depth++;
+            checker->break_depth++;
             check_stmt(checker, stmt->as.while_stmt.body);
             checker->loop_depth--;
+            checker->break_depth--;
             for (size_t i = 0; i < n; i++) {
                 c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
                 c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
@@ -2621,6 +2653,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 }
             }
             checker->loop_depth++;
+            checker->break_depth++;
             check_stmt(checker, stmt->as.for_stmt.body);
             if (stmt->as.for_stmt.increment) {
                 Expr *previous_assignment = checker->allowed_assignment;
@@ -2631,6 +2664,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 checker->allowed_assignment = previous_assignment;
             }
             checker->loop_depth--;
+            checker->break_depth--;
             for (size_t i = 0; i < n_before_init; i++) {
                 c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
                 c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
@@ -2721,9 +2755,110 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             }
             break;
         }
+        case STMT_SWITCH: {
+            YType value_type = check_expr(checker, stmt->as.switch_stmt.value);
+            EnumDecl *enumeration = enum_for_type(c, value_type);
+            bool integer_selector = switch_integer_type(value_type);
+            if (!integer_selector && !enumeration) {
+                diagnostic(c, stmt->as.switch_stmt.value->token, "error", "E2085",
+                           "switch requires an integer or enum selector.",
+                           "Use int, byte, a signed/unsigned integer up to u32, or a declared enum.");
+            }
+
+            size_t variable_count = c->all_var_count;
+            bool *before = arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool *before_moved = arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool *initialized_in_all_arms =
+                arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool *moved_in_any_arm =
+                arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool has_default = false;
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+                if (stmt->as.switch_stmt.arms[i]->is_default) has_default = true;
+            }
+            for (size_t i = 0; i < variable_count; i++) {
+                before[i] = c->all_vars[i]->initialized;
+                before_moved[i] = c->all_vars[i]->moved;
+                initialized_in_all_arms[i] = !has_default ? before[i] : true;
+                moved_in_any_arm[i] = before_moved[i];
+            }
+
+            checker->break_depth++;
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+                SwitchArm *arm = stmt->as.switch_stmt.arms[i];
+                if (arm->is_default) {
+                    for (size_t j = 0; j < i; j++) {
+                        if (stmt->as.switch_stmt.arms[j]->is_default) {
+                            diagnostic(c, arm->token, "error", "E2086",
+                                       "A switch statement may contain only one default arm.",
+                                       "Remove the duplicate default arm.");
+                            break;
+                        }
+                    }
+                } else if (arm->label) {
+                    YType label_type = check_expr(checker, arm->label);
+                    if (enumeration) {
+                        if (arm->label->kind != EXPR_ENUM_VALUE ||
+                            !arm->label->as.enum_value.variant ||
+                            arm->label->as.enum_value.variant->enumeration != enumeration) {
+                            diagnostic(c, arm->token, "error", "E2087",
+                                       "Enum switch cases must use variants of the selector's enum.",
+                                       "Use EnumName.Variant labels from the same enum as the switch value.");
+                        }
+                    } else if (label_type != TYPE_INT && label_type != value_type) {
+                        diagnostic(c, arm->token, "error", "E2087",
+                                   "Switch case type does not match the selector type.",
+                                   "Use an integer constant compatible with the selector type.");
+                    }
+
+                    int64_t case_value = 0;
+                    if (!constant_integer_value(arm->label, &case_value)) {
+                        diagnostic(c, arm->token, "error", "E2088",
+                                   "Switch case labels must be compile-time integer constants.",
+                                   "Use an integer literal, constant integer expression, or enum variant.");
+                    } else {
+                        arm->constant_value = case_value;
+                        if (integer_selector && !switch_value_fits_type(case_value, value_type)) {
+                            diagnostic(c, arm->token, "error", "E2089",
+                                       "Switch case value is outside the selector type's range.",
+                                       "Choose a case value representable by the selector type.");
+                        }
+                        for (size_t j = 0; j < i; j++) {
+                            SwitchArm *previous = stmt->as.switch_stmt.arms[j];
+                            if (!previous->is_default && previous->label &&
+                                previous->constant_value == case_value) {
+                                diagnostic(c, arm->token, "error", "E2090",
+                                           "This switch case value is already used.",
+                                           "Each switch case must have a distinct constant value.");
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                for (size_t j = 0; j < variable_count; j++) {
+                    c->all_vars[j]->initialized = before[j];
+                    c->all_vars[j]->moved = before_moved[j];
+                }
+                check_stmt(checker, arm->body);
+                for (size_t j = 0; j < variable_count; j++) {
+                    initialized_in_all_arms[j] =
+                        initialized_in_all_arms[j] && c->all_vars[j]->initialized;
+                    moved_in_any_arm[j] =
+                        moved_in_any_arm[j] || c->all_vars[j]->moved;
+                }
+            }
+            checker->break_depth--;
+            for (size_t i = 0; i < variable_count; i++) {
+                c->all_vars[i]->initialized = initialized_in_all_arms[i];
+                c->all_vars[i]->moved = moved_in_any_arm[i];
+            }
+            break;
+        }
         case STMT_BREAK:
         case STMT_CONTINUE:
-            if (checker->loop_depth == 0) {
+            if ((stmt->kind == STMT_BREAK && checker->break_depth == 0) ||
+                (stmt->kind == STMT_CONTINUE && checker->loop_depth == 0)) {
                 diagnostic(c, stmt->token, "error", "E2052",
                            stmt->kind == STMT_BREAK ? "break is only valid inside a loop." :
                                                       "continue is only valid inside a loop.",
