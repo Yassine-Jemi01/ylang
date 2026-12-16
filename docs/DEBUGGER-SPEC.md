@@ -8,7 +8,7 @@ Let a developer debug a .yl file from VS Code or the command line, seeing YLang 
 
 ## Initial scope
 
-The first implementation should target the established C backend. Support for the NASM backend is out of scope until it can emit and verify appropriate debug information.
+The debugger targets the established C backend. Alternate backend debug information is not part of the supported toolchain.
 
 The first milestone should aim to provide:
 - Build and launch a YLang program with debug symbols.
