@@ -326,13 +326,6 @@ if ./build/ylang check build/ffi/unsupported.yl > build/ffi/unsupported.out 2>&1
 fi
 grep -Eq "E2162|Unsupported C ABI parameter type|array" build/ffi/unsupported.out
 
-if ./build/ylang emit-asm build/ffi/program.yl -o build/ffi/program.asm > build/ffi/nasm.out 2>&1; then
-    echo "FAIL: NASM accepted a C ABI external declaration" >&2
-    exit 1
-fi
-grep -Fq "C ABI external declarations" build/ffi/nasm.out
-test ! -e build/ffi/program.asm
-
 # Rust cdylib proof: Rust i64 values cross the same C ABI boundary as YLang int.
 case "$(uname -s)" in
     Linux*)
@@ -406,13 +399,6 @@ if ./build/ylang check build/raw-pointer-offset-no-unsafe.yl > build/raw-pointer
     exit 1
 fi
 grep -Fq "E2170" build/raw-pointer-offset-no-unsafe.out
-
-if ./build/ylang emit-asm build/raw-pointer.yl -o build/raw-pointer.asm > build/raw-pointer-nasm.out 2>&1; then
-    echo "FAIL: NASM accepted raw pointer values" >&2
-    exit 1
-fi
-grep -Fq "raw pointer values" build/raw-pointer-nasm.out
-test ! -e build/raw-pointer.asm
 
 # Fixed-width integer types use exact C representations and reject implicit narrowing.
 ./build/ylang check tests/fixed-width.yl >/dev/null
@@ -1182,11 +1168,6 @@ EOF
 ./build/test-enum-basic > build/enum-basic.out
 printf 'north\neast\nnot-south\nmatch-north\n' > build/enum-basic.expected
 diff -u build/enum-basic.expected build/enum-basic.out
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ] && command -v nasm >/dev/null 2>&1 && command -v ld >/dev/null 2>&1; then
-    ./build/ylang build-asm build/enum-basic.yl -o build/test-enum-basic-asm >/dev/null
-    ./build/test-enum-basic-asm > build/enum-basic-asm.out
-    diff -u build/enum-basic.expected build/enum-basic-asm.out
-fi
 cat > build/enum-non-exhaustive.yl <<'EOF'
 enum Direction { North, East, South }
 function main() -> int {
@@ -1780,145 +1761,6 @@ YLANG_PATH=build/imports/library ./build/ylang build build/imports/library-main.
 printf '314\n' > build/library-import.expected
 diff -u build/library-import.expected build/library-import.out
 
-# The NASM backend supports imported functions when their modules use its subset.
-cat > build/imports/reusable-functions.yl <<'EOF'
-function reusable_one() -> int { return 11; }
-function reusable_two() -> int { return 22; }
-EOF
-cat > build/imports/repeated-asm.yl <<'EOF'
-from "./reusable-functions.yl" import reusable_one;
-from "./reusable-functions.yl" import reusable_two;
-function main() -> int {
-    print(reusable_one(), reusable_two());
-    return 0;
-}
-EOF
-./build/ylang emit-asm build/imports/repeated-asm.yl -o build/imports/repeated.asm >/dev/null
-grep -q 'yl_fn_m' build/imports/repeated.asm
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ] && command -v nasm >/dev/null 2>&1 && command -v ld >/dev/null 2>&1; then
-    ./build/ylang build-asm build/imports/repeated-asm.yl -o build/test-repeated-imports-asm >/dev/null
-    ./build/test-repeated-imports-asm > build/repeated-imports-asm.out
-    printf '11 22\n' > build/repeated-imports-asm.expected
-    diff -u build/repeated-imports-asm.expected build/repeated-imports-asm.out
-fi
-
-# Experimental NASM backend: test emission everywhere and execute it when NASM is present.
-./build/ylang check tests/asm-basic.yl >/dev/null
-./build/ylang emit-asm tests/asm-basic.yl -o build/asm-basic.asm >/dev/null
-grep -q '^global _start$' build/asm-basic.asm
-grep -q '^__yl_runtime_error:' build/asm-basic.asm
-grep -q '^yl_print_i64:' build/asm-basic.asm
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ] && command -v nasm >/dev/null 2>&1 && command -v ld >/dev/null 2>&1; then
-    if ! nasm -f elf64 build/asm-basic.asm -o build/asm-basic.o; then
-        nl -ba build/asm-basic.asm | sed -n '108,132p' >&2
-        exit 1
-    fi
-    ld -o build/test-asm-basic build/asm-basic.o
-    ./build/test-asm-basic > build/asm-basic.out
-    diff -u tests/expected-asm-basic.txt build/asm-basic.out
-    ./build/ylang build-asm tests/asm-basic.yl -o build/test-asm-basic-cli >/dev/null
-    ./build/test-asm-basic-cli > build/asm-basic-cli.out
-    diff -u tests/expected-asm-basic.txt build/asm-basic-cli.out
-
-    # A failed linker must not truncate or replace a previously valid output.
-    mkdir -p build/failing-linker
-    printf '#!/bin/sh\nexit 1\n' > build/failing-linker/ld
-    chmod +x build/failing-linker/ld
-    mkdir -p build/atomic-nasm-output-dir
-    printf 'old-output\n' > build/atomic-nasm-output-dir/executable
-    ./build/ylang build-asm tests/asm-basic.yl -o build/atomic-nasm-output-dir/executable >/dev/null
-    if PATH="$PWD/build/failing-linker:$PATH" ./build/ylang build-asm tests/asm-basic.yl -o build/atomic-nasm-output-dir/executable > build/atomic-nasm-fail.out 2>&1; then
-        echo "FAIL: build-asm succeeded with a failing linker" >&2
-        exit 1
-    fi
-    grep -q 'ld failed' build/atomic-nasm-fail.out
-    ./build/atomic-nasm-output-dir/executable > build/atomic-nasm-preserved.out
-    diff -u tests/expected-asm-basic.txt build/atomic-nasm-preserved.out
-    for staging_directory in build/atomic-nasm-output-dir/.ylang-tmp-*; do
-        if [ -d "$staging_directory" ]; then
-            echo "FAIL: build-asm left a private staging directory after linker failure: $staging_directory" >&2
-            exit 1
-        fi
-    done
-
-    # Empty string literals must emit exactly one terminator and print a blank line.
-    cat > build/asm-empty-string.yl <<'EOF'
-function main() -> int {
-    print("");
-    return 0;
-}
-EOF
-    ./build/ylang emit-asm build/asm-empty-string.yl -o build/asm-empty-string.asm >/dev/null
-    grep -Fq "yl_str_0: db 0" build/asm-empty-string.asm
-    ./build/ylang build-asm build/asm-empty-string.yl -o build/test-asm-empty-string >/dev/null
-    ./build/test-asm-empty-string > build/asm-empty-string.out
-    : > build/asm-empty-string.expected
-    echo >> build/asm-empty-string.expected
-    diff -u build/asm-empty-string.expected build/asm-empty-string.out
-
-    # Differential parity tests: programs in the shared subset must behave the same
-    # when compiled by the default C backend and the experimental NASM backend.
-    run_backend_parity() {
-        parity_source=$1
-
-        parity_label=$2
-        ./build/ylang build "$parity_source" -o "build/parity-$parity_label-c" >/dev/null
-        ./build/ylang build-asm "$parity_source" -o "build/parity-$parity_label-asm" >/dev/null
-        "build/parity-$parity_label-c" > "build/parity-$parity_label-c.out"
-        "build/parity-$parity_label-asm" > "build/parity-$parity_label-asm.out"
-        diff -u "build/parity-$parity_label-c.out" "build/parity-$parity_label-asm.out"
-    }
-    run_backend_parity tests/asm-basic.yl arithmetic
-    run_backend_parity tests/escape-parity.yl escapes
-    run_backend_parity build/enum-basic.yl enums-match
-    run_backend_parity build/imports/repeated-asm.yl imported-functions
-    echo "PASS: C/NASM differential parity samples"
-
-    ./build/ylang build-asm benchmarks/nasm-speed.yl -o build/test-nasm-speed >/dev/null
-    ./build/test-nasm-speed > build/nasm-speed.out
-    diff -u benchmarks/expected-nasm-speed.txt build/nasm-speed.out
-    if command -v python3 >/dev/null 2>&1; then
-        python3 benchmarks/bench-nasm.py build/test-nasm-speed --runs 5 --warmup 1 --target-ms 1000 > build/bench-nasm-smoke.out
-        grep -q 'Samples: 5' build/bench-nasm-smoke.out
-    fi
-
-    ./build/ylang build-asm tests/asm-overflow.yl -o build/test-asm-overflow >/dev/null
-    if ./build/test-asm-overflow > build/asm-overflow.out 2>&1; then
-        echo "FAIL: unary negation of INT64_MIN did not trap" >&2
-        exit 1
-    else
-        status=$?
-        test "$status" -eq 70
-    fi
-    grep -q 'YLang runtime error' build/asm-overflow.out
-
-    ./build/ylang build-asm tests/asm-increment-overflow.yl -o build/test-asm-increment-overflow >/dev/null
-    if ./build/test-asm-increment-overflow > build/asm-increment-overflow.out 2>&1; then
-        echo "FAIL: incrementing INT64_MAX did not trap" >&2
-        exit 1
-    else
-        status=$?
-        test "$status" -eq 70
-    fi
-    grep -q 'YLang runtime error' build/asm-increment-overflow.out
-
-    ./build/ylang build-asm tests/asm-division-overflow.yl -o build/test-asm-division-overflow >/dev/null
-    if ./build/test-asm-division-overflow > build/asm-division-overflow.out 2>&1; then
-        echo "FAIL: INT64_MIN / -1 did not trap" >&2
-        exit 1
-    else
-        status=$?
-        test "$status" -eq 70
-    fi
-    grep -q 'YLang runtime error' build/asm-division-overflow.out
-fi
-if ./build/ylang emit-asm examples/math.yl -o build/asm-unsupported.asm > build/asm-unsupported.out 2>&1; then
-    echo "FAIL: NASM backend accepted float/math features that are not implemented" >&2
-    exit 1
-fi
-grep -q 'NASM backend does not support float values' build/asm-unsupported.out
-test ! -e build/asm-unsupported.asm
-
 # Game2D input/timing wrappers compile through the imported optional GUI API.
 YLANG_PATH=stdlib ./build/ylang check examples/game2d.yl >/dev/null
 YLANG_PATH=stdlib ./build/ylang emit-c examples/game2d.yl -o build/game2d-generated.c >/dev/null
@@ -1953,35 +1795,6 @@ if ./build/ylang check tests/gui-type-error.yl > build/gui-type-error.out 2>&1; 
     exit 1
 fi
 grep -q 'E2090' build/gui-type-error.out
-
-# The experimental NASM backend must reject GUI calls explicitly on its supported target.
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ]; then
-    if ./build/ylang build-asm tests/gui-nasm-reject.yl -o build/gui-nasm > build/gui-nasm.out 2>&1; then
-        echo "FAIL: NASM backend accepted unsupported GUI calls" >&2
-        exit 1
-    fi
-    if ! grep -qi 'GUI calls' build/gui-nasm.out; then
-        cat build/gui-nasm.out >&2
-        echo "FAIL: NASM rejection message did not identify GUI calls" >&2
-        exit 1
-    fi
-
-    if ./build/ylang build-asm examples/structs.yl -o build/structs-nasm > build/structs-nasm.out 2>&1; then
-        echo "FAIL: NASM backend accepted unsupported struct values" >&2
-        exit 1
-    fi
-    if ! grep -qi 'struct values' build/structs-nasm.out; then
-        cat build/structs-nasm.out >&2
-        echo "FAIL: NASM rejection message did not identify struct values" >&2
-        exit 1
-    fi
-else
-    if ./build/ylang build-asm examples/gui.yl -o build/gui-nasm > build/gui-nasm.out 2>&1; then
-        echo "FAIL: NASM backend unexpectedly built on an unsupported platform" >&2
-        exit 1
-    fi
-    grep -q 'build-asm currently supports Linux x86-64 only' build/gui-nasm.out
-fi
 
 # Build the SDL2-backed GUI integration only where its development package exists.
 if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists sdl2; then
