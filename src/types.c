@@ -264,6 +264,7 @@ const char *ylang_c_base_type(Compiler *compiler, YType type)
         case TYPE_FLOAT: return "double";
         case TYPE_BOOL: return "bool";
         case TYPE_CHAR: return "char";
+        case TYPE_CHR: return "uint32_t";
         case TYPE_BYTE: return "uint8_t";
         case TYPE_I8: return "int8_t";
         case TYPE_I16: return "int16_t";
