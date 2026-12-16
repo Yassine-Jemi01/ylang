@@ -3339,8 +3339,8 @@ grep -Fq 'random.integer minimum exceeds maximum' build/random-invalid-range.out
 # Unicode string and f-string escapes decode fixed-width code points to UTF-8.
 cat > build/unicode-escapes.yl <<'EOF'
 fn int main() {
-    let text: string = "\\u0041 \\U0001F600";
-    let message: string = f"Escaped: \\u0041";
+    let text: string = "\u0041 \U0001F600";
+    let message: string = f"Escaped: \u0041";
     print(text);
     print(message);
     return 0;
