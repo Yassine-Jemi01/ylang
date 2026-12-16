@@ -426,7 +426,20 @@ fn int read_pointer(pointer: *int) {
 fn *int identity_pointer(pointer: *int) {
     return pointer;
 }
+fn *int empty_pointer() {
+    return null;
+}
+fn bool is_null_pointer(pointer: *int) {
+    return pointer == null;
+}
 fn int main() {
+    if (is_null_pointer(null)) {
+        print("null argument");
+    }
+    let empty: *int = empty_pointer();
+    if (is_null_pointer(empty)) {
+        print("null return");
+    }
     let mut value: int = 41;
     let mutable_pointer: *mut int = ptr.address_of_mut(value);
     let immutable_pointer: *int = mutable_pointer;
@@ -439,7 +452,7 @@ fn int main() {
 EOF
 ./build/ylang check build/raw-pointer-functions.yl >/dev/null
 ./build/ylang build build/raw-pointer-functions.yl -o build/raw-pointer-functions >/dev/null
-[ "$(./build/raw-pointer-functions)" = "41" ]
+[ "$(./build/raw-pointer-functions)" = "$(printf 'null argument\\nnull return\\n41')" ]
 
 cat > build/raw-pointer-mutability-reject.yl <<'EOF'
 fn void requires_mut(pointer: *mut int) {
