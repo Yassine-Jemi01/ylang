@@ -2991,6 +2991,32 @@ EOF
 [ "$(YLANG_MEMORY_STATS=1 ./build/dynamic-array-scope-cleanup 2> build/dynamic-array-scope-cleanup.stderr)" = "7" ]
 grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-scope-cleanup.stderr
 
+# break and continue must clean every owned array in nested active scopes.
+cat > build/dynamic-array-loop-cleanup.yl <<'EOF'
+fn int main() {
+    mut index: int = 0;
+    while (index < 4) {
+        {
+            mut values: Array<int> = array.new(2);
+            array.push(values, index);
+            index = index + 1;
+            if (index == 1) {
+                continue;
+            }
+            if (index == 3) {
+                break;
+            }
+        }
+    }
+    print(index);
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-loop-cleanup.yl >/dev/null
+./build/ylang build build/dynamic-array-loop-cleanup.yl -o build/dynamic-array-loop-cleanup >/dev/null
+[ "$(YLANG_MEMORY_STATS=1 ./build/dynamic-array-loop-cleanup 2> build/dynamic-array-loop-cleanup.stderr)" = "3" ]
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-loop-cleanup.stderr
+
 # Explicit release consumes the owner.
 cat > build/dynamic-array-free.yl <<'EOF'
 fn int main() {
