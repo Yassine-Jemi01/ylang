@@ -30,9 +30,7 @@ static void usage(FILE *stream)
         "  ylang build <file.yl> [-o executable] [--cc gcc|clang]\n"
         "  ylang build <file.yl> [--link-dir dir] [--link-lib lib]\n"
         "  ylang debug <file.yl> [-o executable] [--cc gcc|clang]\n"
-        "  ylang build-asm <file.yl> [-o executable]\n"
         "  ylang emit-c <file.yl> [-o generated.c]\n"
-        "  ylang emit-asm <file.yl> [-o generated.asm]\n"
         "  ylang fix <file.yl> -o fixed.yl\n"
         "  ylang help  |  ylang --help  |  ylang -h\n"
         "  ylang version  |  ylang --version  |  ylang -V\n\n"
@@ -40,9 +38,7 @@ static void usage(FILE *stream)
         "  check      Parse the source and validate types without producing a binary.\n"
         "  build      Generate C and invoke GCC or Clang to create a native executable.\n"
         "  debug      Build with debug symbols and launch GDB (Linux) or LLDB (macOS).\n"
-        "  build-asm  Build the supported subset with NASM and ld (Linux x86-64).\n"
         "  emit-c     Write the generated C source for inspection.\n"
-        "  emit-asm   Emit experimental Linux x86-64 NASM assembly for the supported subset.\n"
         "  fix        Apply high-confidence safe fixes to a new source file.\n"
         "  help       Print this command reference.\n"
         "  version    Print the compiler version.\n",
@@ -53,7 +49,7 @@ int main(int argc, char **argv)
 {
     if (argc == 2 && (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-V") == 0 ||
                       strcmp(argv[1], "version") == 0)) {
-        puts("YLang compiler " YLANG_VERSION " (C backend: GCC/Clang; experimental NASM output)");
+        puts("YLang compiler " YLANG_VERSION " (C backend: GCC/Clang)");
         return 0;
     }
     if (argc == 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0 ||
@@ -68,7 +64,6 @@ int main(int argc, char **argv)
     const char *command = argv[1];
     if (strcmp(command, "check") != 0 && strcmp(command, "build") != 0 &&
         strcmp(command, "debug") != 0 && strcmp(command, "emit-c") != 0 &&
-        strcmp(command, "emit-asm") != 0 && strcmp(command, "build-asm") != 0 &&
         strcmp(command, "fix") != 0) {
         fprintf(stderr, "ylang: unknown command '%s'\n\n", command);
         usage(stderr);
