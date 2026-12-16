@@ -130,6 +130,41 @@ let int inverted = ~0; // -1
 let int shifted = flags << 2;
 ```
 
+### Tuple values — bounded C-backend subset
+
+Tuple values group two or more values in a positional, value-type aggregate:
+
+```yl
+fn int sum_pair(pair: (int, int)) {
+    return pair.0 + pair.1;
+}
+
+fn (int, bool) make_result() {
+    return (42, true);
+}
+
+fn int main() {
+    let pair: (int, int) = (10, 20);
+    let nested: ((int, int), bool) = ((1, 2), true);
+    mut editable: (int, int) = (3, 4);
+    editable.0 = 8;
+    editable.1 = editable.1 + 1;
+
+    print(sum_pair(pair));
+    print(nested.0.1, nested.1);
+    print(editable == (8, 5));
+    return 0;
+}
+```
+
+- Tuple type annotations and literals support nested tuples. A tuple has 2–64 elements; tuple type nesting is bounded to prevent excessive parser recursion.
+- Access elements with numeric members such as `.0` and `.1`. Invalid indices and mismatched element types are compile-time errors.
+- Tuples can be passed to and returned from functions, stored in fixed-size arrays, and passed through fixed-size array parameters.
+- Element assignment is allowed only when the tuple is rooted in a named mutable binding. A tuple rooted in an immutable binding cannot be modified.
+- Tuple literals evaluate side-effecting elements from left to right, exactly once. Structural equality is supported when all elements are comparable: scalar values, strings, enums, raw pointers, or nested comparable tuples.
+- Ownership is deliberately bounded: tuples containing borrowed values or values with owned storage (including `owned_string` and `Array<int>`) are rejected before code generation. This avoids pretending aggregate move/drop glue exists. Use tuples only with non-owning elements; destructuring and aggregate ownership are not implemented.
+- Tuples use the C backend and are not part of the stable 2.3 compatibility contract.
+
 ## 5. Literals and strings
 
 ```ylang
