@@ -92,3 +92,19 @@ GUI, Game2D, and Voice are optional and have their own SDL2 requirements. Voice 
 ## Practice
 
 Write a small program that converts a string containing an integer into a numeric value using the documented helper. Test both valid and invalid text. Then choose one path or environment operation and document what happens when its input is missing or unexpected.
+
+## Writing standard-library modules in 2.4
+
+The 2.4 development syntax uses the same function form in application code and standard-library source modules. Put the return type before the function name, and put each parameter name before its type:
+
+```ylang
+fn int count_lines(path: string) {
+    return io.line_count(path);
+}
+
+fn void print_message(message: string) {
+    terminal.write_line(message);
+}
+```
+
+Bindings are explicit: use `let name: Type` for immutable locals, `mut name: Type` for reassigned locals, and `const NAME: Type` for compile-time constants. Do not mix the 2.3 declaration form (`function name(Type value) -> Type`) with the 2.4 form. The 2.3 stable language specification remains unchanged; see the 2.4 syntax RFC and release roadmap for the development contract.
