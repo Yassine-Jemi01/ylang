@@ -21,7 +21,6 @@
           gcc
           clang
           pkg-config
-          nasm
           binutils
           rustc # Compile the optional Rust extern "C" ABI integration fixture.
         ];
@@ -67,7 +66,6 @@
             --prefix PATH : "${pkgs.lib.makeBinPath [
               pkgs.gcc
               pkgs.clang
-              pkgs.nasm
               pkgs.binutils
               pkgs.pkg-config
             ]}" \
@@ -116,7 +114,6 @@
               curl
               SDL2
               SDL2_mixer
-              nasm
               binutils
               rustc
             ];
