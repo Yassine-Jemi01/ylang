@@ -45,6 +45,7 @@
 ## Runtime and standard library
 
 - Add the `chr` Unicode scalar type and checked `std::chr(int)` / `std::ord(chr)` conversions; `char` remains a one-byte ASCII-oriented type. Printing and string conversion encode `chr` values as UTF-8.
+- Add fixed-width `\\uNNNN` and `\\UNNNNNNNN` Unicode escapes for quoted text and f-string literal segments, with scalar validation and UTF-8 encoding.
 
 - Migrate all source modules under `stdlib/` to the 2.4 return-type-first `fn` syntax and name-first parameter annotations; retain the existing runtime builtin contracts.
 - Migrate the 16 core and 10 optional YLanglings exercises, starters, and reference solutions to 2.4 declaration/function syntax; keep starter/reset pairs byte-identical.
