@@ -2038,6 +2038,19 @@ function main() -> int { return 0; }
 EOF
 YLANG_PATH= ./build/ylang check build/imports/std-optional-runtimes.yl >/dev/null
 
+# Every top-level standard-library module must resolve through the installed
+# std namespace with an explicitly empty YLANG_PATH. Optional GUI/audio modules
+# are check-only here so this audit does not require optional runtime libraries.
+for std_module_path in stdlib/*.yl; do
+    std_module_name=${std_module_path##*/}
+    std_module_name=${std_module_name%.yl}
+    cat > "build/imports/std-all-${std_module_name}.yl" <<EOF
+import std.${std_module_name};
+fn int main() { return 0; }
+EOF
+    YLANG_PATH= ./build/ylang check "build/imports/std-all-${std_module_name}.yl" >/dev/null
+done
+
 cat > build/imports/std-http-env-terminal-game2d.yl <<'EOF'
 import std.http;
 import std.env;
