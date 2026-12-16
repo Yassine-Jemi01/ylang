@@ -74,6 +74,7 @@
 - [YLang 2.3.0 Release Scope and Acceptance Gates](reference/ROADMAP-2.3.0.md)
 - [YLang 2.4.0 Unreleased Changelog](reference/CHANGELOG-2.4.0.md)
 - [YLang 2.4 Completion Roadmap](reference/ROADMAP-2.4.0.md)
+- [YLang 2.4.0 Release Candidate Checklist](reference/RELEASE-CHECKLIST-2.4.0.md)
 - [YLang 2.4 Capability Roadmap — Aspirational](reference/ROADMAP-2.4.md)
 - [YLang 2.4 Design Decisions — Proposal](reference/YLANG-2.4-DECISIONS.md)
 - [YLang 2.4 Syntax RFC — Draft](reference/SYNTAX-2.4-RFC.md)
