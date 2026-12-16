@@ -2181,32 +2181,32 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
             char switch_name[96];
             (void)snprintf(switch_name, sizeof(switch_name), "yl_switch_%zu_%zu",
                            stmt->token.line, stmt->token.column);
-            emit_indent(out, indent); fputs("{\\n", out);
+            emit_indent(out, indent); fputs("{\n", out);
             emit_indent(out, indent + 1U);
             fprintf(out, "int64_t %s = (int64_t)(", switch_name);
             emit_expr_to_file(out, stmt->as.switch_stmt.value);
-            fputs(");\\n", out);
+            fputs(");\n", out);
             emit_indent(out, indent + 1U);
-            fprintf(out, "switch (%s) {\\n", switch_name);
+            fprintf(out, "switch (%s) {\n", switch_name);
             push_break_mark(ctx);
             for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
                 SwitchArm *arm = stmt->as.switch_stmt.arms[i];
                 emit_indent(out, indent + 2U);
                 if (arm->is_default) {
-                    fputs("default:\\n", out);
+                    fputs("default:\n", out);
                 } else {
                     uint64_t bits = 0U;
                     memcpy(&bits, &arm->constant_value, sizeof(bits));
-                    fprintf(out, "case ((int64_t)UINT64_C(0x%016llX)):\\n",
+                    fprintf(out, "case ((int64_t)UINT64_C(0x%016llX)):\n",
                             (unsigned long long)bits);
                 }
                 emit_control_body(ctx, arm->body, indent + 2U);
                 emit_indent(out, indent + 2U);
-                fputs("break;\\n", out);
+                fputs("break;\n", out);
             }
             pop_break_mark(ctx);
-            emit_indent(out, indent + 1U); fputs("}\\n", out);
-            emit_indent(out, indent); fputs("}\\n", out);
+            emit_indent(out, indent + 1U); fputs("}\n", out);
+            emit_indent(out, indent); fputs("}\n", out);
             break;
         }
         case STMT_UNSAFE:
