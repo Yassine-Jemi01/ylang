@@ -35,12 +35,12 @@ This checklist governs the first stable YLang 2.4.0 release. It does not authori
 
 ## Release metadata and publication
 
-- [ ] Update `VERSION` and package metadata to `2.4.0) only after the candidate is accepted.
+- [ ] Update `VERSION` and package metadata to `2.4.0` only after the candidate is accepted.
 - [ ] Finalize `CHANGELOG-2.4.0.md` and remove the Unreleased label only at release time.
 - [ ] Verify clean install/use instructions and release artifacts from a clean checkout.
 - [ ] Confirm no existing `v2.4.0` tag or release will be overwritten.
 - [ ] Obtain explicit release authorization.
-- [ ] Merge the approved release PR to `main), then tag and publish the exact tested commit.
+- [ ] Merge the approved release PR to `main`, then tag and publish the exact tested commit.
 
 ## Current evidence snapshot (not the final release candidate)
 
