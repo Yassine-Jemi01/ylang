@@ -221,7 +221,7 @@
       "name": "constant.language.boolean.ylang"
     },
     "keywords": {
-      "match": "\\b(?:function|fn|return|let|mut|const|async|unsafe|move|if|else|loop|while|for|break|continue|and|or|not|await|struct|enum|match|from|import)\\b",
+      "match": "\\b(?:function|fn|return|let|mut|const|async|unsafe|move|if|else|loop|while|for|break|continue|switch|case|default|and|or|not|await|struct|enum|match|from|import)\\b",
       "name": "keyword.control.ylang"
     },
     "types": {
