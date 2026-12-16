@@ -384,7 +384,7 @@ fn int main() {
 EOF
 ./build/ylang check build/null-pointer.yl >/dev/null
 ./build/ylang build build/null-pointer.yl -o build/null-pointer >/dev/null
-[ "$(./build/null-pointer)" = "$(printf 'null\\nvalid\\ncleared')" ]
+[ "$(./build/null-pointer)" = "$(printf 'null\nvalid\ncleared')" ]
 
 cat > build/null-non-pointer.yl <<'EOF'
 fn int main() {
