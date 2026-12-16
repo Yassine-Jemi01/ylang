@@ -2092,7 +2092,7 @@ static uint64_t yl_random_next(void) {
 }
 
 static int64_t yl_random_int(int64_t minimum, int64_t maximum) {
-    if (minimum > maximum) yl_runtime_error("random.int minimum exceeds maximum");
+    if (minimum > maximum) yl_runtime_error("random.integer minimum exceeds maximum");
     uint64_t range = (uint64_t)maximum - (uint64_t)minimum + UINT64_C(1);
     uint64_t value;
     if (range == 0) {
