@@ -417,9 +417,11 @@ grep -Fq "YLang runtime error: null pointer dereference" build/null-pointer-dere
 # Raw pointers cross function parameters/returns; mutable pointers coerce to immutable only.
 cat > build/raw-pointer-functions.yl <<'EOF'
 fn int read_pointer(pointer: *int) {
+    let mut result: int = 0;
     unsafe {
-        return ptr.deref(pointer);
+        result = ptr.deref(pointer);
     }
+    return result;
 }
 fn *int identity_pointer(pointer: *int) {
     return pointer;
