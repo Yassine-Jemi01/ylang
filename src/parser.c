@@ -648,6 +648,7 @@ static Expr *parse_primary(Parser *p)
     if (match(p, TOKEN_CHAR)) return new_expr(p->compiler, EXPR_CHAR, token);
     if (match(p, TOKEN_FSTRING)) return parse_fstring(p, token);
     if (match(p, TOKEN_TRUE) || match(p, TOKEN_FALSE)) return new_expr(p->compiler, EXPR_BOOL, token);
+    if (match(p, TOKEN_NULL)) return new_expr(p->compiler, EXPR_NULL, token);
     if (match(p, TOKEN_LEFT_BRACKET)) {
         Expr *array = new_expr(p->compiler, EXPR_ARRAY, token);
         if (p->current.type != TOKEN_RIGHT_BRACKET) {
