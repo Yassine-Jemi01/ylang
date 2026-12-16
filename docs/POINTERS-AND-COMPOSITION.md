@@ -1,6 +1,6 @@
-# YLang Pointer and Composition Design (2.4 Mango proposal)
+# YLang Pointer and Composition Design (future milestone)
 
-Status: design proposal; syntax in this document is not yet implemented unless it is already listed in the language specification.
+Status: future design proposal, not a YLang 2.4.0 implementation or release commitment. YLang 2.4 currently supports only the documented `*int` / `*mut int` C-backend subset; generic raw pointers, references, traits, and generic types remain deferred.
 
 This proposal extends YLang's existing C-backed model without turning it into an object-oriented runtime. The guiding rule is: **data layout, ownership, dispatch, and allocation must remain visible in source code.**
 
@@ -13,7 +13,7 @@ This proposal extends YLang's existing C-backed model without turning it into an
 - Preserve a straightforward C backend and readable generated C.
 - Reject features that require an implicit runtime or unclear ownership.
 
-## 2. General raw pointers
+## 2. General raw pointers (future work beyond the 2.4 subset)
 
 ### Type syntax
 
@@ -83,9 +83,9 @@ The generalized API must infer the result type from the pointer. `ptr.read(*T)` 
 
 The backend maps `*T` to `const T_c *` and `*mut T` to `T_c *`, using the same C representation selected for `T`. It must handle const qualification correctly for pointer-to-pointer types and must never generate incompatible pointer conversions merely to silence a warning.
 
-## 3. YLang Units: composition instead of OOP
+## 3. YLang composition: explicit behavior instead of OOP
 
-YLang should not add classes, inheritance, implicit constructors, or automatic virtual dispatch. The proposed model is called **Units**: plain data, explicit functions, and compile-time contracts.
+YLang should not add classes, inheritance, implicit constructors, or automatic virtual dispatch. The proposed model keeps plain data, explicit functions, and compile-time traits. It does not add a class hierarchy or runtime object model.
 
 ### Data stays plain
 
@@ -129,23 +129,23 @@ impl Player {
 
 The call `player.alive()` is syntax sugar for a direct function call. The first implementation may require explicit receiver parameters and lower method calls to ordinary functions. No dynamic dispatch is implied.
 
-### Contracts are compile-time only
+### Traits are compile-time only
 
-A `contract` declares required operations. A type can satisfy it by providing matching functions; no runtime table is emitted:
+A `trait` declares required operations. A type implements it explicitly with `impl Trait for Type`; no runtime table or implicit virtual dispatch is emitted:
 
 ```yl
-contract Measurable {
+trait Measurable {
     fn float measure(self: &Self);
 }
 
-impl Circle {
+impl Measurable for Circle {
     fn float measure(self: &Circle) {
         return 3.14159 * self.radius * self.radius;
     }
 }
 ```
 
-Generic functions may later constrain type parameters by contracts. The initial implementation should use static dispatch and monomorphization or compile-time specialization; if that cannot be implemented safely in the current compiler, contracts stay a later milestone rather than silently becoming vtables.
+Generic functions may later constrain type parameters by traits. The initial implementation should use static dispatch and monomorphization or compile-time specialization; if that cannot be implemented safely in the current compiler, traits stay a later milestone rather than silently becoming vtables.
 
 ### Composition is fields plus functions
 
@@ -175,7 +175,7 @@ This is intentionally boring at runtime: a struct is a C struct and a function i
 4. Generalize null inference and pointer equality.
 5. Add pointer formatting and C emission tests across GCC and Clang, plus ASan/UBSan coverage.
 6. Stabilize explicit references `&T` and `&mut T` as a separate, safer borrowing layer; do not equate references with raw pointers.
-7. Implement Units in stages: associated functions with explicit receivers, then compile-time contracts, then constrained generic functions.
+7. Implement Units in stages: associated functions with explicit receivers, then compile-time traits, then constrained generic functions.
 8. Only after semantics and diagnostics are stable, promote the syntax into the canonical language spec and book.
 
 ## 5. Non-goals for this milestone
