@@ -19,6 +19,7 @@ The current documentation covers namespaces such as:
 - `env.get(name)` for reading a process environment variable without launching a shell.
 - `http` for optional synchronous requests and bounded pull-based streaming through libcurl; see [HTTP and API Requests](reference/HTTP.md) and [HTTP Streaming](reference/HTTP-STREAMING.md).
 - `terminal` for line-oriented console input/output, and `tui` for raw-key terminal applications; see [Terminal UI](tui.md).
+- `ansi` for composable ANSI styles, colors, cursor movement, and screen sequences without initializing `tui`; see the [ANSI reference](reference/ANSI.md).
 - `voice` for local audio playback and callback-backed HTTP stream playback through SDL2_mixer; see [Voice and Audio Playback](voice-audio.md).
 
 The namespaces do not all have the same maturity. Basic language operations and experimental additions should be evaluated separately. HTTP streaming, environment access, Voice/audio, and raw-key TUI are optional additions and are outside the stable-core compatibility guarantee.
