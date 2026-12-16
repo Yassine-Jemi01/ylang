@@ -1,0 +1,8 @@
+function read_line(string prompt) -> owned_string { return terminal.read_line(prompt); }
+function read_int(string prompt) -> int { return terminal.read_int(prompt); }
+function read_float(string prompt) -> float { return terminal.read_float(prompt); }
+function read_bool(string prompt) -> bool { return terminal.read_bool(prompt); }
+function write(string value) -> bool { return terminal.write(value); }
+function write_line(string value) -> bool { return terminal.write_line(value); }
+function clear() -> bool { return terminal.clear(); }
+function is_interactive() -> bool { return terminal.is_interactive(); }

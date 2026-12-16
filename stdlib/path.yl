@@ -1,0 +1,3 @@
+function exists(string path) -> bool { return path.exists(path); }
+function basename(string path) -> string { return path.basename(path); }
+function extension(string path) -> string { return path.extension(path); }
