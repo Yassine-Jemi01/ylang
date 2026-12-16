@@ -3336,6 +3336,24 @@ else
 fi
 grep -Fq 'random.integer minimum exceeds maximum' build/random-invalid-range.out
 
+# Unicode string and f-string escapes decode fixed-width code points to UTF-8.
+cat > build/unicode-escapes.yl <<'EOF'
+fn int main() {
+    let text: string = "\\u0041 \\U0001F600";
+    let message: string = f"Escaped: \\u0041";
+    print(text);
+    print(message);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-escapes.yl -o build/unicode-escapes >/dev/null
+./build/unicode-escapes > build/unicode-escapes.out
+cat > build/unicode-escapes.expected <<'EOF'
+A 😀
+Escaped: A
+EOF
+diff -u build/unicode-escapes.expected build/unicode-escapes.out
+
 # Unicode chr values are scalar values; conversion and UTF-8 output are checked.
 cat > build/unicode-chr.yl <<'EOF'
 fn int get_codepoint(value: chr) {
