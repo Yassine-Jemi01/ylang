@@ -189,7 +189,7 @@ fn int main() {
 - `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, and `u64` are
   fixed-width integer types; `byte` is the unsigned 8-bit alias.
 - Integer bitwise and shift operators are supported by the C backend. The
-  NASM backend subset does not claim parity for these operators.
+  The C backend is the only supported code-generation backend.
 - General borrowing and a lifetime checker are not part of 2.4.
 - **FFI is partial and import-only:** the C backend imports supported scalar C ABI functions through `extern "C"`; `--link-dir`/`--link-lib` are explicit, and C plus Rust `extern "C"` fixtures exercise the boundary. C exports, structs, callbacks, variadic functions, and generated headers remain deferred.
 - **Raw pointers are a restricted C-backend subset:** only `*int` and `*mut int` are supported; dereference, write, and offset require `unsafe`. There is no general borrow checker, pointer provenance, null, bounds, alignment, aliasing, or lifetime analysis.
