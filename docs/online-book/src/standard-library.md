@@ -108,3 +108,12 @@ fn void print_message(message: string) {
 ```
 
 Bindings are explicit: use `let name: Type` for immutable locals, `mut name: Type` for reassigned locals, and `const LIMIT: int` for compile-time constants. Do not mix the 2.3 declaration form (`function name(Type value) -> Type`) with the 2.4 form. The 2.3 stable language specification remains unchanged; see the 2.4 syntax RFC and release roadmap for the development contract.
+
+## Unicode scalar helpers
+
+YLang 2.4 adds the built-in `chr` type for Unicode scalar values. `char` remains a one-byte ASCII-oriented type.
+
+- `std::chr(code: int): chr` validates and converts a Unicode code point. Valid values are 0 through U+10FFFF, excluding U+D800–U+DFFF.
+- `std::ord(value: chr): int` returns the code point.
+
+Printing a `chr` writes its UTF-8 encoding. These helpers are built into the compiler/runtime and do not require a TUI import.
