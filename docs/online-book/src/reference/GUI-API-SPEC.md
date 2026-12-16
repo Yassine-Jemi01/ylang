@@ -74,7 +74,6 @@ The example is available as `examples/gui.yl`. The regression suite checks its t
 3. **C generation:** emit calls to a narrow adapter layer. Do not pass arbitrary user-selected C symbols through to generated code.
 4. **Native build driver:** detect whether the checked program uses GUI calls. Only then discover SDL2 compiler/linker flags and link the optional runtime. Use argument-vector process execution, not a shell command string.
 5. **Portability:** account for the repository-relative runtime source and headers, and report a clear build error if SDL2 development files are missing. The ordinary non-GUI build must continue working without SDL2.
-6. **NASM backend subset:** reject GUI calls with a clear unsupported-feature diagnostic; do not silently generate invalid assembly.
 7. **Documentation:** clearly label this as an optional SDL2 feature and distinguish compile-time checking from dependency-required native building.
 
 ## Acceptance requirements and evidence
@@ -86,7 +85,6 @@ The example is available as `examples/gui.yl`. The regression suite checks its t
 - A GUI build with missing SDL2 reports the required package/tooling and exits nonzero.
 - Runtime initialization/window-creation failure is reportable through `gui.last_error()`.
 - The existing C GUI example and all compiler regression tests remain passing.
-- The NASM backend rejects GUI programs before assembly generation.
 
 ## Deliberate non-goals for the first milestone
 
