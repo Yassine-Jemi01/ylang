@@ -329,7 +329,7 @@ static YType parse_type_impl(Parser *p)
         return mutable_pointer ? TYPE_MUT_RAW_PTR_INT : TYPE_RAW_PTR_INT;
     }
     Token token = consume(p, TOKEN_IDENTIFIER,
-        "Expected a type name such as 'int', 'fixed-width integer', 'float', 'bool', 'char', 'byte', 'string', or 'void'.",
+        "Expected a type name such as 'int', 'fixed-width integer', 'float', 'bool', 'char', 'chr', 'byte', 'string', or 'void'.",
         "Write the type before the variable or parameter name.");
     if (token_is(&token, "Array")) {
         consume(p, TOKEN_LESS,
@@ -372,7 +372,7 @@ static YType parse_type_impl(Parser *p)
     StructDecl *structure = find_struct(p->compiler, token_copy(p->compiler, token));
     if (structure) return structure->type;
     diagnostic(p->compiler, token, "error", "E2002", "Unknown type name.",
-               "Available built-in types are int, i8, i16, i32, i64, u8, u16, u32, u64, byte, float, bool, char, string, and void; user-defined enums and structs must be declared before use.");
+               "Available built-in types are int, i8, i16, i32, i64, u8, u16, u32, u64, byte, float, bool, char, chr, string, and void; user-defined enums and structs must be declared before use.");
     return TYPE_ERROR;
 }
 
