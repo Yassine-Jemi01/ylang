@@ -229,7 +229,7 @@ for (let int i = 0; i < limit; i = i + 1) {
 - `loop()` is an unconditional loop.
 - `while (condition)` repeats while a boolean condition is true.
 - `for (initializer; condition; increment)` uses C-style clauses. The initializer may be a `let` declaration or expression; condition and increment may be omitted.
-- `break;` exits the innermost loop and `continue;` starts its next iteration.
+- `break;` exits the innermost loop or `switch`; `continue;` starts the next iteration of the innermost loop.
 - A `for` initializer declaration is scoped to the loop and its body.
 
 ## Fixed-size arrays
@@ -416,7 +416,7 @@ loop() {
 }
 ```
 
-Conditions must be boolean. `loop()` repeats indefinitely until `break` executes. `while` repeats while its condition is true, and `for` supports initializer, condition, and increment clauses. `continue` skips to the next iteration. `break` and `continue` are only valid inside a loop.
+Conditions must be boolean. `loop()` repeats indefinitely until `break` executes. `while` repeats while its condition is true, and `for` supports initializer, condition, and increment clauses. `continue` skips to the next iteration of the innermost loop. `break` is valid inside a loop or `switch`; `continue` is valid only inside a loop.
 
 ## 9. Functions
 
