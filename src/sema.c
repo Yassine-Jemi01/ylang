@@ -2083,6 +2083,10 @@ static YType check_expr(Checker *checker, Expr *expr)
                 checker->allow_array_name = previous_allow_array;
                 if (i >= shared || arg_type == TYPE_ERROR) continue;
                 VarDecl *param = function->params[i];
+                if (arg_type == TYPE_NULL && is_raw_pointer_type(param->type)) {
+                    arg_type = param->type;
+                    arg->type = param->type;
+                }
                 if (param->type == TYPE_RAW_PTR_INT && arg_type == TYPE_MUT_RAW_PTR_INT) {
                     arg_type = TYPE_RAW_PTR_INT;
                     arg->type = TYPE_RAW_PTR_INT;
@@ -2743,6 +2747,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                      stmt->as.return_value->kind == EXPR_UNARY) &&
                     fit_fixed_integer_literal(c, stmt->as.return_value, expected)) {
                     actual = expected;
+                }
+                if (actual == TYPE_NULL && is_raw_pointer_type(expected)) {
+                    actual = expected;
+                    stmt->as.return_value->type = expected;
                 }
                 if (expected == TYPE_RAW_PTR_INT && actual == TYPE_MUT_RAW_PTR_INT) {
                     actual = TYPE_RAW_PTR_INT;
