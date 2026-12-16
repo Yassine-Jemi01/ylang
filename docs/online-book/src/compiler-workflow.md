@@ -73,4 +73,4 @@ These are starting points, not guaranteed diagnoses. Read the full error and rep
 
 ## Summary
 
-Use `check` for fast source feedback, `build` for the default native executable, `emit-c` to inspect the C translation, and the experimental assembly commands only when their limitations fit your project. For deeper implementation details, continue to [Compiler Architecture](reference/architecture.md).
+Use `check` for fast source feedback, `build` for the native executable, and `emit-c` to inspect the C translation. For deeper implementation details, continue to [Compiler Architecture](reference/architecture.md).
