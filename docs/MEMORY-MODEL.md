@@ -77,8 +77,10 @@ The test suite includes an opt-in fixture and checks that enabling the diagnosti
 
 The current 2.4 development branch has a deliberately narrow raw-pointer subset. It is **not** a general reference or borrowing system.
 
-- Pointer types are limited to `*int` and `*mut int`; the C backend represents them as `const int64_t *` and `int64_t *`.
+- Pointer types are limited to `*int` and `*mut int`; the C backend represents them as `const int64_t *` and `int64_t *`. A mutable pointer may be implicitly converted to an immutable pointer, but an immutable pointer can never be converted to a mutable one.
 - `ptr.address_of(name)` and `ptr.address_of_mut(name)` accept only a named `int` variable. The mutable form requires a mutable source binding.
+- Raw pointers may be passed as function parameters and returned from functions. The compiler does not prove that a returned or stored pointer outlives its source; validity remains the programmer's responsibility.
+- `null` is accepted only with an expected raw-pointer type, and raw pointers may be compared with `null` using `==` and `!=`.
 - `ptr.deref(pointer)`, `ptr.write(pointer, value)`, and `ptr.offset(pointer, count)` must appear inside an `unsafe { ... }` block. The compiler diagnoses an offset outside `unsafe` with `E2170`.
 - Raw pointers are non-owning. Creating one does not extend the source variable's lifetime, keep its storage alive, or prevent later mutation through another path.
 - `unsafe` is an explicit review boundary, not a proof of correctness. The generated runtime traps explicit null dereference, null write, and null pointer offset with a YLang runtime error. The compiler/runtime still do not validate provenance, alignment, dangling pointers, bounds, aliasing, or lifetime. A pointer offset must remain within the same object or exactly one past it; dereferencing a dangling, misaligned, or one-past pointer remains undefined behavior in the generated C program.
