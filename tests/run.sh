@@ -3109,3 +3109,60 @@ if ./build/ylang check build/dynamic-array-return-type.yl > build/dynamic-array-
     exit 1
 fi
 grep -Fq "Expected a Array<int> return value" build/dynamic-array-return-type.out
+
+
+# Tuple mutation evaluates each right-hand side exactly once, including nested paths.
+cat > build/tuple-assignment-order.yl <<'EOF'
+fn int next_value() {
+    print("rhs");
+    return 41;
+}
+
+fn int main() {
+    mut pair: (int, int) = (1, 2);
+    mut nested: ((int, int), bool) = ((3, 4), true);
+    pair.0 = next_value();
+    nested.0.1 = next_value();
+    print(pair.0, pair.1);
+    print(nested.0.0, nested.0.1, nested.1);
+    return 0;
+}
+EOF
+./build/ylang check build/tuple-assignment-order.yl >/dev/null
+./build/ylang build build/tuple-assignment-order.yl -o build/tuple-assignment-order >/dev/null
+cat > build/tuple-assignment-order.expected <<'EOF'
+rhs
+rhs
+41 2
+3 41 true
+EOF
+./build/tuple-assignment-order > build/tuple-assignment-order.out
+diff -u build/tuple-assignment-order.expected build/tuple-assignment-order.out
+
+# Tuple element assignment must preserve the element's declared type.
+cat > build/tuple-assignment-type.yl <<'EOF'
+fn int main() {
+    mut pair: (int, bool) = (1, true);
+    pair.0 = true;
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-assignment-type.yl > build/tuple-assignment-type.out 2>&1; then
+    echo "FAIL: tuple element assignment accepted a mismatched value type" >&2
+    exit 1
+fi
+grep -Fq "Assignment type mismatch" build/tuple-assignment-type.out
+
+# Nested tuple access must reject an index that is valid on the outer tuple
+# but invalid on the selected inner tuple.
+cat > build/tuple-nested-invalid-index.yl <<'EOF'
+fn int main() {
+    let nested: ((int, bool), int) = ((1, true), 2);
+    return nested.0.2;
+}
+EOF
+if ./build/ylang check build/tuple-nested-invalid-index.yl > build/tuple-nested-invalid-index.out 2>&1; then
+    echo "FAIL: nested tuple access accepted an out-of-range inner index" >&2
+    exit 1
+fi
+grep -Fq "Tuple element index is out of range" build/tuple-nested-invalid-index.out
