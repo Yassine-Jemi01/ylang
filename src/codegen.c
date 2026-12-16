@@ -1315,7 +1315,7 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
             if (strcmp(expr->as.call.name, "ptr.offset") == 0) {
                 sb_append(sb, "(");
                 sb_append(sb, expr->as.call.args[0]->type == TYPE_MUT_RAW_PTR_INT ?
-                    "yl_mut_ptr_require_nonnull(" : "yl_ptr_require_nonnull(");
+                    "yl_mut_ptr_require_nonnull_for_offset(" : "yl_ptr_require_nonnull_for_offset(");
                 emit_expr(sb, expr->as.call.args[0]);
                 sb_append(sb, ") + "); emit_expr(sb, expr->as.call.args[1]); sb_append(sb, ")");
                 break;
