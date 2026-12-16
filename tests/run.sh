@@ -1786,7 +1786,84 @@ function main() -> int {
 EOF
 YLANG_PATH= ./build/ylang build build/imports/std-selective.yl -o build/test-std-selective >/dev/null
 ./build/test-std-selective > build/std-selective.out
-grep -q '^5
+grep -Fqx '5' build/std-selective.out
+grep -Fqx '5 YLANG' build/std-selective.out
+
+cat > build/imports/std-module-alias.yl <<'EOF'
+import std.math as maths;
+function main() -> int {
+    print(maths.sqrt(81.0));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-module-alias.yl -o build/test-std-module-alias >/dev/null
+./build/test-std-module-alias > build/std-module-alias.out
+grep -Fqx '9' build/std-module-alias.out
+
+cat > build/imports/std-io-json.yl <<'EOF'
+from std.json import valid as json_valid;
+from std.path import basename as path_basename;
+function main() -> int {
+    print(json_valid("{}"));
+    print(path_basename("folder/file.txt"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-io-json.yl -o build/test-std-io-json >/dev/null
+./build/test-std-io-json > build/std-io-json.out
+grep -Fqx 'true' build/std-io-json.out
+grep -Fqx 'file.txt' build/std-io-json.out
+
+printf 'ABC' > build/std-binary-input.bin
+cat > build/imports/std-binary.yl <<'EOF'
+from std.binary import size as file_size, read_u8;
+function main() -> int {
+    print(file_size("build/std-binary-input.bin"));
+    print(read_u8("build/std-binary-input.bin", 1));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-binary.yl -o build/test-std-binary >/dev/null
+./build/test-std-binary > build/std-binary.out
+grep -Fqx '3' build/std-binary.out
+grep -Fqx '66' build/std-binary.out
+
+cat > build/imports/std-filesystem.yl <<'EOF'
+from std.fs import write_text as save_text, read_text as load_text;
+function main() -> int {
+    print(save_text("build/std-fs-file.txt", "works"));
+    print(load_text("build/std-fs-file.txt"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-filesystem.yl -o build/test-std-filesystem >/dev/null
+./build/test-std-filesystem > build/std-filesystem.out
+grep -Fqx 'true' build/std-filesystem.out
+grep -Fqx 'works' build/std-filesystem.out
+
+cat > build/imports/std-tui-image.yl <<'EOF'
+import std.tui as terminal_ui;
+from std.image import open as open_image;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-tui-image.yl >/dev/null
+
+cat > build/imports/std-optional-runtimes.yl <<'EOF'
+from std.gui import init as gui_init;
+from std.voice import init as voice_init;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-optional-runtimes.yl >/dev/null
+
+cat > build/imports/std-http-env-terminal.yl <<'EOF'
+import std.http;
+import std.env;
+import std.terminal;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-http-env-terminal.yl >/dev/null
+
+# Quoted import paths must preserve spaces in filenames.
 cat > "build/imports/string tools.yl" <<'EOF'
 function spaced_import() -> string { return "path with spaces"; }
 EOF
