@@ -37,6 +37,31 @@ function add(int left, int right) -> int {
 let int total = add(20, 22);
 ```
 
+## صياغة YLang 2.4 ضمن مسار التطوير
+
+في مسار التطوير 2.4، أصبحت الصياغة الجديدة للدوال والتصريحات متاحة:
+
+```ylang
+fn int add(left: int, right: int) {
+    let total: int = left + right;
+    return total;
+}
+
+fn int main() {
+    mut score: int = 0;
+    score = add(score, 42);
+    return score;
+}
+```
+
+- `fn ReturnType name(...)` لتعريف الدوال.
+- تكتب معاملات الدالة بالشكل `name: Type`.
+- `let name: Type` ينشئ متغيراً غير قابل لإعادة الإسناد.
+- `mut name: Type` ينشئ متغيراً قابلاً لإعادة الإسناد.
+- `const NAME: Type` ينشئ ثابتاً يجب أن تكون قيمته قابلة للتقييم أثناء الترجمة. وتبقى الصياغة القديمة `let const Type NAME` مقبولة خلال الانتقال.
+
+تبقى صياغة 2.3 القديمة متاحة خلال مرحلة الانتقال. هذه الإضافات جزء من نطاق 2.4 غير المنشور، وليست ضمن تعهد التوافق للإصدار المستقر 2.3.
+
 ## الشروط
 
 ```ylang

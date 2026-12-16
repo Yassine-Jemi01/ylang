@@ -6,8 +6,8 @@ function main() -> int {
         return 1;
     }
 
-    let int x = 80;
-    let int y = 80;
+    let mut int x = 80;
+    let mut int y = 80;
     loop() {
         if (not game2d_begin_frame(24, 28, 38)) {
             break;

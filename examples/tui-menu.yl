@@ -7,9 +7,9 @@ function main() -> int {
         return 1;
     }
 
-    let int selected = 0;
-    let bool running = true;
-    let int width = tui.width();
+    mut selected: int = 0;
+    mut running: bool = true;
+    mut width: int = tui.width();
 
     tui.hide_cursor();
     while (running) {

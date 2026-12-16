@@ -12,11 +12,11 @@ static int fail(const char *message)
 
 static int test_lexer(void)
 {
-    const char *source = "let count = 12 + 3;\n// ignored comment\ncount++ += count -> count == 3\n";
+    const char *source = "let mut count: int = 12 + 3;\nfn int // ignored comment\ncount++ += count -> count == 3\n";
     const TokenType expected[] = {
-        TOKEN_LET, TOKEN_IDENTIFIER, TOKEN_EQUAL, TOKEN_NUMBER,
+        TOKEN_LET, TOKEN_MUT, TOKEN_IDENTIFIER, TOKEN_COLON, TOKEN_IDENTIFIER, TOKEN_EQUAL, TOKEN_NUMBER,
         TOKEN_PLUS, TOKEN_NUMBER, TOKEN_SEMICOLON, TOKEN_NEWLINE,
-        TOKEN_NEWLINE, TOKEN_IDENTIFIER, TOKEN_PLUS_PLUS, TOKEN_PLUS_EQUAL,
+        TOKEN_FN, TOKEN_IDENTIFIER, TOKEN_NEWLINE, TOKEN_IDENTIFIER, TOKEN_PLUS_PLUS, TOKEN_PLUS_EQUAL,
         TOKEN_IDENTIFIER, TOKEN_ARROW, TOKEN_IDENTIFIER, TOKEN_EQUAL_EQUAL,
         TOKEN_NUMBER, TOKEN_NEWLINE, TOKEN_EOF
     };
@@ -27,6 +27,21 @@ static int test_lexer(void)
             fprintf(stderr, "lexer token %zu: expected %s, got %s at %zu:%zu\n",
                     i, token_type_name(expected[i]), token_type_name(token.type),
                     token.line, token.column);
+            return 1;
+        }
+    }
+
+    Lexer v24_tokens = lexer_init("async unsafe move & &mut ? | ::");
+    const TokenType v24_expected[] = {
+        TOKEN_ASYNC, TOKEN_UNSAFE, TOKEN_MOVE, TOKEN_AMPERSAND,
+        TOKEN_AMPERSAND, TOKEN_MUT, TOKEN_QUESTION, TOKEN_PIPE,
+        TOKEN_DOUBLE_COLON, TOKEN_EOF
+    };
+    for (size_t i = 0; i < sizeof(v24_expected) / sizeof(v24_expected[0]); i++) {
+        Token token = lexer_next(&v24_tokens);
+        if (token.type != v24_expected[i]) {
+            fprintf(stderr, "2.4 lexer token %zu: expected %s, got %s\\n",
+                    i, token_type_name(v24_expected[i]), token_type_name(token.type));
             return 1;
         }
     }
@@ -191,11 +206,16 @@ static int test_parser(void)
 {
     const char *source =
         "let int base = 2;\n"
+        "const LIMIT: int = 10;\n"
+        "let fixed: int[3] = [1, 2, 3];\n"
         "enum Direction { North, East }\n"
         "struct Point { int x; int y; }\n"
-        "function main() -> int {\n"
-        "    let Point p = Point(base, 3);\n"
-        "    return p.x;\n"
+        "fn int add(left: int, right: int) { return left + right; }\n"
+        "fn int main() {\n"
+        "    let answer: int = add(base, LIMIT);\n"
+        "    mut counter: int = 0;\n"
+        "    counter = counter + 1;\n"
+        "    return answer;\n"
         "}\n";
     Compiler compiler = {0};
     compiler.filename = "frontend-unit.yl";
@@ -204,12 +224,17 @@ static int test_parser(void)
 
     Program *program = parse_program(&compiler);
     const int failed = compiler.had_error || !program ||
-                       program->global_count != 1 ||
-                       program->function_count != 1 ||
+                       program->global_count != 3 ||
+                       program->function_count != 2 ||
+                       !program->globals[0]->is_const ||
+                       program->globals[0]->is_compile_time_const ||
+                       !program->globals[1]->is_const ||
+                       !program->globals[1]->is_compile_time_const ||
+                       program->functions[0]->param_count != 2 ||
                        compiler.enum_count != 1 ||
                        compiler.struct_count != 1;
     arena_destroy(&compiler.arena);
-    if (failed) return fail("valid global, enum, struct, and function declarations should parse");
+    if (failed) return fail("legacy declarations and YLang 2.4 globals, functions, parameters, and locals should parse");
     return 0;
 }
 

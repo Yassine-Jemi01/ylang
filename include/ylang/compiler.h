@@ -22,6 +22,7 @@ typedef struct EnumVariant EnumVariant;
 typedef struct MatchArm MatchArm;
 typedef struct StructDecl StructDecl;
 typedef struct StructField StructField;
+typedef struct CompositeType CompositeType;
 
 typedef enum {
     TYPE_ERROR,
@@ -35,12 +36,44 @@ typedef enum {
     TYPE_VOID,
     TYPE_HTTP_TASK,
     TYPE_HTTP_STREAM,
-    TYPE_BYTE
+    TYPE_BYTE,
+    TYPE_I8,
+    TYPE_I16,
+    TYPE_I32,
+    TYPE_I64,
+    TYPE_U8,
+    TYPE_U16,
+    TYPE_U32,
+    TYPE_U64,
+    TYPE_RAW_PTR_INT,
+    TYPE_MUT_RAW_PTR_INT
 } YType;
 
 /* User-defined enum and struct types occupy disjoint identity ranges. */
 #define TYPE_ENUM_BASE 1000
 #define TYPE_STRUCT_BASE 2000
+#define TYPE_COMPOSITE_BASE 10000
+
+typedef enum {
+    COMPOSITE_TUPLE,
+    COMPOSITE_DYNAMIC_ARRAY,
+    COMPOSITE_SLICE,
+    COMPOSITE_REFERENCE,
+    COMPOSITE_OPTION,
+    COMPOSITE_RESULT
+} CompositeKind;
+
+struct CompositeType {
+    YType type;
+    CompositeKind kind;
+    YType *elements;
+    size_t element_count;
+    YType element;
+    YType second;
+    bool is_mutable;
+    char *display_name;
+    char *c_name;
+};
 
 typedef enum {
     EXPR_ERROR,
@@ -59,7 +92,8 @@ typedef enum {
     EXPR_ASSIGN,
     EXPR_CALL,
     EXPR_ARRAY,
-    EXPR_INDEX
+    EXPR_INDEX,
+    EXPR_TUPLE
 } ExprKind;
 
 typedef struct FPart {
@@ -80,9 +114,10 @@ struct Expr {
         struct { char *name; VarDecl *variable; } name;
         struct { EnumDecl *enumeration; EnumVariant *variant; } enum_value;
         struct { StructDecl *structure; Expr **args; size_t count; } struct_init;
-        struct { Expr *target; char *name; StructField *field; } member;
+        struct { Expr *target; char *name; StructField *field; size_t tuple_index; bool is_tuple_index; } member;
         struct { char *name; Expr **args; size_t count; Function *function; } call;
         struct { Expr **items; size_t count; } array;
+        struct { Expr **items; size_t count; } tuple;
         struct { Expr *target; Expr *index; VarDecl *variable; } index;
         struct { FPart *parts; size_t count; } fstring;
     } as;
@@ -100,6 +135,7 @@ typedef enum {
     STMT_CONTINUE,
     STMT_RETURN,
     STMT_MATCH,
+    STMT_UNSAFE,
     STMT_EXPR
 } StmtKind;
 
@@ -108,11 +144,13 @@ struct VarDecl {
     char *name;
     char *c_name;
     YType type;
-    bool is_const;
+    bool is_const; /* Binding cannot be reassigned. */
+    bool is_compile_time_const; /* const declaration: initializer must be compile-time evaluable. */
     bool initialized;
     bool moved; /* True after ownership is explicitly transferred with move(name). */
     bool is_global;
     bool is_array;
+    bool has_explicit_array_length;
     size_t array_length;
     Expr *initializer;
     Module *module;
@@ -131,6 +169,7 @@ struct Stmt {
         struct { Stmt *initializer; Expr *condition; Expr *increment; Stmt *body; } for_stmt;
         struct { Expr *value; MatchArm **arms; size_t arm_count; } match_stmt;
         Expr *return_value;
+        Stmt *unsafe_body;
         Expr *expression;
     } as;
 };
@@ -139,6 +178,7 @@ struct Function {
     Token token;
     char *name;
     char *c_name;
+    bool is_extern;
     VarDecl **params;
     size_t param_count;
     YType return_type;

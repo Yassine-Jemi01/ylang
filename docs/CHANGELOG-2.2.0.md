@@ -2,7 +2,7 @@
 
 YLang 2.2.0 expands the developer toolchain with experimental HTTP/API requests, asynchronous HTTP tasks, environment-variable access, and source-aware native debugging. The documented core language and default C-backend workflow remain the compatibility foundation.
 
-**Compatibility boundary:** the HTTP client, HTTP-task async API, debugger integration, named imports, structs/enums, GUI/Game2D, NASM backend, native Windows path, and YSPM packaging have explicit experimental limitations. This release does not claim Rust-level memory safety, a security sandbox, general-purpose async functions, a dynamic typed JSON value tree, a complete VS Code Debug Adapter Protocol implementation, or Windows interactive debugging.
+**Compatibility boundary:** the HTTP client, HTTP-task async API, debugger integration, named imports, structs/enums, GUI/Game2D, native Windows path, and YSPM packaging have explicit experimental limitations. This release does not claim Rust-level memory safety, a security sandbox, general-purpose async functions, a dynamic typed JSON value tree, a complete VS Code Debug Adapter Protocol implementation, or Windows interactive debugging.
 
 ## Highlights
 
@@ -22,7 +22,7 @@ YLang 2.2.0 expands the developer toolchain with experimental HTTP/API requests,
 - HTTP response bodies are strings. JSON helpers operate on raw JSON text; they are not a typed DOM, and callers must validate provider-specific fields and malformed responses.
 - Programs that use `http.*` require libcurl development files and `pkg-config` when linking. Ordinary programs do not require libcurl.
 - HTTP method names are case-sensitive and must be uppercase. HTTP status codes such as 404 are not transport failures; callers must inspect `http.status()`.
-- Debugging is an initial CLI workflow, not a complete Debug Adapter Protocol implementation. Local-variable names and some scopes may reflect generated C. Interactive debugging is supported on Linux with GDB and macOS with LLDB; Windows and the NASM backend do not have a source-level debugger contract.
+- Debugging is an initial CLI workflow, not a complete Debug Adapter Protocol implementation. Local-variable names and some scopes may reflect generated C. Interactive debugging is supported on Linux with GDB and macOS with LLDB; Windows does not have a source-level debugger contract.
 - Experimental extensions are not covered by the stable-core compatibility guarantee and do not provide a security sandbox or complete Rust-like memory safety.
 
 ## Build and verify

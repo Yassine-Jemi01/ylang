@@ -30,14 +30,14 @@ Set `YLANG_COMPILER` to the compiler executable path if your compiler is install
 ## LSP features
 
 - Compiler diagnostics from `ylang check` while editing and saving.
-- Completion for YLang keywords, built-in types, and symbols in the current file.
+- Completion for YLang 2.4 keywords (including `fn` and `match`), built-in and fixed-width types, and symbols in the current file.
 - Hover information for local declarations and built-in symbols.
 - Go to definition for declarations in the current file.
-- Document symbols for functions, structs, enums, and variables.
+- Document symbols for functions, structs, enums, variables, and typed constants.
 
 ## Current limitations
 
-This is the initial LSP foundation. Completion, hover, and definition are currently based on lightweight source scanning and are limited to the current file; they are not yet backed by the compiler's semantic symbol table. Formatting, rename, references, cross-file navigation, code actions, and debugging are not implemented. Compiler diagnostics depend on the output format of `ylang check`; malformed or incomplete source may not always produce a diagnostic.
+This is an initial LSP foundation. Completion, hover, and definition are based on lightweight source scanning and are limited to the current file; they are not yet backed by the compiler's semantic symbol table. The scanner recognizes both legacy declarations and the 2.4 return-type-first function and annotated-binding forms. Formatting, rename, references, cross-file navigation, code actions, and debugging are not implemented. Compiler diagnostics depend on the output format of `ylang check`; malformed or incomplete source may not always produce a diagnostic.
 
 The extension is installed as a development extension from this repository. Publishing it in Zed's extension gallery requires a dedicated extension repository and Zed's submission process.
 
@@ -51,4 +51,4 @@ tree-sitter generate
 tree-sitter test
 ```
 
-Run the corpus tests under `test/corpus` before updating the pinned grammar revision in `extension.toml`.
+Run the corpus tests under `test/corpus` before updating the pinned grammar revision in `extension.toml`. The Python language-server syntax tests live in `tests/` and run in the repository's native CI matrix.

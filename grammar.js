@@ -33,14 +33,18 @@ module.exports = grammar({
       $.block
     ),
 
-    function_declaration: $ => seq(
-      "function", field("name", $.identifier),
-      "(", optional($.parameter_list), ")",
-      optional(seq("->", field("return_type", $._type))),
-      $.block
+    function_declaration: $ => choice(
+      seq("function", field("name", $.identifier),
+        "(", optional($.parameter_list), ")", "->",
+        field("return_type", $._type), $.block),
+      seq("fn", field("return_type", $._type), field("name", $.identifier),
+        "(", optional($.parameter_list), ")", $.block)
     ),
     parameter_list: $ => commaSep1($.parameter),
-    parameter: $ => seq(field("type", $._type), field("name", $.identifier)),
+    parameter: $ => choice(
+      seq(field("type", $._type), field("name", $.identifier)),
+      seq(field("name", $.identifier), ":", field("type", $._type))
+    ),
     struct_declaration: $ => seq(
       "struct", field("name", $.type_identifier), "{",
       repeat($.field_declaration), "}"
@@ -52,9 +56,14 @@ module.exports = grammar({
     ),
     enum_variant: $ => $.identifier,
     variable_declaration: $ => seq(
-      "let", optional("const"), field("type", $._type),
-      field("name", $.identifier), optional("[]"),
-      optional(seq("=", $._expression)), ";"
+      choice(
+        seq("let", optional(choice("const", "mut")),
+          field("type", $._type), field("name", $.identifier)),
+        seq(choice("let", "mut"), optional("mut"),
+          field("name", $.identifier), ":", field("type", $._type)),
+        seq("const", field("type", $._type), field("name", $.identifier))
+      ),
+      optional("[]"), optional(seq("=", $._expression)), ";"
     ),
     import_declaration: $ => seq("import", $.string, ";"),
     from_import_declaration: $ => seq(
@@ -83,10 +92,16 @@ module.exports = grammar({
       $.primitive_type, $.type_identifier,
       $.array_type, $.qualified_type
     ),
-    primitive_type: $ => choice("int", "float", "bool", "char", "string", "void", "http_task"),
+    primitive_type: $ => choice(
+      "int", "float", "bool", "char", "byte", "string",
+      "borrowed_string", "owned_string", "void", "http_task", "http_stream"
+    ),
     type_identifier: $ => /[A-Z][A-Za-z0-9_]*/,
     qualified_type: $ => seq($.type_identifier, ".", $.type_identifier),
-    array_type: $ => seq(choice($.primitive_type, $.type_identifier), "[]"),
+    array_type: $ => seq(
+      choice($.primitive_type, $.type_identifier), "[",
+      optional($.integer), "]"
+    ),
 
     _expression: $ => choice(
       $.assignment_expression,
@@ -115,10 +130,14 @@ module.exports = grammar({
     )),
     binary_expression: $ => {
       const table = [
-        [prec.left, 7, choice("*", "/", "%")],
-        [prec.left, 6, choice("+", "-")],
-        [prec.left, 5, choice("<", "<=", ">", ">=")],
-        [prec.left, 4, choice("==", "!=")],
+        [prec.left, 11, choice("*", "/", "%")],
+        [prec.left, 10, choice("+", "-")],
+        [prec.left, 9, choice("<<", ">>")],
+        [prec.left, 8, choice("<", "<=", ">", ">=")],
+        [prec.left, 7, choice("==", "!=")],
+        [prec.left, 6, "&"],
+        [prec.left, 5, "^"],
+        [prec.left, 4, "|"],
         [prec.left, 3, "and"],
         [prec.left, 2, "or"],
       ];
@@ -130,16 +149,16 @@ module.exports = grammar({
         ))
       ));
     },
-    unary_expression: $ => prec(8, seq(choice("!", "-", "not"), $._expression)),
-    await_expression: $ => prec(8, seq("await", $._expression)),
-    call_expression: $ => prec(9, seq(
+    unary_expression: $ => prec(13, seq(choice("!", "-", "~", "not"), $._expression)),
+    await_expression: $ => prec(13, seq("await", $._expression)),
+    call_expression: $ => prec(14, seq(
       field("function", choice($.identifier, $.member_expression, $.qualified_identifier)),
       "(", optional($.argument_list), ")"
     )),
     argument_list: $ => commaSep1($._expression),
-    member_expression: $ => prec.left(10, seq($._expression, ".", field("property", $.identifier))),
-    qualified_identifier: $ => prec(11, seq($.identifier, ".", $.identifier)),
-    index_expression: $ => prec.left(10, seq($._expression, "[", $._expression, "]")),
+    member_expression: $ => prec.left(14, seq($._expression, ".", field("property", $.identifier))),
+    qualified_identifier: $ => prec(14, seq($.identifier, ".", $.identifier)),
+    index_expression: $ => prec.left(14, seq($._expression, "[", $._expression, "]")),
     struct_initializer: $ => prec(2, seq($.type_identifier, "(", optional($.argument_list), ")")),
     array_expression: $ => seq("[", optional(commaSep1($._expression)), "]"),
     parenthesized_expression: $ => seq("(", $._expression, ")"),

@@ -47,6 +47,19 @@ The JSON API represents a document and extracted values as JSON text held in own
 
 YLang 2.2.0 introduced parsing, accessors, escaping, and pretty-printing. YLang 2.3.0 adds the immutable builders `json.object`, `json.array`, `json.set`, `json.remove`, and `json.push`. Builder values must be valid raw JSON fragments; use `json.escape` to construct a JSON string literal. Each builder returns a new owned string rather than mutating the original. See the [JSON reference](reference/JSON.md) for limits and exact behavior.
 
+## Owned dynamic arrays (2.4 C-backend subset)
+
+The 2.4 development branch adds an initial Array<int> API:
+
+- array.new(capacity) creates an empty owned array.
+- array.push(values, value) appends an integer.
+- array.get(values, index) reads an element with a runtime bounds check.
+- array.set(values, index, value) updates an existing element.
+- array.resize(values, length) changes the logical length and zero-initializes new elements.
+- array.length(values) returns the number of elements.
+- array.free(values) releases the array and consumes its owner.
+
+The array is move-only. Declare a binding with mut before calling push, set, or resize, and use move(values) to transfer ownership to another binding, a function, or a return value. Local owners are cleaned up when their scope exits. This API currently stores int values only and is supported only by the C backend. It is not the general Array<T> / slice system proposed by the broader roadmap; Array<float>, dynamic slices, nested arrays, and arrays in globals or aggregate fields remain unsupported.
 ## HTTP requests
 
 The HTTP namespace is an experimental integration and may require libcurl at build or runtime. Network access introduces failures that ordinary local calculations do not have: a server can be unreachable, return an error status, send unexpected content, or redirect a request.
@@ -55,7 +68,7 @@ Read [HTTP and API Requests](reference/HTTP.md) and the [Security Model](referen
 
 ## Backend and platform support
 
-Do not assume every standard-library call is supported by the experimental NASM backend. The C backend remains the broad-coverage default. A source file that checks successfully may still encounter backend-specific restrictions during code generation.
+The C backend is the only supported code-generation backend. A source file that checks successfully may still encounter native compiler or platform-specific build restrictions.
 
 For a library feature that matters to your project:
 

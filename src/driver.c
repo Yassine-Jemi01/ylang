@@ -527,8 +527,43 @@ static bool read_http_flags(char *storage, size_t capacity,
 static int run_native_compiler(const char *cc, const char *c_path,
                                const char *output_path, bool uses_gui,
                                bool debug_mode, bool uses_http, bool uses_voice,
-                               bool uses_json, bool uses_binary, bool uses_tui)
+                               bool uses_json, bool uses_binary,
+                               bool uses_dynamic_array, bool uses_tui)
 {
+    char link_dir_list[4096];
+    char link_lib_list[4096];
+    char *link_dir_args[64];
+    char *link_lib_args[64];
+    size_t link_dir_count = 0U;
+    size_t link_lib_count = 0U;
+    const char *link_dirs = getenv("YLANG_LINK_DIRS");
+    const char *link_libs = getenv("YLANG_LINK_LIBS");
+    if (link_dirs && link_dirs[0] != '\0') {
+        (void)snprintf(link_dir_list, sizeof(link_dir_list), "%s", link_dirs);
+        char *save = NULL;
+        char *part = strtok_r(link_dir_list, ";", &save);
+        while (part && link_dir_count < 64U) {
+            link_dir_args[link_dir_count++] = part;
+            part = strtok_r(NULL, ";", &save);
+        }
+    }
+    if (link_libs && link_libs[0] != '\0') {
+        (void)snprintf(link_lib_list, sizeof(link_lib_list), "%s", link_libs);
+        char *save = NULL;
+        char *part = strtok_r(link_lib_list, ";", &save);
+        while (part && link_lib_count < 64U) {
+            size_t len = strlen(part);
+            char *arg = malloc(len + 3U);
+            if (!arg) {
+                fputs("ylang: out of memory preparing native linker options\n", stderr);
+                return 70;
+            }
+            arg[0] = '-'; arg[1] = 'l';
+            memcpy(arg + 2U, part, len + 1U);
+            link_lib_args[link_lib_count++] = arg;
+            part = strtok_r(NULL, ";", &save);
+        }
+    }
     const char *requested_opt = getenv("YLANG_OPT_LEVEL");
     const char *optimization = debug_mode ? "-O0" : "-O2";
     if (!debug_mode && requested_opt && requested_opt[0] != '\0') {
@@ -584,6 +619,16 @@ static int run_native_compiler(const char *cc, const char *c_path,
 
     /* Fixed compiler switches plus a terminator; optional pkg-config flags are added below. */
     size_t args_capacity = 48U;
+    if (link_dir_count > (SIZE_MAX - args_capacity) / 2U) {
+        fputs("ylang: native compiler argument list is too large.\n", stderr);
+        return 1;
+    }
+    args_capacity += link_dir_count * 2U;
+    if (link_lib_count > SIZE_MAX - args_capacity) {
+        fputs("ylang: native compiler argument list is too large.\n", stderr);
+        return 1;
+    }
+    args_capacity += link_lib_count;
     if (sdl_flag_count > SIZE_MAX - args_capacity) {
         fputs("ylang: native compiler argument list is too large.\n", stderr);
         return 1;
@@ -599,6 +644,11 @@ static int run_native_compiler(const char *cc, const char *c_path,
         return 1;
     }
     args_capacity += http_flag_count;
+    if (args_capacity == SIZE_MAX) {
+        fputs("ylang: native compiler argument list is too large.\\n", stderr);
+        return 1;
+    }
+    args_capacity++;
     if (args_capacity > SIZE_MAX / sizeof(char *)) {
         fputs("ylang: native compiler argument list is too large.\n", stderr);
         return 1;
@@ -614,6 +664,7 @@ static int run_native_compiler(const char *cc, const char *c_path,
     if (uses_voice) args[n++] = "-DYLANG_USE_VOICE=1";
     if (uses_json) args[n++] = "-DYLANG_USE_JSON=1";
     if (uses_binary) args[n++] = "-DYLANG_USE_BINARY=1";
+    if (uses_dynamic_array) args[n++] = "-DYLANG_USE_DYNAMIC_ARRAY=1";
     if (uses_tui) args[n++] = "-DYLANG_USE_TUI=1";
     args[n++] = "-std=c17";
     args[n++] = "-Wall";
@@ -643,6 +694,11 @@ static int run_native_compiler(const char *cc, const char *c_path,
     for (size_t i = 0U; i < sdl_flag_count; i++) args[n++] = sdl_flags[i];
     for (size_t i = 0U; i < voice_flag_count; i++) args[n++] = voice_flags[i];
     for (size_t i = 0U; i < http_flag_count; i++) args[n++] = http_flags[i];
+    for (size_t i = 0U; i < link_dir_count; i++) {
+        args[n++] = "-L";
+        args[n++] = link_dir_args[i];
+    }
+    for (size_t i = 0U; i < link_lib_count; i++) args[n++] = link_lib_args[i];
 #if !defined(__APPLE__) && !defined(_WIN32)
     args[n++] = "-pie";
     args[n++] = "-Wl,-z,relro,-z,now";
@@ -664,6 +720,7 @@ static int run_native_compiler(const char *cc, const char *c_path,
     } else {
         result = (int)status;
     }
+    for (size_t i = 0U; i < link_lib_count; i++) free(link_lib_args[i]);
     free(args);
     return result;
 #else
@@ -682,10 +739,12 @@ static int run_native_compiler(const char *cc, const char *c_path,
     while (waitpid(pid, &status, 0) < 0) {
         if (errno == EINTR) continue;
         fprintf(stderr, "ylang: waitpid failed: %s\n", strerror(errno));
+        for (size_t i = 0U; i < link_lib_count; i++) free(link_lib_args[i]);
         free(args);
         return 1;
     }
     int result = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+    for (size_t i = 0U; i < link_lib_count; i++) free(link_lib_args[i]);
     free(args);
     return result;
 #endif
@@ -828,12 +887,6 @@ int ylang_run(const char *command, const char *input_path,
         } else if (strcmp(command, "emit-c") == 0) {
             fprintf(stderr, "ylang: emit-c failed with %u error(s); no C source was generated.\n",
                     compiler.error_count);
-        } else if (strcmp(command, "emit-asm") == 0) {
-            fprintf(stderr, "ylang: emit-asm failed with %u error(s); no assembly was generated.\n",
-                    compiler.error_count);
-        } else if (strcmp(command, "build-asm") == 0) {
-            fprintf(stderr, "ylang: build-asm failed with %u error(s); no executable was produced.\n",
-                    compiler.error_count);
         } else {
             fprintf(stderr, "ylang: build failed with %u error(s); no executable was produced.\n",
                     compiler.error_count);
@@ -848,135 +901,6 @@ int ylang_run(const char *command, const char *input_path,
         arena_destroy(&compiler.arena);
         free(source);
         return 0;
-    }
-
-    if (strcmp(command, "build-asm") == 0) {
-#if !defined(__linux__) || !defined(__x86_64__)
-        fputs("ylang: build-asm currently supports Linux x86-64 only.\n", stderr);
-        arena_destroy(&compiler.arena);
-        free(source);
-        return 64;
-#else
-        const char *target = output_path ? output_path : "a.out";
-        if (paths_refer_same_file(input_path, target)) {
-            fprintf(stderr,
-                    "ylang: input '%s' and output '%s' refer to the same file; refusing to overwrite source.\n",
-                    input_path, target);
-            arena_destroy(&compiler.arena);
-            free(source);
-            return 64;
-        }
-
-        char *temporary_directory = create_temporary_directory("ylang-asm-build");
-        if (!temporary_directory) {
-            fprintf(stderr, "ylang: cannot create temporary assembly build directory: %s\n",
-                    strerror(errno));
-            free(temporary_directory);
-            arena_destroy(&compiler.arena);
-            free(source);
-            return 73;
-        }
-        size_t asm_size = strlen(temporary_directory) + sizeof("/generated.asm");
-        size_t object_size = strlen(temporary_directory) + sizeof("/generated.o");
-        char *asm_path = malloc(asm_size);
-        char *object_path = malloc(object_size);
-        if (!asm_path || !object_path) {
-            fputs("ylang: out of memory preparing NASM build.\n", stderr);
-            free(asm_path);
-            free(object_path);
-            (void)rmdir(temporary_directory);
-            free(temporary_directory);
-            arena_destroy(&compiler.arena);
-            free(source);
-            return 70;
-        }
-        (void)snprintf(asm_path, asm_size, "%s/generated.asm", temporary_directory);
-        (void)snprintf(object_path, object_size, "%s/generated.o", temporary_directory);
-
-        int result = 1;
-        char *staging_directory = NULL;
-        char *staged_target = NULL;
-        if (generate_asm(&compiler, asm_path)) {
-            char *nasm_args[] = {
-                "nasm", "-f", "elf64", asm_path, "-o", object_path, NULL
-            };
-            result = run_external(nasm_args);
-            if (result != 0) {
-                fprintf(stderr, "ylang: NASM failed (exit %d).\n", result);
-            } else {
-                staging_directory = create_sibling_staging_directory(target);
-                if (!staging_directory) {
-                    fprintf(stderr, "ylang: cannot create private staging directory beside '%s': %s\n",
-                            target, strerror(errno));
-                    result = errno == ENOMEM ? 70 : 1;
-                } else {
-                    staged_target = create_staged_executable_path(staging_directory);
-                    if (!staged_target) {
-                        fprintf(stderr, "ylang: cannot prepare staged executable path: %s\n",
-                                strerror(errno));
-                        result = errno == ENOMEM ? 70 : 64;
-                    }
-                }
-                if (result == 0) {
-                    char *ld_args[] = { "ld", "-o", staged_target, object_path, NULL };
-                    result = run_external(ld_args);
-                    if (result != 0) {
-                        fprintf(stderr, "ylang: ld failed (exit %d).\n", result);
-                    } else if (rename(staged_target, target) != 0) {
-                        fprintf(stderr, "ylang: cannot publish executable '%s': %s\n",
-                                target, strerror(errno));
-                        result = 1;
-                    }
-                }
-            }
-        }
-        if (result == 0) printf("Build succeeded (NASM + ld): %s\n", target);
-
-        (void)unlink(asm_path);
-        (void)unlink(object_path);
-        if (staged_target) {
-            (void)unlink(staged_target);
-            free(staged_target);
-        }
-        if (staging_directory) {
-            (void)rmdir(staging_directory);
-            free(staging_directory);
-        }
-        (void)rmdir(temporary_directory);
-        free(asm_path);
-        free(object_path);
-        free(temporary_directory);
-        arena_destroy(&compiler.arena);
-        free(source);
-        return result;
-#endif
-    }
-
-    if (strcmp(command, "emit-asm") == 0) {
-        const char *asm_path = output_path;
-        if (!asm_path) {
-            if (ylang_mkdir("build", 0755) != 0 && errno != EEXIST) {
-                fprintf(stderr, "ylang: cannot create build directory: %s\n",
-                        strerror(errno));
-                arena_destroy(&compiler.arena);
-                free(source);
-                return 73;
-            }
-            asm_path = "build/ylang-generated.asm";
-        }
-        if (paths_refer_same_file(input_path, asm_path)) {
-            fprintf(stderr,
-                    "ylang: input '%s' and output '%s' refer to the same file; refusing to overwrite source.\n",
-                    input_path, asm_path);
-            arena_destroy(&compiler.arena);
-            free(source);
-            return 64;
-        }
-        bool okay = generate_asm(&compiler, asm_path);
-        if (okay) printf("Generated NASM assembly: %s\n", asm_path);
-        arena_destroy(&compiler.arena);
-        free(source);
-        return okay ? 0 : 1;
     }
 
     const bool emit_c_command = strcmp(command, "emit-c") == 0;
@@ -1077,7 +1001,8 @@ int ylang_run(const char *command, const char *input_path,
             result = run_native_compiler(cc ? cc : "gcc", c_path, build_target,
                                          compiler.uses_gui, debug_mode, compiler.uses_http,
                                          compiler.uses_voice, compiler.uses_json,
-                                         compiler.uses_binary, compiler.uses_tui);
+                                         compiler.uses_binary, compiler.uses_dynamic_array,
+                                         compiler.uses_tui);
 #ifndef _WIN32
             if (result == 0 && rename(staged_target, target) != 0) {
                 fprintf(stderr, "ylang: cannot publish executable '%s': %s\n",

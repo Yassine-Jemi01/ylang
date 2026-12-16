@@ -46,7 +46,6 @@ doc_files=(
     docs/language-spec.md
     CHANGELOG.md
     "docs/CHANGELOG-${VERSION}.md"
-    docs/ROADMAP-2.3.0.md
     docs/JSON.md
     docs/HTTP-STREAMING.md
     docs/error-codes.md
@@ -57,13 +56,15 @@ doc_files=(
     docs/CHANGELOG-2.0-BETA.md
     docs/MEMORY-MODEL.md
     docs/GAME2D.md
-    docs/WINDOWS.md
     docs/HTTP.md
     docs/PERFORMANCE.md
     docs/SECURITY.md
     docs/DEBUGGER.md
     docs/DEBUGGER-SPEC.md
     docs/ROADMAP-2.2.0.md
+    docs/NIX.md
+    docs/WINDOWS.md
+    docs/GUI-API-SPEC.md
     docs/RELEASE-CHECKLIST-2.3.0.md
     docs/POST-RELEASE-CHECKLIST-2.3.0.md
 )
@@ -75,6 +76,16 @@ if [[ "$VERSION" != "2.2.0" ]]; then
 fi
 if [[ "$VERSION" != "2.3.0" ]]; then
     doc_files+=(docs/CHANGELOG-2.3.0.md)
+fi
+
+# Include the roadmap that matches the package version. The roadmap must be
+# copied before invoking YSPM; appending it after package creation omits it.
+roadmap="docs/ROADMAP-$VERSION.md"
+if [[ -f "$ROOT/$roadmap" ]]; then
+    doc_files+=("$roadmap")
+else
+    echo "build-yspm-package: missing version-matched roadmap: $roadmap" >&2
+    exit 1
 fi
 
 for file in "${doc_files[@]}"; do
@@ -97,3 +108,4 @@ mkdir -p "$OUTPUT_DIR"
 
 test -s "$OUTPUT"
 printf 'Built YSPM package: %s\n' "$OUTPUT"
+

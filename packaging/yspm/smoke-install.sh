@@ -54,14 +54,17 @@ INSTALLED_DOCS="$INSTALL_ROOT/usr/share/doc/ylang"
 required_docs=(
     CHANGELOG.md
     "CHANGELOG-$VERSION.md"
-    ROADMAP-2.3.0.md
     RELEASE-CHECKLIST-2.3.0.md
     POST-RELEASE-CHECKLIST-2.3.0.md
     JSON.md
     HTTP-STREAMING.md
     CLI.md
     error-codes.md
+    NIX.md
+    WINDOWS.md
+    GUI-API-SPEC.md
 )
+required_docs+=("ROADMAP-$VERSION.md")
 if [[ "$VERSION" != "2.3.0" ]]; then
     required_docs+=(CHANGELOG-2.3.0.md)
 fi

@@ -111,7 +111,7 @@ local SHORT_MESSAGES = {
   E2097 = "Wrong number of math arguments",
   E2098 = "Math arguments must be float",
   E2099 = "Array element type mismatch",
-
+  E2155 = "Bitwise operators require int operands",
 }
 
 local function parse_header(line)

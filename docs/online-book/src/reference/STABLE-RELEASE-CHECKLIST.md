@@ -29,7 +29,7 @@ The stable publication workflow runs from `main`, tests that exact commit, and r
 - [x] The exact stable package's install/use/remove path is covered by `packaging/yspm/smoke-install.sh`, which the required CI job runs inside a disposable `YSPM_ROOT`.
 - [x] A clean clone, clean build, full regression test suite, CLI/version checks, and a compiled demo were exercised on the unchanged 2.0 compiler source baseline; the candidate version is rebuilt and tested by CI.
 - [x] The book's stable/experimental labels and PDF-edition note were reviewed; CI rebuilds mdBook, checks the new release chapters, and validates the website's links and anchors.
-- [x] Stable release notes were reviewed to keep the core guarantee separate from imports, structs/enums, GUI/Game2D, NASM, Windows, and YSPM experimental status.
+- [x] Stable release notes were reviewed to keep the core guarantee separate from imports, structs/enums, GUI/Game2D, Windows, and YSPM experimental status.
 
 ## Publication decision
 

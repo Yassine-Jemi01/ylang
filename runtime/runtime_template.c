@@ -3,6 +3,7 @@
 #endif
 #include <stdbool.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -67,6 +68,159 @@ static void yl_runtime_error(const char *message) {
     fprintf(stderr, "YLang runtime error: %s\n", message);
     exit(70);
 }
+
+#ifdef YLANG_USE_DYNAMIC_ARRAY
+#define YL_DYNAMIC_ARRAY_SLOTS 64U
+#define YL_DYNAMIC_ARRAY_MAX_ITEMS (16U * 1024U * 1024U)
+typedef struct {
+    int64_t id;
+    int64_t *data;
+    size_t length;
+    size_t capacity;
+} YLDynamicIntArray;
+
+static YLDynamicIntArray yl_dynamic_arrays[YL_DYNAMIC_ARRAY_SLOTS];
+static int64_t yl_dynamic_array_next_id = 1;
+
+static YLDynamicIntArray *yl_dynamic_array_find(int64_t id)
+{
+    if (id <= 0) return NULL;
+    for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
+        if (yl_dynamic_arrays[i].id == id) return &yl_dynamic_arrays[i];
+    }
+    return NULL;
+}
+
+static bool yl_dynamic_array_reserve(YLDynamicIntArray *array, size_t needed)
+{
+    if (!array || needed > YL_DYNAMIC_ARRAY_MAX_ITEMS) return false;
+    if (needed <= array->capacity) return true;
+    size_t capacity = array->capacity ? array->capacity : 4U;
+    while (capacity < needed) {
+        if (capacity > YL_DYNAMIC_ARRAY_MAX_ITEMS / 2U) {
+            capacity = YL_DYNAMIC_ARRAY_MAX_ITEMS;
+            break;
+        }
+        capacity *= 2U;
+    }
+    if (capacity < needed || capacity > SIZE_MAX / sizeof(*array->data)) return false;
+    int64_t *grown = realloc(array->data, capacity * sizeof(*array->data));
+    if (!grown) return false;
+    array->data = grown;
+    array->capacity = capacity;
+    return true;
+}
+
+static int64_t yl_array_new_checked(int64_t initial_capacity)
+{
+    if (initial_capacity < 0 ||
+        (uint64_t)initial_capacity > YL_DYNAMIC_ARRAY_MAX_ITEMS)
+        yl_runtime_error("array.new capacity is outside the supported range");
+    if (yl_dynamic_array_next_id <= 0 || yl_dynamic_array_next_id == INT64_MAX)
+        yl_runtime_error("dynamic array handle space is exhausted");
+    size_t slot = YL_DYNAMIC_ARRAY_SLOTS;
+    for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
+        if (yl_dynamic_arrays[i].id == 0) { slot = i; break; }
+    }
+    if (slot == YL_DYNAMIC_ARRAY_SLOTS)
+        yl_runtime_error("too many live dynamic arrays");
+    size_t capacity = (size_t)initial_capacity;
+    int64_t *data = capacity ? calloc(capacity, sizeof(*data)) : NULL;
+    if (capacity && !data)
+        yl_runtime_error("could not allocate dynamic array storage");
+    int64_t id = yl_dynamic_array_next_id++;
+    yl_dynamic_arrays[slot] = (YLDynamicIntArray){
+        .id = id, .data = data, .length = 0U, .capacity = capacity
+    };
+    return id;
+}
+
+static bool yl_array_push(int64_t id, int64_t value)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array || array->length >= YL_DYNAMIC_ARRAY_MAX_ITEMS ||
+        !yl_dynamic_array_reserve(array, array->length + 1U)) return false;
+    array->data[array->length++] = value;
+    return true;
+}
+
+static int64_t yl_array_get(int64_t id, int64_t index)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array) yl_runtime_error("array.get used an invalid or freed Array<int>");
+    if (index < 0 || (uint64_t)index >= array->length)
+        yl_runtime_error("array.get index is out of bounds");
+    return array->data[(size_t)index];
+}
+
+static bool yl_array_set(int64_t id, int64_t index, int64_t value)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array) yl_runtime_error("array.set used an invalid or freed Array<int>");
+    if (index < 0 || (uint64_t)index >= array->length)
+        yl_runtime_error("array.set index is out of bounds");
+    array->data[(size_t)index] = value;
+    return true;
+}
+
+static bool yl_array_resize(int64_t id, int64_t new_length)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array || new_length < 0 ||
+        (uint64_t)new_length > YL_DYNAMIC_ARRAY_MAX_ITEMS) return false;
+    size_t length = (size_t)new_length;
+    if (!yl_dynamic_array_reserve(array, length)) return false;
+    if (length > array->length)
+        memset(array->data + array->length, 0,
+               (length - array->length) * sizeof(*array->data));
+    array->length = length;
+    return true;
+}
+
+static int64_t yl_array_length(int64_t id)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array) yl_runtime_error("array.length used an invalid or freed Array<int>");
+    return (int64_t)array->length;
+}
+
+static bool yl_array_free(int64_t id)
+{
+    if (id == 0) return true;
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array) return false;
+    free(array->data);
+    memset(array, 0, sizeof(*array));
+    return true;
+}
+
+static bool yl_array_release(int64_t *owner)
+{
+    if (!owner) return false;
+    int64_t id = *owner;
+    *owner = 0;
+    return yl_array_free(id);
+}
+
+static int64_t yl_array_move(int64_t *source)
+{
+    if (!source) return 0;
+    int64_t id = *source;
+    *source = 0;
+    return id;
+}
+
+static void yl_dynamic_array_shutdown(void)
+{
+    for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
+        if (yl_dynamic_arrays[i].id == 0) continue;
+        free(yl_dynamic_arrays[i].data);
+        memset(&yl_dynamic_arrays[i], 0, sizeof(yl_dynamic_arrays[i]));
+    }
+}
+#endif
+
+
 typedef struct YLTracked {
     void *ptr;
     size_t size;
@@ -97,6 +251,9 @@ static void yl_binary_buffer_shutdown(void);
 #endif
 
 static void yl_cleanup(void) {
+#ifdef YLANG_USE_DYNAMIC_ARRAY
+    yl_dynamic_array_shutdown();
+#endif
 #ifdef YLANG_USE_VOICE
     ylvoice_shutdown();
 #endif
@@ -1661,6 +1818,7 @@ static const char *yl_env_get(const char *name) {
 static const char *yl_boolstr(bool value) { return value ? "true" : "false"; }
 static const char *yl_format(const char *format, ...);
 static const char *yl_to_string_int(int64_t value) { return yl_format("%lld", (long long)value); }
+static const char *yl_to_string_uint(uint64_t value) { return yl_format("%llu", (unsigned long long)value); }
 static const char *yl_to_string_float(double value) { return yl_format("%.17g", value); }
 static const char *yl_to_string_char(char value) { return yl_format("%c", (int)value); }
 static int64_t yl_to_int(double value) {
@@ -1752,6 +1910,135 @@ static int64_t yl_mod_i64(int64_t a, int64_t b) {
     if (b == 0) yl_runtime_error("integer modulo by zero");
     if (a == INT64_MIN && b == -1) return 0;
     return a % b;
+}
+static int64_t yl_shift_left_i64(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("bitwise shift count must be between 0 and 63");
+    uint64_t bits = (uint64_t)value << (unsigned)count;
+    int64_t result;
+    memcpy(&result, &bits, sizeof(result));
+    return result;
+}
+static int64_t yl_shift_right_i64(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("bitwise shift count must be between 0 and 63");
+    if (count == 0) return value;
+    uint64_t bits = (uint64_t)value;
+    uint64_t shifted = bits >> (unsigned)count;
+    if (value < 0) shifted |= UINT64_MAX << (64U - (unsigned)count);
+    int64_t result;
+    memcpy(&result, &shifted, sizeof(result));
+    return result;
+}
+static int64_t yl_fixed_s_add(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_add_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in addition");
+    return result;
+}
+static int64_t yl_fixed_s_sub(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_sub_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in subtraction");
+    return result;
+}
+static int64_t yl_fixed_s_mul(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_mul_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in multiplication");
+    return result;
+}
+static int64_t yl_fixed_s_div(int64_t a, int64_t b, int64_t min, int64_t max) {
+    if (b == 0) yl_runtime_error("fixed-width integer division by zero");
+    if (a == INT64_MIN && b == -1) yl_runtime_error("fixed-width integer overflow in division");
+    int64_t result = a / b;
+    if (result < min || result > max) yl_runtime_error("fixed-width integer overflow in division");
+    return result;
+}
+static int64_t yl_fixed_s_mod(int64_t a, int64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer modulo by zero");
+    if (a == INT64_MIN && b == -1) return 0;
+    return a % b;
+}
+static int64_t yl_fixed_s_neg(int64_t value, int64_t min, int64_t max) {
+    (void)max;
+    if (value == INT64_MIN || value == min) yl_runtime_error("fixed-width integer overflow in negation");
+    int64_t result = -value;
+    if (result < min) yl_runtime_error("fixed-width integer overflow in negation");
+    return result;
+}
+static int64_t yl_fixed_s_from_int(int64_t value, int64_t min, int64_t max) {
+    if (value < min || value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return value;
+}
+static uint64_t yl_fixed_u_from_int(int64_t value, uint64_t max) {
+    if (value < 0 || (uint64_t)value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return (uint64_t)value;
+}
+static int64_t yl_fixed_s_from_unsigned(uint64_t value, uint64_t max) {
+    if (value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return (int64_t)value;
+}
+static uint64_t yl_fixed_u_from_unsigned(uint64_t value, uint64_t max) {
+    if (value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return value;
+}
+static int64_t yl_fixed_s_shift_left(int64_t value, int64_t count, int64_t min, int64_t max) {
+    if (count < 0 || count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    int64_t result;
+    uint64_t bits = (uint64_t)value << (unsigned)count;
+    memcpy(&result, &bits, sizeof(result));
+    if (result < min || result > max) yl_runtime_error("fixed-width integer overflow in shift");
+    return result;
+}
+static int64_t yl_fixed_s_shift_right(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    if (count == 0) return value;
+    uint64_t bits = (uint64_t)value;
+    uint64_t shifted = bits >> (unsigned)count;
+    if (value < 0) shifted |= UINT64_MAX << (64U - (unsigned)count);
+    int64_t result;
+    memcpy(&result, &shifted, sizeof(result));
+    return result;
+}
+static uint64_t yl_fixed_u_add(uint64_t a, uint64_t b, uint64_t max) {
+    uint64_t result;
+    if (__builtin_add_overflow(a, b, &result) || result > max)
+        yl_runtime_error("fixed-width integer overflow in addition");
+    return result;
+}
+static uint64_t yl_fixed_u_sub(uint64_t a, uint64_t b, uint64_t max) {
+    (void)max;
+    uint64_t result;
+    if (__builtin_sub_overflow(a, b, &result))
+        yl_runtime_error("fixed-width integer overflow in subtraction");
+    return result;
+}
+static uint64_t yl_fixed_u_mul(uint64_t a, uint64_t b, uint64_t max) {
+    uint64_t result;
+    if (__builtin_mul_overflow(a, b, &result) || result > max)
+        yl_runtime_error("fixed-width integer overflow in multiplication");
+    return result;
+}
+static uint64_t yl_fixed_u_div(uint64_t a, uint64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer division by zero");
+    return a / b;
+}
+static uint64_t yl_fixed_u_mod(uint64_t a, uint64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer modulo by zero");
+    return a % b;
+}
+static uint64_t yl_fixed_u_shift_left(uint64_t value, uint64_t count, uint64_t max) {
+    if (count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    uint64_t result = value << (unsigned)count;
+    if (result > max) yl_runtime_error("fixed-width integer overflow in shift");
+    return result;
+}
+static uint64_t yl_fixed_u_shift_right(uint64_t value, uint64_t count) {
+    if (count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    return value >> (unsigned)count;
 }
 static double yl_div_f64(double a, double b) {
     if (b == 0.0) yl_runtime_error("floating-point division by zero");
@@ -2566,6 +2853,10 @@ static bool yl_write_file_atomic(const char *path, const char *content) {
 /* Shared by core byte conversion and Binary/HTTP buffer paths; keep outside the optional Binary I/O section. */
 static uint8_t yl_to_byte(int64_t value) {
     if (value < 0 || value > 255) yl_runtime_error("byte conversion is outside the range 0..255");
+    return (uint8_t)value;
+}
+static uint8_t yl_to_byte_unsigned(uint64_t value) {
+    if (value > UINT8_MAX) yl_runtime_error("byte conversion is outside the range 0..255");
     return (uint8_t)value;
 }
 

@@ -1,0 +1,21 @@
+function bump_i16(i16 value) -> i16 {
+    return value + 1;
+}
+
+function main() -> int {
+    let i8 small = 127;
+    let i16 medium = -300;
+    let i32 wide = 2147483647;
+    let u32 unsigned_wide = 4294967295;
+    let u64 unsigned_extra = 18446744073709551615;
+    let i16 samples[] = [i16(-300), bump_i16(i16(-299))];
+
+    print(small);
+    print(medium);
+    print(wide);
+    print(unsigned_wide);
+    print(unsigned_extra);
+    print(samples[0], samples[1]);
+    print(i32(-2147483648));
+    return 0;
+}

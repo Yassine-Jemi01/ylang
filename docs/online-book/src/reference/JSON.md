@@ -21,7 +21,7 @@ function main() -> int {
 | json.valid(text) | bool | Check JSON syntax without retaining a copy |
 | json.stringify(raw) | owned_string | Validate and copy an existing raw JSON value |
 | json.pretty(raw) | owned_string | Format a JSON value with two-space indentation |
-| json.object() | owned_string | **2.3 development:** create an empty JSON object |
+| json.object() | owned_string | **2.4 development:** create an empty JSON object |
 | json.array() | owned_string | **2.3 development:** create an empty JSON array |
 | json.set(object, key, raw_value) | owned_string | **2.3 development:** return an object with a property added or replaced |
 | json.remove(object, key) | owned_string | **2.3 development:** return an object without the selected property |
@@ -72,7 +72,7 @@ The original strings remain unchanged: each builder returns a new `owned_string`
 
 ## Representation and behavior
 
-The parser, accessors, and formatter were introduced in the 2.2 standard-library surface. YLang 2.3.0 adds immutable object/array builders; they are not available in a 2.2.0 installation.
+The parser, accessors, and formatter are part of the 2.2 standard-library surface. YLang 2.3.0 added immutable object/array builders; they are not available in a 2.2.0 installation and do not provide a typed JSON value tree.
 
 JSON documents and extracted raw values are represented as owned strings, not as a dynamic YLang value tree. This keeps the first implementation compatible with the current type system and makes it useful for HTTP responses and configuration files. json.get and json.at return an empty string on lookup failure; typed getters return their zero value and set json.last_error(). Check json.has before accessing optional object properties.
 
