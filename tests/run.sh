@@ -3523,10 +3523,14 @@ fn int main() {
     let smile: chr = std::chr(128512);
     let euro: chr = std::chr(8364);
     let letter: chr = std::chr(65);
+    let max_scalar: chr = std::chr(1114111);
     print(smile);
     print(euro);
     print(letter);
     print(get_codepoint(smile));
+    print(std::ord(euro));
+    print(std::ord(max_scalar));
+    print(max_scalar);
     print(to_string(smile));
     return 0;
 }
@@ -3538,6 +3542,9 @@ cat > build/unicode-chr.expected <<'EOF'
 €
 A
 128512
+8364
+1114111
+􏿿
 😀
 EOF
 diff -u build/unicode-chr.expected build/unicode-chr.out
