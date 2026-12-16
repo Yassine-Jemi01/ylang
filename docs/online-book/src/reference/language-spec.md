@@ -1,6 +1,6 @@
 # YLang Core Language Specification — stable core (2.3.0)
 
-This document defines the stable core language contract as of YLang 2.3.0. Named imports, structs, enums, GUI/Game2D APIs, the NASM backend, native Windows support, and YSPM packaging are documented separately from that core contract. Some documented subsets are promoted for the unreleased 2.4 development scope; they do not change stable 2.3 compatibility. Syntax not listed here is not part of the stable core contract.
+This document defines the stable core language contract as of YLang 2.3.0. Named imports, structs, enums, GUI/Game2D APIs, native Windows support, and YSPM packaging are documented separately from that core contract. Some documented subsets are promoted for the unreleased 2.4 development scope; they do not change stable 2.3 compatibility. Syntax not listed here is not part of the stable core contract.
 
 ## Explicit conversions
 
@@ -78,7 +78,7 @@ function main() -> int {
 }
 ```
 
-Declare an enum before using its type. Refer to variants with `EnumName.Variant`. Values of different enum types cannot be mixed, and a variant can be passed to or returned from a function with the same enum type. Variants currently have no payloads. A statement `match (value) { EnumName.Variant -> { ... } }` must contain exactly one arm for every variant; missing and duplicate arms are errors. For this milestone, the matched expression must not contain calls or assignments. Enum formatting with `print`, importing enum types across module boundaries, payload variants, and explicit numeric discriminants are not implemented yet. The C backend and the documented NASM backend subset represent these unit variants as integer values while semantic analysis preserves their distinct YLang types.
+Declare an enum before using its type. Refer to variants with `EnumName.Variant`. Values of different enum types cannot be mixed, and a variant can be passed to or returned from a function with the same enum type. Variants currently have no payloads. A statement `match (value) { EnumName.Variant -> { ... } }` must contain exactly one arm for every variant; missing and duplicate arms are errors. For this milestone, the matched expression must not contain calls or assignments. Enum formatting with `print`, importing enum types across module boundaries, payload variants, and explicit numeric discriminants are not implemented yet. The C backend represents these unit variants as integer values while semantic analysis preserves their distinct YLang types.
 
 ## YLang 2.4 development additions
 
@@ -116,11 +116,11 @@ YLang 2.4 provides exact C-backed fixed-width integer types: `i8`, `i16`, `i32`,
 - Signed fixed-width arithmetic, division, modulo, unary negation, and shifts are checked and exit with status 70 on overflow or invalid shifts. Unsigned fixed-width arithmetic follows the same overflow/trap policy.
 - Shift counts must be in the range 0–63 for fixed-width values. Fixed-width bitwise complement, AND, OR, and XOR use matching types.
 - Use explicit constructors for checked conversion from `int` or another fixed-width integer: `i8(value)`, `i16(value)`, `i32(value)`, `i64(value)`, `u8(value)`, `u16(value)`, `u32(value)`, `u64(value)`, and `byte(value)`. Conversions check the complete source range at runtime: negative-to-unsigned and values too large for the destination trap instead of wrapping or truncating. Direct `u64` literals and initializers support the full unsigned 64-bit range, including `18446744073709551615`.
-- Fixed-width types are rejected by the documented NASM backend subset and remain a C-backend feature.
+- Fixed-width types are supported by the C backend.
 
 ### Bitwise integer operators
 
-The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complement (`~`), left shift (`<<`), and right shift (`>>`). The `int` form requires `int` operands. Fixed-width forms require operands of the same fixed-width type; complement requires one integer operand and preserves its type. Mixing integer types, floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators. Shifts bind more tightly than comparisons and less tightly than addition/subtraction. Shift counts must be in the range 0–63; a negative count or count greater than 63 triggers a runtime error. Right shift is arithmetic and preserves the sign of negative values. These operators are not currently supported by the documented NASM backend subset.
+The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complement (`~`), left shift (`<<`), and right shift (`>>`). The `int` form requires `int` operands. Fixed-width forms require operands of the same fixed-width type; complement requires one integer operand and preserves its type. Mixing integer types, floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators. Shifts bind more tightly than comparisons and less tightly than addition/subtraction. Shift counts must be in the range 0–63; a negative count or count greater than 63 triggers a runtime error. Right shift is arithmetic and preserves the sign of negative values. 
 
 ```yl
 let int flags = 6 | 1 & 3; // 7
@@ -251,7 +251,7 @@ The current operations are:
 - array.length(owner) returns the current element count.
 - array.free(owner) releases the array and consumes the named owner.
 
-Array<int> is supported by the C backend only. The NASM backend rejects it before assembly generation. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
+Array<int> is supported by the C backend. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
 
 Dynamic arrays are move-only. Do not copy an owner with an ordinary initializer, pass it by value from a named binding, or return a named binding directly. Use move(values) to transfer ownership into another binding, a function parameter, or a function return. A function parameter owns the received handle and releases it when the function exits unless ownership is moved onward. Local owners are released at lexical-scope exit; array.free releases early and makes the binding unavailable.
 
@@ -419,7 +419,7 @@ Different modules may define private helpers with the same name.
 The compiler rejects unknown imported names, conflicting or repeated imports,
 imports of the program entry point, missing module files, and circular imports.
 The root source file must define `main()`; an imported module cannot define it.
-Imports are currently supported by the default C backend. The NASM
+Imports are currently supported by the default C backend. The C backend
 backend subset rejects multi-file imports explicitly until module-aware assembly
 lowering is implemented.
 
