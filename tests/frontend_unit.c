@@ -209,6 +209,53 @@ static int test_escape_decoding(void)
         return fail("quoted string decoding must preserve exact bytes and embedded NULs");
     }
 
+    const char *unicode_literal = "\"\\u0041 \\U0001F600\"";
+    Token unicode_token = {
+        .type = TOKEN_STRING,
+        .start = unicode_literal,
+        .length = strlen(unicode_literal),
+        .line = 1,
+        .column = 1,
+        .message = NULL
+    };
+    bytes = NULL;
+    length = 0U;
+    const unsigned char unicode_expected[] = {
+        'A', ' ', 0xF0U, 0x9FU, 0x98U, 0x80U
+    };
+    if (!decode_quoted_literal(unicode_token, &bytes, &length)) {
+        return fail("Unicode string escapes must decode successfully");
+    }
+    const int bad_unicode = length != sizeof(unicode_expected) ||
+                            memcmp(bytes, unicode_expected, sizeof(unicode_expected)) != 0;
+    free(bytes);
+    if (bad_unicode) {
+        return fail("Unicode escapes must encode scalar values as UTF-8");
+    }
+
+    const char *invalid_unicode[] = {
+        "\"\\uD800\"",
+        "\"\\U00110000\"",
+        "\"\\u12G4\"",
+        "\"\\U0001F60\""
+    };
+    for (size_t i = 0U; i < sizeof(invalid_unicode) / sizeof(invalid_unicode[0]); i++) {
+        Token invalid_token = {
+            .type = TOKEN_STRING,
+            .start = invalid_unicode[i],
+            .length = strlen(invalid_unicode[i]),
+            .line = 1,
+            .column = 1,
+            .message = NULL
+        };
+        bytes = NULL;
+        length = 0U;
+        if (decode_quoted_literal(invalid_token, &bytes, &length)) {
+            free(bytes);
+            return fail("invalid Unicode escapes must be rejected");
+        }
+    }
+
     const char *character = "'\\n'";
     Token char_token = {
         .type = TOKEN_CHAR,
