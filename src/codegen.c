@@ -737,7 +737,7 @@ static const char *builtin_c_name(const char *name)
     if (math_name) return math_name;
     if (strcmp(name, "std.chr") == 0) return "yl_chr";
     if (strcmp(name, "std.ord") == 0) return "yl_ord";
-    if (strcmp(name, "random.integer") == 0 return "yl_random_int";
+    if (strcmp(name, "random.integer") == 0) return "yl_random_int";
     if (strcmp(name, "random.float") == 0) return "yl_random_float";
     if (strcmp(name, "random.bool") == 0) return "yl_random_bool";
     if (strcmp(name, "random.seed") == 0) return "yl_random_seed";
