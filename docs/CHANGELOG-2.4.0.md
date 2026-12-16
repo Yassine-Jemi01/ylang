@@ -71,4 +71,4 @@
 See the [2.4 completion roadmap](ROADMAP-2.4.0.md) for the authoritative
 promotion/defer decisions and evidence requirements.
 
-- Remove the experimental NASM backend, its CLI commands, tests, benchmarks, build dependencies, and documentation. YLang now uses the C17 backend with GCC or Clang as its only supported code-generation path.
+- Remove the legacy experimental assembly backend, its CLI commands, tests, benchmarks, build dependencies, and documentation. YLang now uses the C17 backend with GCC or Clang as its only supported code-generation path.
