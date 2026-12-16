@@ -270,5 +270,17 @@
     "mode": "check",
     "optional": true,
     "solution": "optional-10-owned-strings.yl"
+  },
+  {
+    "title": "Optional: raw pointers and unsafe",
+    "category": "optional · memory model",
+    "file": "optional-11-raw-pointers.yl",
+    "starter": "starter/optional-11-raw-pointers.yl",
+    "description": "Use a mutable raw pointer to update an integer, then read it inside an unsafe block.",
+    "hint": "ptr.address_of_mut returns *mut int; the pointer write and dereference must stay inside unsafe { ... }.",
+    "mode": "run",
+    "optional": true,
+    "solution": "optional-11-raw-pointers.yl",
+    "expected_output": "42\\n"
   }
 ]
