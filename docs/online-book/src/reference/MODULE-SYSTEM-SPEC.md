@@ -4,7 +4,7 @@
 
 ## Goals
 
-YLang should have one predictable source-level module system for local project modules and the standard library. Imports must be explicit, deterministic, portable, and resolved before semantic analysis. A module private helper declarations must not become visible merely because the module is a transitive dependency.
+YLang should have one predictable source-level module system for local project modules and the standard library. Imports must be explicit, deterministic, portable, and resolved before semantic analysis. A module's private helper declarations must not become visible merely because the module is a transitive dependency.
 
 The design does not introduce a package registry, dynamic loading, build scripts, or a stable binary module ABI.
 

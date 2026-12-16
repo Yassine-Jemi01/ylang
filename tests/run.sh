@@ -1763,6 +1763,17 @@ if ./build/ylang check build/imports/duplicate-alias.yl > build/duplicate-alias.
 fi
 grep -q 'E1025' build/duplicate-alias.out
 
+cat > build/imports/alias-local-collision.yl <<'EOF'
+from "./reusable.yl" import reusable_one as selected;
+function selected() -> int { return 99; }
+function main() -> int { return 0; }
+EOF
+if ./build/ylang check build/imports/alias-local-collision.yl > build/alias-local-collision.out 2>&1; then
+    echo "FAIL: an import alias colliding with a local declaration was accepted" >&2
+    exit 1
+fi
+grep -q 'E1025' build/alias-local-collision.out
+
 # Quoted import paths must preserve spaces in filenames.
 cat > "build/imports/string tools.yl" <<'EOF'
 function spaced_import() -> string { return "path with spaces"; }
