@@ -1,8 +1,8 @@
-function double(int value) -> int {
+fn int double(value: int) {
     return value * 2;
 }
 
-function main() -> int {
+fn int main() {
     print(double(21));
     return 0;
 }
