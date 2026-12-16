@@ -1,0 +1,15 @@
+function main() -> int {
+    let int choice = 2;
+    switch (choice) {
+        case 1:
+            print("first");
+            break;
+        case 2:
+            print("second");
+            break;
+        default:
+            print("other");
+            break;
+    }
+    return 0;
+}
