@@ -3267,8 +3267,8 @@ fn int main() {
     let first: int = random.integer(10, 20);
     let fraction: float = random.decimal();
     let flag: bool = random.boolean();
-    if (first < 10 || first > 20) { return 1; }
-    if (fraction < 0.0 || fraction >= 1.0) { return 2; }
+    if (first < 10 or first > 20) { return 1; }
+    if (fraction < 0.0 or fraction >= 1.0) { return 2; }
     if (flag) { print("bool-ok"); } else { print("bool-ok"); }
     random.seed(12345);
     if (random.integer(10, 20) != first) { return 3; }
