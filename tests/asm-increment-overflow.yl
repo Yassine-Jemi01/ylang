@@ -1,6 +1,0 @@
-function main() -> int {
-    mut int maximum = 9223372036854775807;
-    maximum++;
-    print(maximum);
-    return 0;
-}
