@@ -51,7 +51,7 @@ print(header[0]);
 
 - Streaming متزامن ولا يوفر Seek أو Flush أو Append أو Async.
 - Offsets الملفات يجب أن تناسب مجال `long` في المنصة.
-- واجهة Binary I/O جزء من نطاق 2.4 المتزامن في C Backend؛ NASM لا يدعم هذه الواجهة.
+- واجهة Binary I/O جزء من نطاق 2.4 المتزامن في C Backend.
 - `io.read_file` و`io.write_file` واجهتا نص وليستا بديلاً عن Binary I/O.
 
 للتواقيع الدقيقة، راجع [مواصفات اللغة الإنجليزية](../reference/language-spec.md).
