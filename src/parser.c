@@ -1210,6 +1210,62 @@ static Stmt *parse_match_after_keyword(Parser *p, Token token)
     return stmt;
 }
 
+static Stmt *parse_switch_after_keyword(Parser *p, Token token)
+{
+    Stmt *stmt = new_stmt(p->compiler, STMT_SWITCH, token);
+    consume(p, TOKEN_LEFT_PAREN, "Expected '(' after switch.",
+            "Write switch (value) { case 1: ... break; default: ... }.");
+    stmt->as.switch_stmt.value = parse_expression(p);
+    consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after switch value.",
+            "Close the switch selector with ')'.");
+    consume(p, TOKEN_LEFT_BRACE, "Expected '{' before switch arms.",
+            "Place case labels and an optional default label inside braces.");
+
+    while (p->current.type != TOKEN_RIGHT_BRACE &&
+           p->current.type != TOKEN_EOF) {
+        Token arm_token = p->current;
+        SwitchArm *arm = arena_alloc(&p->compiler->arena, sizeof(*arm));
+        arm->token = arm_token;
+        if (match(p, TOKEN_CASE)) {
+            arm->label = parse_expression(p);
+            consume(p, TOKEN_COLON, "Expected ':' after switch case value.",
+                    "Write case CONSTANT: followed by its statements.");
+        } else if (match(p, TOKEN_DEFAULT)) {
+            arm->is_default = true;
+            consume(p, TOKEN_COLON, "Expected ':' after default.",
+                    "Write default: followed by its statements.");
+        } else {
+            diagnostic(p->compiler, p->current, "error", "E1002",
+                       "Expected 'case' or 'default' in switch body.",
+                       "Start each switch arm with case CONSTANT: or default:.");
+            advance_parser(p);
+            continue;
+        }
+
+        Stmt *body = new_stmt(p->compiler, STMT_BLOCK, arm_token);
+        while (p->current.type != TOKEN_CASE &&
+               p->current.type != TOKEN_DEFAULT &&
+               p->current.type != TOKEN_RIGHT_BRACE &&
+               p->current.type != TOKEN_EOF) {
+            Token before = p->current;
+            Stmt *item = parse_statement(p);
+            if (item) append_ptr(p->compiler, (void ***)&body->as.block.items,
+                                 &body->as.block.count, item);
+            if (p->current.start == before.start && p->current.type == before.type) {
+                if (p->current.type != TOKEN_EOF) advance_parser(p);
+                else break;
+            }
+        }
+        arm->body = body;
+        append_ptr(p->compiler, (void ***)&stmt->as.switch_stmt.arms,
+                   &stmt->as.switch_stmt.arm_count, arm);
+    }
+
+    consume(p, TOKEN_RIGHT_BRACE, "Expected '}' after switch arms.",
+            "Close the switch statement with '}'.");
+    return stmt;
+}
+
 static Stmt *parse_statement_impl(Parser *p)
 {
     Token token = p->current;
@@ -1225,6 +1281,7 @@ static Stmt *parse_statement_impl(Parser *p)
         advance_parser(p);
         return parse_match_after_keyword(p, token);
     }
+    if (match(p, TOKEN_SWITCH)) return parse_switch_after_keyword(p, token);
     if (match(p, TOKEN_LET) || match(p, TOKEN_MUT) || match(p, TOKEN_CONST))
         return parse_variable(p, false);
     if (match(p, TOKEN_LEFT_BRACE)) return parse_block_after_open(p, token);
