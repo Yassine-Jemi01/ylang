@@ -323,6 +323,14 @@ Token lexer_next(Lexer *lexer)
                                 advance_char(lexer);
                             }
                         }
+                    } else if (escaped >= '0' && escaped <= '7') {
+                        for (unsigned digit = 0; digit < 2U; digit++) {
+                            if (peek(lexer) >= '0' && peek(lexer) <= '7') {
+                                advance_char(lexer);
+                            } else {
+                                break;
+                            }
+                        }
                     }
                 }
             } else if (peek(lexer) != '\0' && peek(lexer) != '\n' && peek(lexer) != '\'') {
