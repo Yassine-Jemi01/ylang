@@ -68,7 +68,11 @@ module.exports = grammar({
     import_declaration: $ => seq("import", $.string, ";"),
     from_import_declaration: $ => seq(
       "from", choice($.identifier, $.string),
-      "import", commaSep1($.identifier), ";"
+      "import", commaSep1($.import_name), ";"
+    ),
+    import_name: $ => seq(
+      field("name", $.identifier),
+      optional(seq("as", field("alias", $.identifier)))
     ),
     if_statement: $ => seq("if", "(", $._expression, ")", $.block,
       optional(seq("else", choice($.block, $.if_statement)))),

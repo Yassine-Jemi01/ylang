@@ -283,8 +283,10 @@ static bool bind_imports(Compiler *compiler, Module *module)
                 continue;
             }
 
-            Function *function = module_find_function(target, name->name);
-            VarDecl *variable = module_find_global(target, name->name);
+            const char *source_name = name->source_name ?
+                                      name->source_name : name->name;
+            Function *function = module_find_function(target, source_name);
+            VarDecl *variable = module_find_global(target, source_name);
             if (function && variable) {
                 diagnostic(compiler, name->token, "error", "E1025",
                            "The imported name is ambiguous because the target module defines both a function and a global with that name.",

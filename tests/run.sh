@@ -1726,6 +1726,43 @@ EOF
 printf '11 22\n3\n7\n' > build/repeated-imports.expected
 diff -u build/repeated-imports.expected build/repeated-imports.out
 
+# Selective import aliases expose only the local alias while binding the original declaration.
+cat > build/imports/alias-import.yl <<'EOF'
+from "./reusable.yl" import reusable_one as answer, reusable_counter as counter;
+function main() -> int {
+    print(answer());
+    print(counter);
+    return 0;
+}
+EOF
+./build/ylang build build/imports/alias-import.yl -o build/test-alias-import >/dev/null
+./build/test-alias-import > build/alias-import.out
+printf '11\n3\n' > build/alias-import.expected
+diff -u build/alias-import.expected build/alias-import.out
+
+cat > build/imports/alias-original-hidden.yl <<'EOF'
+from "./reusable.yl" import reusable_one as answer;
+function main() -> int {
+    return reusable_one();
+}
+EOF
+if ./build/ylang check build/imports/alias-original-hidden.yl > build/alias-original-hidden.out 2>&1; then
+    echo "FAIL: the original imported name remained visible after aliasing" >&2
+    exit 1
+fi
+grep -q 'Call to an unknown function' build/alias-original-hidden.out
+
+cat > build/imports/duplicate-alias.yl <<'EOF'
+from "./reusable.yl" import reusable_one as selected;
+from "./reusable.yl" import reusable_two as selected;
+function main() -> int { return 0; }
+EOF
+if ./build/ylang check build/imports/duplicate-alias.yl > build/duplicate-alias.out 2>&1; then
+    echo "FAIL: duplicate import aliases were accepted" >&2
+    exit 1
+fi
+grep -q 'E1025' build/duplicate-alias.out
+
 # Quoted import paths must preserve spaces in filenames.
 cat > "build/imports/string tools.yl" <<'EOF'
 function spaced_import() -> string { return "path with spaces"; }

@@ -1,135 +1,133 @@
-# YLang 2.0 Module System — Proposal
+# Modern Imports and Module System
 
-**Status:** named local-file imports are implemented on the development branch; aliases and qualified module imports remain proposals. Treat this implementation as experimental until its CI matrix passes and the limitations below are resolved.
+**Status:** implementation in progress on the YLang 2.4 development line. Selective imports from local source files are implemented. Selective import aliases are introduced by this change and require CI validation. Whole-module imports, `std.*` resolution, and namespace-qualified calls remain planned work; the syntax below is the target design, not a claim that every form is already accepted by the compiler.
 
-The compiler supports selective imports of top-level functions and globals using a local source path. It intentionally does not define a package registry or binary module ABI.
+## Goals
 
-## 1. Current behavior and remaining limitations
+YLang should have one predictable source-level module system for local project modules and the standard library. Imports must be explicit, deterministic, portable, and resolved before semantic analysis. A module private helper declarations must not become visible merely because the module is a transitive dependency.
 
-A source file may import named declarations from another `.yl` file:
+The design does not introduce a package registry, dynamic loading, build scripts, or a stable binary module ABI.
+
+## 1. Syntax
+
+### Selective local imports
+
+The existing syntax remains supported:
 
 ```yl
-from "./string_tools.yl" import system_data;
+from "./text.yl" import trim, split;
 ```
 
-The resolver loads transitive dependencies, resolves paths relative to the importing file, rejects cycles, and keeps each module's declarations and imports separate during semantic analysis. Only explicitly imported names are visible to the importer; helper declarations remain private to their source module. Generated C function names are module-qualified to avoid collisions. Imported modules may not define `main()`, and the root program must provide the entry point.
-
-Current limitations: import aliases and `import "module.yl" as module` are not implemented; there is no package manifest or registry. Quoted paths and dotted filenames are supported, and `YLANG_PATH` searches colon-separated library directories after the importing file's directory. The NASM backend can now lower imported modules for its existing supported subset; unsupported imported features still produce explicit backend diagnostics, and NASM remains experimental.
-
-## 2. Proposed syntax
-
-### Selective imports
-
-Keep the existing spelling for compatibility:
+Selective imports may bind an imported declaration under a local alias:
 
 ```yl
-from "math.yl" import clamp
-from "text.yl" import trim, split
-```
+from "./text.yl" import trim as trim_text;
 
-Optional empty parentheses after imported names may remain accepted during a deprecation period, but new examples should omit them because an import names a symbol, not a call.
-
-### Aliases
-
-Use an explicit `as` clause:
-
-```yl
-from "text.yl" import trim as trim_text
-
-function main() -> int {
+fn int main() {
     let string cleaned = trim_text("  hello  ");
     print(cleaned);
     return 0;
 }
 ```
 
-An alias changes only the local name. It must not rename the original declaration in its defining module. Duplicate local names in the same scope must produce a compiler diagnostic even if they originate from different modules.
+The source name and local name are separate identities. Aliasing `trim` to `trim_text` must not also make `trim` visible in the importing module. Duplicate local names, including alias collisions with other imports or declarations, are errors.
 
-### Module-qualified imports
+### Target standard-library syntax
 
-Allow importing a module under a local namespace name:
+The target interface is:
 
 ```yl
-import "math.yl" as math
+import std.math;
+import std.string as text;
 
-function main() -> int {
-    print(math.clamp(12, 0, 10));
+from std.math import sqrt, clamp;
+from std.string import trim as trim_text;
+
+fn int main() {
+    let float root = sqrt(25.0);
+    let string cleaned = trim_text("  YLang  ");
+    print(root, cleaned);
     return 0;
 }
 ```
 
-The exact punctuation can change during parser review, but the semantic rule should not: a qualified reference resolves only to an exported declaration in that specific module. It must not fall back to searching all flattened source files.
+A whole-module import binds one namespace. A selective import binds only the named declarations. The default namespace for `import std.math;` is `math`; an explicit `as` changes that local namespace. These forms are a design target until their resolver, AST, semantic analysis, and code generation support is merged and tested.
 
-## 3. Name visibility rules
+### Local whole-module imports
 
-1. A source file is one module, identified internally by its canonical resolved path for local imports.
-2. A module declaration belongs to that module only; it does not automatically become visible to the importing module.
-3. A selective import creates a local binding only for each named symbol, or its explicit alias.
-4. A qualified import creates one local module binding; declarations are accessed through that binding.
-5. A symbol not imported or declared in the current module is an unknown-name error, even if another reachable module happens to define it.
-6. A module may refer to its own declarations without importing itself.
-7. Until an explicit visibility modifier exists, declarations intended for import are exported by default. A future `private` modifier may narrow visibility, but must not be silently inferred from filename or declaration order.
-8. Duplicate local bindings are errors. Two modules may define the same function name without conflict when those functions are referenced through distinct module bindings.
-9. Cyclic imports remain rejected in the first stable milestone. Supporting cycles later would require a separate declaration/signature collection pass and clear initialization rules.
+The target local-file form is:
 
-## 4. Resolution and compilation architecture
+```yl
+import "./utils/math.yl" as math;
+from "./utils/text.yl" import trim as trim_text;
+```
 
-Do not implement namespaces by rewriting every source file into a single string and then relying on the global symbol table.
+The old `from "path" import name;` form remains valid during migration.
 
-Use a staged architecture:
+## 2. Resolution rules
 
-1. **Resolve:** parse import directives and normalize paths relative to the importing file. Enforce current limits on module count, nesting, and total source size.
-2. **Load once:** keep one module record per canonical path and report path errors against the import site.
-3. **Declare:** collect top-level function and type signatures per module before analyzing bodies. This permits forward references within a module and gives a basis for future cycle support.
-4. **Bind imports:** build a module-local symbol table mapping local names to a defining module and declaration.
-5. **Analyze:** resolve every identifier using local declarations and explicit imports only. Report both the use site and, where useful, the conflicting binding.
-6. **Lower/codegen:** pass a resolved symbol identity (module ID plus declaration ID) to the backend. The C backend may mangle internal names to avoid linker collisions; this is an implementation detail, not language-visible syntax.
-7. **Diagnostics:** retain source spans for each original file so all errors point to the correct path and line.
+1. A source file is a module, identified by its canonical resolved path.
+2. Relative paths resolve against the importing file, not the process working directory.
+3. `std.<module>` resolves through the compiler configured standard-library root and does not depend on `YLANG_PATH`.
+4. `YLANG_PATH` remains the search path for additional source libraries. Its path-list separator is platform-specific.
+5. A canonical module is loaded once per compilation. Existing depth, count, and total-source limits remain in force.
+6. Circular imports are rejected until a separate declaration/signature pass and well-defined initialization model exist.
+7. Missing or unreadable modules are diagnosed at the import site with the importing file and source location.
 
-The C backend can continue to compile the generated C as one translation unit initially, provided symbol identity and visibility have already been resolved correctly. Separate object files and a stable module ABI are later work, not prerequisites for correct source-level namespaces.
+Resolution must not search the flattened set of all loaded declarations for a name. A reference resolves to a declaration in the current module, an explicit selective import, or an explicitly imported namespace.
 
-## 5. Diagnostics
+## 3. Module visibility and binding
 
-Reserve stable diagnostics for module-specific failures. Proposed names are illustrative until added to the compiler's diagnostic registry:
+- Every declaration belongs to exactly one module.
+- Existing local selective imports expose only the requested top-level functions and globals.
+- An alias changes only the local binding; it does not rename the declaration in its source module.
+- Whole-module imports create one local namespace binding. Member lookup must be restricted to the target module.
+- Transitive imports are not re-exported automatically.
+- Duplicate local bindings and local declaration/import collisions are compiler errors.
+- Imported modules cannot declare the program entry point `main()`.
 
-- malformed import syntax or invalid alias;
-- file not found, unreadable file, or unsupported path;
-- imported symbol does not exist in the specified module;
-- name is not visible in the current module;
-- duplicate local binding caused by two imports or an import/local declaration collision;
-- cyclic import, including the full cycle chain where practical.
+The initial source-level module milestone may continue to emit one generated C translation unit. Module identity and visibility must nevertheless be resolved before code generation; generated C names are an internal implementation detail.
 
-Diagnostics should name the importing file and line. When a symbol exists but is not imported, suggest the explicit import only when the candidate is unambiguous.
+## 4. Standard-library organization
 
-## 6. Required acceptance tests
+The standard library should gradually move toward module-oriented source files:
 
-The module system should not be marked stable until all of these pass in the ordinary test suite:
+- `stdlib/math/`
+- `stdlib/string/`
+- `stdlib/io/`
+- `stdlib/json/`
+- `stdlib/fs/`
+- `stdlib/collections/`
+- `stdlib/time/`
+- `stdlib/net/`
 
-- Existing single-file programs behave identically.
-- Selective imports work with one and multiple symbols.
-- Two import directives can import different symbols from the same file without duplicate definitions.
-- Quoted paths with spaces and paths relative to the importer work.
-- Nested dependencies work independent of declaration order.
-- Cycles fail with a stable diagnostic.
-- A function present in a reachable module but not explicitly imported cannot be called.
-- An imported symbol can be renamed with `as`; the original name is not implicitly added to the local scope.
-- Two modules can define functions with the same name and calls to each qualified name reach the correct implementation.
-- Duplicate aliases and alias-vs-local-name collisions fail before backend compilation.
-- A symbol imported from module A is not automatically re-exported through module B unless re-export syntax is explicitly designed.
-- Compile-fail tests check diagnostic codes and source locations.
-- GCC, Clang, Windows, and sanitizers continue to pass where supported.
+This is a target organization, not a requirement to move all current built-ins in one commit. Existing intrinsic operations may remain compiler/runtime-backed where needed for performance or platform integration. Public source-level signatures should be consistent regardless of whether their implementation is written in YLang or backed by C.
 
-## 7. Migration plan
+Do not remove current built-ins until equivalent modules, diagnostics, runtime behavior, packaging, and compatibility tests are in place.
 
-1. Add resolver and semantic tests that describe the intended visibility rules.
-2. Introduce per-module declaration tables while retaining the existing syntax.
-3. Enforce selective-import visibility and reject accidental access to unimported declarations.
-4. Add selective-import aliases.
-5. Add qualified module imports and allow duplicate function names across modules.
-6. Update the language guide and examples only after parser, semantic analysis, and all supported backends agree.
+## 5. Migration sequence
 
-Each step should be a separate reviewable change. Do not add package manifests, registry downloads, inheritance, or raw pointers as part of this module-system work.
+1. Add source-name/local-name separation and selective-import aliases; test functions and globals, duplicate aliases, and alias visibility.
+2. Introduce an explicit module-import AST representation without changing existing selective imports.
+3. Add local whole-module aliases and semantic resolution for qualified function calls.
+4. Add a standard-library resolver for `std.*`, with an installed standard-library root independent of `YLANG_PATH`.
+5. Move existing public APIs into coherent standard-library modules incrementally; preserve runtime intrinsics behind those APIs as needed.
+6. Update the language specification, online book, editor grammars, examples, installation layouts, and cross-platform CI together.
 
-## 8. Non-goals
+Each step should be reviewable and testable independently. Do not combine this work with generic types, cyclic imports, package downloads, dynamic linking, or a new binary ABI.
 
-This proposal does not promise a package manager, dependency versioning, binary compatibility across compiler releases, dynamic linking, cyclic module initialization, or a Rust-equivalent safety guarantee. Local-file imports should remain deterministic and should not execute arbitrary build scripts.
+## 6. Acceptance tests
+
+- Existing single-file and existing local-import programs remain unchanged.
+- A selective import alias calls the original function and reads an aliased global.
+- The original imported spelling is not visible after aliasing.
+- Duplicate aliases and alias/local declaration collisions are rejected before backend compilation.
+- Nested and repeated imports preserve canonical module identity.
+- Whole-module imports resolve qualified calls only within the selected module.
+- `std.*` imports work from both a source checkout and an installed compiler without `YLANG_PATH`.
+- Unknown modules, missing symbols, cycles, and duplicate bindings have stable diagnostics with correct source locations.
+- GCC, Clang, sanitizers, Windows smoke tests, Nix builds, editor grammar tests, and package-install tests pass on the exact candidate commit.
+
+## 7. Non-goals
+
+This design does not promise a package registry, dependency version solver, dynamic module loading, cyclic module initialization, binary ABI stability, general re-export semantics, or an automatic C/C++ header import mechanism.
