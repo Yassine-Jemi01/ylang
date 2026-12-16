@@ -275,9 +275,9 @@ Token lexer_next(Lexer *lexer)
         case ']' : return make_token(lexer, TOKEN_RIGHT_BRACKET);
         case '.' : return make_token(lexer, TOKEN_DOT);
         case ':' : return make_token(lexer, match_char(lexer, ':') ? TOKEN_DOUBLE_COLON : TOKEN_COLON);
-        case '&' : return make_token(lexer, TOKEN_AMPERSAND);
+        case '&' : return make_token(lexer, match_char(lexer, '&') ? TOKEN_AND : TOKEN_AMPERSAND);
         case '?' : return make_token(lexer, TOKEN_QUESTION);
-        case '|' : return make_token(lexer, TOKEN_PIPE);
+        case '|' : return make_token(lexer, match_char(lexer, '|') ? TOKEN_OR : TOKEN_PIPE);
         case '^' : return make_token(lexer, TOKEN_CARET);
         case '~' : return make_token(lexer, TOKEN_TILDE);
         case '+':
