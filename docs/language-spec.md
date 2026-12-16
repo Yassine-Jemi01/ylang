@@ -180,6 +180,8 @@ let string greeting = f"Hello {message}";
 `char` is one byte, not a Unicode scalar. Integer literals support decimal notation and hexadecimal notation such as `0xFF`; floating-point literals support decimal notation and scientific notation such as `1e3` or `2.5e-4`. A string literal must be terminated. F-strings begin with `f"` and interpolate expressions inside `{}`. Supported interpolations include variables and operators. Function calls and assignments are not allowed inside interpolation expressions; compute the value in a preceding statement. Quoted string and character literals decode `
 Character literals must decode to exactly one byte and may contain zero. String literals and f-string text reject zero bytes (`\0` or `\x00`) because YLang strings are NUL-terminated; use the byte-buffer API for binary data. Supported escapes include `\\a`, `\\b`, `\\f`, `\\n`, `\\r`, `\\t`, `\\v`, `\\e` (ESC), `\\0`, escaped quotes, backslash, braces, slash, two-digit hexadecimal `\\xNN`, and one-to-three-digit octal escapes. Unknown escapes retain the existing compatibility behavior. F-strings apply the same escape decoding to literal text. Literal braces can also be escaped with doubled braces (`{{` and `}}`).
 
+Logical operators accept both the symbolic forms `&&`, `||`, and `!` and the word aliases `and`, `or`, and `not`. The symbolic forms are preferred in new code. `&&` binds more tightly than `||`; `!` is a unary operator. Both binary operators short-circuit.
+
 ## 6. Output
 
 `print(expression, ...)` writes values separated by one space and appends a newline:
