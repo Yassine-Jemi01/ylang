@@ -437,9 +437,9 @@ class CliStateTests(unittest.TestCase):
 
 
     def test_curriculum_sources_use_2_4_function_and_binding_syntax(self):
-        legacy_function = re.compile(r"(?m)^\\s*function\\s+[A-Za-z_]\\w*\\s*\\(")
-        legacy_return = re.compile(r"\\)\\s*->\\s*(?:void|int|float|bool|string|owned_string)\\s*\\{")
-        legacy_binding = re.compile(r"(?m)^\\s*let\\s+(?:const\\s+)?(?:int|float|bool|string|char|byte|i8|i16|i32|i64|u8|u16|u32|u64|owned_string|http_stream)\\s+[A-Za-z_]\\w*")
+        legacy_function = re.compile(r"(?m)^\s*function\s+[A-Za-z_]\w*\s*\(")
+        legacy_return = re.compile(r"\)\s*->\s*(?:void|int|float|bool|string|owned_string)\s*\{")
+        legacy_binding = re.compile(r"(?m)^\s*let\s+(?:const\s+)?(?:int|float|bool|string|char|byte|i8|i16|i32|i64|u8|u16|u32|u64|owned_string|http_stream)\s+[A-Za-z_]\w*")
         for item in self.manifest:
             paths = (
                 ylanglings.exercise_path(item),
