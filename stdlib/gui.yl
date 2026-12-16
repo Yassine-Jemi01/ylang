@@ -1,23 +1,22 @@
-function init() -> bool { return gui.init(); }
-function create_window(string title, int width, int height) -> bool {
+fn bool init() { return gui.init(); }
+fn bool create_window(title: string, width: int, height: int) {
     return gui.create_window(title, width, height);
 }
-function poll() -> bool { return gui.poll(); }
-function key_down(string key) -> bool { return gui.key_down(key); }
-function mouse_x() -> int { return gui.mouse_x(); }
-function mouse_y() -> int { return gui.mouse_y(); }
-function mouse_button_down(int button) -> bool {
+fn bool poll() { return gui.poll(); }
+fn bool key_down(key: string) { return gui.key_down(key); }
+fn int mouse_x() { return gui.mouse_x(); }
+fn int mouse_y() { return gui.mouse_y(); }
+fn bool mouse_button_down(button: int) {
     return gui.mouse_button_down(button);
 }
-function ticks_ms() -> int { return gui.ticks_ms(); }
-function clear(int red, int green, int blue) -> bool {
+fn int ticks_ms() { return gui.ticks_ms(); }
+fn bool clear(red: int, green: int, blue: int) {
     return gui.clear(red, green, blue);
 }
-function draw_rect(int x, int y, int width, int height,
-                   int red, int green, int blue) -> bool {
+fn bool draw_rect(x: int, y: int, width: int, height: int, red: int, green: int, blue: int) {
     return gui.draw_rect(x, y, width, height, red, green, blue);
 }
-function present() -> bool { return gui.present(); }
-function last_error() -> string { return gui.last_error(); }
-function close() -> void { gui.close(); }
-function shutdown() -> void { gui.shutdown(); }
+fn bool present() { return gui.present(); }
+fn string last_error() { return gui.last_error(); }
+fn void close() { gui.close(); }
+fn void shutdown() { gui.shutdown(); }
