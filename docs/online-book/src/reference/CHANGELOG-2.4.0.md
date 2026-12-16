@@ -26,8 +26,14 @@
   moves, branch/loop flow, and fixed-width values.
 - Add partial C ABI FFI import support: `extern "C"` declarations, ABI-type
   validation, C prototypes and direct calls, and explicit `--link-dir` /
-  `--link-lib` linker options. C export, Rust proof fixtures, headers, and
-  callback/struct/variadic support remain deferred.
+  `--link-lib` linker options. C static-library and Rust `cdylib` import
+  fixtures pass under Linux GCC and Clang; C exports, generated headers,
+  aggregate ABI, callbacks, variadics, and project linker metadata remain deferred.
+- Add bounded C-backend tuple values: nested tuple types/literals, numeric
+  member access, mutable element assignment, function parameters/returns,
+  fixed-size array storage, structural equality, and left-to-right evaluation.
+  Tuples containing owned/borrowed aggregate elements are rejected; destructuring
+  and aggregate drop glue remain unsupported.
 - Add a limited C-backend raw-pointer subset: `*int` / `*mut int` types,
   `ptr.address_of`, `ptr.address_of_mut`, `ptr.deref`, `ptr.write`, and
   `ptr.offset`, with `unsafe { ... }` required for dereference/write/offset.
