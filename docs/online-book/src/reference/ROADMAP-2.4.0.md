@@ -71,8 +71,9 @@ The checks below apply to one exact release-candidate commit. Passing an earlier
 - [x] macOS Clang/SDL2_mixer discovery and Voice build pass on the same current head.
 - [x] Windows UCRT64, YSPM package lifecycle, editor diagnostics, Zed Tree-sitter, homepage, and online-book/website integrity jobs pass on the same current head.
 - [x] Nix Flake build/test/package/profile/development-shell workflow passes on the same current head.
-- [ ] The canonical roadmap/changelog and generated book copies in this documentation refresh must pass the post-refresh CI run.
-- [ ] PR review is complete; keep this PR Draft and do not merge or publish until a separate release authorization.
+- [x] The canonical roadmap/changelog and generated book copies in the documentation refresh passed post-refresh CI on `1a26dbc8abd947b032a02fd4e171cf7514253df2` (GitHub Actions run `49806173097`; Nix run `49806173239`).
+- [ ] PR review is complete; no independent review is recorded yet. Keep this PR Draft and do not merge or publish until a separate release authorization.
+- [ ] Latest-main integration and the new release-checklist/book-navigation commit pass review and same-head CI. Integration tracking: [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149); it is Draft and currently has merge conflicts. See [RELEASE-CHECKLIST-2.4.0.md](RELEASE-CHECKLIST-2.4.0.md).
 
 ## Current verification snapshot
 
@@ -86,7 +87,7 @@ Current source/test head before this documentation-only synchronization: 452df6b
 - NASM removal: no NASM/assembly backend paths remain in the PR-head Git tree. The Makefile has no NASM build/test targets or dependency, and the project uses the C17 backend with GCC/Clang only.
 - Stable version: VERSION is still 2.3.0.
 
-The checks above validate the exact source/test SHA shown. The documentation synchronization creates a new commit and therefore requires a fresh CI run before the release gate can be considered complete.
+The successful runs above validate the exact source/test SHA `452df6bb8b3812aa08fbf057747743d4f3496471` and the documentation synchronization SHA `1a26dbc8abd947b032a02fd4e171cf7514253df2`. Subsequent release-checklist and navigation commits create a newer candidate and require fresh same-head CI before the release gate can be considered complete.
 ## Tracking
 
 This is a strict release checklist. Do not convert an unchecked item to checked until its result is visible for the exact current PR head. Physical multimedia/device verification, MSVC/full Windows parity, full NixOS hardware validation, Zed runtime packaging, and the broader deferred language proposals remain outside the 2.4 release claim.
