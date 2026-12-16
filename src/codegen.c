@@ -2366,6 +2366,8 @@ bool generate_c(Compiler *c, const char *path)
             fputs(" = false", out);
         } else if (var->type == TYPE_CHAR) {
             fputs(" = '\\0'", out);
+        } else if (var->type == TYPE_CHR) {
+            fputs(" = UINT32_C(0)", out);
         } else if (var->type == TYPE_INT) {
             fputs(" = INT64_C(0)", out);
         }
