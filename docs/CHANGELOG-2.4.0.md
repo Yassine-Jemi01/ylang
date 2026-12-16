@@ -86,7 +86,7 @@
 - Full YSPM dependency-resolution, repository, and upgrade lifecycle, including signing and rollback verification ([#141](https://github.com/Yassine-Jemi01/ylang/issues/141)).
 - Zed extension packaging, installation, and full runtime integration ([#142](https://github.com/Yassine-Jemi01/ylang/issues/142)).
 - Alternate native backends; the C17 backend with GCC/Clang is the only supported code-generation path.
-- Full C ABI FFI export/header/security work ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), raw pointers and unsafe blocks ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generic types/traits and Option/Result ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), general Array<T>/slices/nested arrays and aggregate storage ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)).
+- Full C ABI FFI export/header/security work ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), Option/Result and `?` ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), general Array<T>/slices/nested arrays and aggregate storage ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)). General raw pointers and generic traits/impls are active but unfinished 2.4 work, not completed features.
 - Physical SDL display/audio, HTTPS/codec streaming verification ([#143](https://github.com/Yassine-Jemi01/ylang/issues/143)).
 - Stable 2.4 release readiness until the release checklist and all CI gates pass.
 
