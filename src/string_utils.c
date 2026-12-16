@@ -60,8 +60,8 @@ bool decode_escape_sequence(const char *text, size_t available,
 
 /*
  * Decode a quoted YLang string or character token into bytes.
- * Recognized escapes share one implementation across the C and NASM backends.
- * For compatibility with the existing NASM backend, unknown escapes drop the
+ * Recognized escapes share one implementation for the C code-generation path.
+ * Unknown escapes preserve the language's existing compatibility behavior:
  * backslash and preserve the escaped character (for example, \\q becomes q).
  */
 bool decode_quoted_literal(Token token, unsigned char **bytes, size_t *length)
