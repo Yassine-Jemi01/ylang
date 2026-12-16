@@ -475,7 +475,7 @@ cat > build/null-pointer-offset.yl <<'EOF'
 fn int main() {
     let pointer: *int = null;
     unsafe {
-        let shifted: *int = ptr.offset(pointer, 0);
+        print(ptr.deref(ptr.offset(pointer, 0)));
     }
     return 0;
 }
