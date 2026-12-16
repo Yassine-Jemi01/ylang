@@ -68,7 +68,7 @@ Read [HTTP and API Requests](reference/HTTP.md) and the [Security Model](referen
 
 ## Backend and platform support
 
-Do not assume every standard-library call is supported by the experimental NASM backend. The C backend remains the broad-coverage default. A source file that checks successfully may still encounter backend-specific restrictions during code generation.
+The C backend is the only supported code-generation backend. A source file that checks successfully may still encounter native compiler or platform-specific build restrictions.
 
 For a library feature that matters to your project:
 
