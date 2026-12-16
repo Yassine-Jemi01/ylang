@@ -22,6 +22,10 @@
   shift counts.
 - Expand struct, unit-enum, exhaustive-match, and `owned_string` regression
   coverage and document their exact limitations.
+- Add a C-like `switch` statement for supported integer and unit-enum selectors,
+  compile-time case labels, duplicate/default diagnostics, exactly-once selector
+  evaluation, independent non-fallthrough arms, and nearest-switch `break` semantics.
+  This entry remains unreleased until the switch acceptance tests pass on the final head.
 - Improve source fixtures and diagnostics for uninitialized values, ownership
   moves, branch/loop flow, and fixed-width values.
 - Add partial C ABI FFI import support: `extern "C"` declarations, ABI-type
