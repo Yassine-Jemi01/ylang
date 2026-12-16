@@ -1,5 +1,5 @@
 function init() -> bool { return tui.init(); }
-function shutdown() -> bool { return tui.shutdown(); }
+function shutdown() -> void { return tui.shutdown(); }
 function read_key() -> int { return tui.read_key(); }
 function poll_key() -> int { return tui.poll_key(); }
 function width() -> int { return tui.width(); }
