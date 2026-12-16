@@ -1420,6 +1420,16 @@ diff -u tests/expected-file-io.txt build/file-io.out
 printf 'YLang file I/O' > build/io-expected.txt
 cmp build/io-output.txt build/io-expected.txt
 
+# Safe text I/O: recoverable read errors, empty-file success, and atomic replacement.
+: > build/io-empty.txt
+./build/ylang check tests/io-safe.yl >/dev/null
+./build/ylang build tests/io-safe.yl -o build/test-io-safe >/dev/null
+./build/test-io-safe > build/io-safe.out
+diff -u tests/expected-io-safe.txt build/io-safe.out
+printf 'second' > build/io-atomic-expected.txt
+cmp build/io-atomic.txt build/io-atomic-expected.txt
+
+
 # String standard library: replacement is non-overlapping and handles empty needles safely.
 ./build/ylang check examples/string-replace.yl >/dev/null
 ./build/ylang build examples/string-replace.yl -o build/test-string-replace >/dev/null
@@ -2417,6 +2427,14 @@ diff -u build/cli-version.out build/cli-version-option.out
 ./build/ylang -V > build/cli-version-short.out
 diff -u build/cli-version.out build/cli-version-short.out
 grep -Fq "$(cat VERSION)" build/cli-version.out
+
+# A standalone build that omits Makefile's -DYLANG_VERSION must still report
+# the same stable version as VERSION instead of an obsolete hard-coded value.
+fallback_version="$("${CC:-gcc}" -E -dM -Iinclude src/main.c | awk '$2 == "YLANG_VERSION" { gsub(/"/, "", $3); print $3; exit }')"
+if [ "$fallback_version" != "$(cat VERSION)" ]; then
+    echo "FAIL: standalone compiler version fallback is $fallback_version, expected $(cat VERSION)" >&2
+    exit 1
+fi
 
 echo "All YLang tests passed."
 

@@ -204,7 +204,7 @@ The built-in `terminal.*` namespace provides synchronous command-line input and 
 
 ## JSON standard library
 
-The built-in `json.*` namespace provides a bounded native JSON parser, accessors, formatting, and immutable raw-text builders. It validates JSON syntax, supports nested objects and arrays, JSON escapes and Unicode escape decoding, and limits input and generated output to 16 MiB and nesting to 128 levels. Parsed documents and extracted fragments are represented as `owned_string` JSON text. The immutable builders (`json.object`, `json.array`, `json.set`, `json.remove`, and `json.push`) are part of the unreleased 2.4 development line; they return new JSON strings without mutating their inputs. Values inserted by the builders must already be valid JSON fragments (use `json.escape` for string values); this is not a typed JSON value tree. See [the JSON guide](docs/JSON.md) and [runnable builder example](examples/json-builders.yl) for the API and current limitations.
+The built-in `json.*` namespace provides a bounded native JSON parser, accessors, formatting, and immutable raw-text builders. It validates JSON syntax, supports nested objects and arrays, JSON escapes and Unicode escape decoding, and limits input and generated output to 16 MiB and nesting to 128 levels. Parsed documents and extracted fragments are represented as `owned_string` JSON text. YLang 2.3.0 added the immutable builders (`json.object`, `json.array`, `json.set`, `json.remove`, and `json.push`); they return new JSON strings without mutating their inputs. Values inserted by the builders must already be valid JSON fragments (use `json.escape` for string values); this is not a typed JSON value tree. See [the JSON guide](docs/JSON.md) and [runnable builder example](examples/json-builders.yl) for the API and current limitations.
 
 ## Multi-file imports (experimental)
 
@@ -229,7 +229,7 @@ Imports can be nested, and repeated references to the same canonical file reuse 
 
 ## YLanglings — interactive exercises
 
-YLanglings is an offline, Rustlings-inspired learning tool included in the 2.3 development scope. It provides 16 core exercises and 10 optional challenges; edit each starter program and verify it with the real compiler. Install and use it with (the prefix keeps the tool in your home directory):
+YLanglings is an offline, Rustlings-inspired learning tool shipped with YLang 2.3.0. It provides 16 core exercises and 10 optional challenges; edit each starter program and verify it with the real compiler. Install and use it with (the prefix keeps the tool in your home directory):
 
 ```sh
 make install-ylanglings PREFIX="$HOME/.local"
@@ -301,11 +301,11 @@ Build a native package locally (Linux x86-64, Go, GCC, GNU Make, and a YSPM chec
 
 This creates `build/ylang-yspm/ylang-<version>-x86_64.yspkg`. The package includes the compiler, .yl standard library, GUI runtime source/header, license, and available documentation. The stable release workflow builds and validates a Linux x86-64 package from the exact tested commit before attaching it to the release. Prerelease assets remain separate from the stable release.
 
-When a release includes a .yspkg asset, download it and install it with:
+For the current stable release, download [YLang 2.3.0 for Linux x86-64](https://github.com/Yassine-Jemi01/ylang/releases/download/v2.3.0/ylang-2.3.0-x86_64.yspkg), then install it with:
 
-    sudo yspm install ./ylang-<version>-x86_64.yspkg
+    sudo yspm install ./ylang-2.3.0-x86_64.yspkg
 
-YSPM manages Linux system packages, not project-local YLang module dependencies. The compiler still needs GCC or Clang on the host to compile generated C, and GUI/game builds need SDL2 development files plus pkg-config. See [the YSPM guide](docs/YSPM.md) for the package contents and limits.
+For later releases, use the matching .yspkg asset attached to that version's GitHub Release. YSPM manages Linux system packages, not project-local YLang module dependencies. The compiler still needs GCC or Clang on the host to compile generated C, and GUI/game builds need SDL2 development files plus pkg-config. See [the YSPM guide](docs/YSPM.md) for the package contents and limits.
 
 ## Language overview
 
@@ -457,7 +457,7 @@ YLang is distributed under the MIT License. See [`LICENSE`](LICENSE).
 - [Language specification](docs/language-spec.md)
 - [Architecture](docs/architecture.md)
 - [YLang 2.0 design roadmap](docs/YLANG-2.0-DESIGN.md)
-- [YLang 2.3.0 development roadmap](docs/ROADMAP-2.3.0.md) and [pre-release checklist](docs/RELEASE-CHECKLIST-2.3.0.md)
+- [YLang 2.3.0 release scope](docs/ROADMAP-2.3.0.md), [release checklist](docs/RELEASE-CHECKLIST-2.3.0.md), and [post-release audit](docs/POST-RELEASE-CHECKLIST-2.3.0.md)
 - [YLang 2.0.0 release notes and compatibility policy](docs/CHANGELOG-2.0.0.md)
 - [VS Code YLang 2.0 syntax highlighting, compiler diagnostics, and Code Runner setup](editors/vscode/README.md)
 - [Neovim YLang 2.0 syntax highlighting and native diagnostics integration](editors/nvim/README.md)

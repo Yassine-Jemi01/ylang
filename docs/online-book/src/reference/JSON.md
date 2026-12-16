@@ -37,7 +37,7 @@ function main() -> int {
 | json.escape(text) | owned_string | Encode a string as a JSON string literal |
 | json.last_error() | string | Read the most recent JSON diagnostic |
 
-## Immutable builders (YLang 2.4 development)
+## Immutable builders (YLang 2.3.0)
 
 The following example uses only validated raw JSON fragments. It creates a profile, adds a numeric field, builds a string array with `json.escape`, and removes a property by returning a new object.
 
@@ -72,7 +72,7 @@ The original strings remain unchanged: each builder returns a new `owned_string`
 
 ## Representation and behavior
 
-The parser, accessors, and formatter are part of the documented 2.2 standard-library surface. Immutable object/array builders are additions in the unreleased 2.4 development line and are outside the stable 2.3 compatibility contract.
+The parser, accessors, and formatter are part of the 2.2 standard-library surface. YLang 2.3.0 added immutable object/array builders; they are not available in a 2.2.0 installation and do not provide a typed JSON value tree.
 
 JSON documents and extracted raw values are represented as owned strings, not as a dynamic YLang value tree. This keeps the first implementation compatible with the current type system and makes it useful for HTTP responses and configuration files. json.get and json.at return an empty string on lookup failure; typed getters return their zero value and set json.last_error(). Check json.has before accessing optional object properties.
 

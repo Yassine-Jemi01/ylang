@@ -1,11 +1,131 @@
-html[dir="rtl"],html[dir="rtl"] body{direction:rtl;text-align:right}
-body{font-family:"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;letter-spacing:0}
-.brand,.docs-hero h1,.docs-section-head h2,.docs-build-grid h2,.docs-card h3,.docs-notice h2{letter-spacing:0}
-.nav-wrap{direction:rtl}.site-nav{margin-left:0;margin-right:auto}.nav-actions{direction:ltr}
-.docs-hero h1{line-height:1.35}.docs-section-head,.docs-card,.docs-notice{text-align:right}
-.docs-card{align-items:flex-start}.docs-card-kicker{letter-spacing:0}
-.docs-card-link,.docs-inline-link,.docs-version-row{direction:rtl}
-.docs-build-grid{direction:rtl}
-.terminal-card,.terminal-card pre,.terminal-card code,.terminal-heading,.terminal-card .copy-button{direction:ltr;text-align:left;unicode-bidi:isolate}
-.skip-link{right:16px;left:auto}
-@media(max-width:760px){.site-nav{margin-right:0}.site-nav a{text-align:right}.nav-github{margin-left:0}}
+html[dir="rtl"],
+html[dir="rtl"] body {
+  direction: rtl;
+  text-align: start;
+}
+
+body {
+  font-family: "IBM Plex Sans Arabic", "Manrope", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.brand,
+.docs-hero h1,
+.docs-section-head h2,
+.docs-build-grid h2,
+.docs-card h3,
+.docs-notice h2 {
+  letter-spacing: 0;
+}
+
+.nav-wrap {
+  direction: rtl;
+}
+
+.site-nav {
+  margin-inline: auto 0;
+}
+
+.nav-actions {
+  direction: ltr;
+}
+
+.docs-hero h1 {
+  line-height: 1.5;
+}
+
+.docs-section-head,
+.docs-card,
+.docs-notice {
+  text-align: start;
+}
+
+.docs-card {
+  align-items: flex-start;
+}
+
+.docs-card-kicker {
+  letter-spacing: 0;
+}
+
+.docs-card-link,
+.docs-inline-link,
+.docs-version-row {
+  direction: rtl;
+}
+
+.docs-build-grid {
+  direction: rtl;
+}
+
+.terminal-card,
+.terminal-card pre,
+.terminal-card code,
+.terminal-heading,
+.terminal-card .copy-button {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+.skip-link {
+  inset-inline-start: 16px;
+  inset-inline-end: auto;
+  right: auto;
+  left: auto;
+}
+
+
+/*
+ * The Arabic actions row stays LTR so the language selector appears before
+ * GitHub. Anchor its menu to the selector's left edge so it opens into the
+ * viewport instead of overflowing beyond the page's left edge.
+ */
+html[dir="rtl"] .nav-actions .language-switcher > .language-menu {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  left: 0;
+  right: auto;
+}
+
+
+/* Reset both physical gutters before applying one RTL start-side indent. */
+html[dir="rtl"] main ul,
+html[dir="rtl"] main ol {
+  direction: rtl;
+  margin: 1em 0;
+  margin-block: 1em;
+  margin-inline: 0;
+  padding: 0;
+  padding-inline-start: 1.75rem;
+  padding-inline-end: 0;
+  list-style-position: outside;
+  text-align: start;
+}
+
+html[dir="rtl"] main li {
+  display: list-item;
+  direction: rtl;
+  margin: 0;
+  margin-block: .35em;
+  padding: 0;
+  text-align: start;
+}
+
+html[dir="rtl"] main li::marker {
+  unicode-bidi: isolate;
+}
+
+@media (max-width: 760px) {
+  .site-nav {
+    margin-inline: 0;
+  }
+
+  .site-nav a {
+    text-align: start;
+  }
+
+  .nav-github {
+    margin-inline: 0;
+  }
+}

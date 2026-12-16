@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DropdownMenu, Tabs } from 'radix-ui';
 import {
   FiArrowRight,
@@ -25,6 +25,40 @@ const SITE = 'https://yassine-jemi01.github.io/ylang/';
 const BOOK = `${SITE}learn/index.html`;
 const DOCS = `${SITE}docs.html`;
 
+function ScrollReveal({ children, className = '' }) {
+  const revealRef = useRef(null);
+
+  useEffect(() => {
+    const element = revealRef.current;
+    if (!element) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      element.classList.add('is-visible');
+      return;
+    }
+
+    if (!('IntersectionObserver' in window)) {
+      element.classList.add('is-visible');
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        element.classList.add('is-visible');
+        observer.unobserve(element);
+      }
+    }, {
+      threshold: 0.12,
+      rootMargin: '0px 0px -48px 0px'
+    });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return <div ref={revealRef} className={`scroll-reveal ${className}`.trim()}>{children}</div>;
+}
+
 const installCommands = {
   fedora: 'sudo dnf install gcc make clang',
   ubuntu: 'sudo apt install build-essential clang make',
@@ -32,13 +66,13 @@ const installCommands = {
 };
 
 const ecosystem = [
-  { node: <SiC />, title: 'C17 compiler', hoverColor: '#7cc6bb' },
-  { node: <SiLinux />, title: 'Linux', hoverColor: '#f2bf61' },
-  { node: <SiApple />, title: 'macOS', hoverColor: '#e6eeeb' },
-  { node: <FiMonitor />, title: 'Windows · experimental', hoverColor: '#77aee5' },
-  { node: <FiCpu />, title: 'GCC / Clang', hoverColor: '#9ecf9a' },
-  { node: <FiTerminal />, title: 'Terminal UI', hoverColor: '#f3a77d' },
-  { node: <FiGithub />, title: 'Open source', href: REPO, hoverColor: '#e7ece9' }
+  { node: <SiC />, title: 'C17 compiler', hoverColor: '#80c8f0' },
+  { node: <SiLinux />, title: 'Linux', hoverColor: '#ffb27a' },
+  { node: <SiApple />, title: 'macOS', hoverColor: '#dce9f5' },
+  { node: <FiMonitor />, title: 'Windows · experimental', hoverColor: '#80c8f0' },
+  { node: <FiCpu />, title: 'GCC / Clang', hoverColor: '#a9c7e4' },
+  { node: <FiTerminal />, title: 'Terminal UI', hoverColor: '#ffb27a' },
+  { node: <FiGithub />, title: 'Open source', href: REPO, hoverColor: '#dce9f5' }
 ];
 
 function Mark() {
@@ -83,7 +117,7 @@ function Header() {
       <div className="container nav-wrap">
         <a className="brand" href="#top" aria-label="YLang home">
           <img className="brand-wordmark" src="./ylang-logo-dark.svg" alt="YLang" width="112" height="37" />
-          <span className="brand-version">2.3</span>
+          <span className="brand-version">2.3.0</span>
         </a>
         <button className="mobile-menu" type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)}>
           {menuOpen ? <FiX /> : <FiMenu />}
@@ -130,13 +164,17 @@ function Header() {
                 <DropdownMenu.Item className="resource-menu-item" asChild>
                   <a href={`${SITE}learn/reference/ROADMAP-2.4.0.html`}><FiLayers /> 2.4 completion roadmap <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
-                <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}classic.html`}><FiLayers /> Classic homepage <FiArrowUpRight className="menu-external" /></a>
-                </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
         </nav>
+        <details className="language-switcher">
+          <summary aria-label="Select site language">EN <FiChevronDown aria-hidden="true" /></summary>
+          <div className="language-menu">
+            <a href={SITE} lang="en" hreflang="en" aria-current="page">English (EN)</a>
+            <a href={`${SITE}ar/`} lang="ar" hreflang="ar">العربية (AR)</a>
+          </div>
+        </details>
         <a className="nav-github" href={REPO} target="_blank" rel="noreferrer">
           <FiGithub aria-hidden="true" /> <span>GitHub</span><FiArrowUpRight className="nav-external" aria-hidden="true" />
         </a>
@@ -267,7 +305,7 @@ function LanguageSection() {
             fontWeight={750}
             letterSpacing={1.8}
             ribbon={false}
-            color="#93d4c8"
+            color="#80c8f0"
             edgeFade={0.65}
             pauseOnHover
             draggable={false}
@@ -339,6 +377,9 @@ function DevelopmentSection() {
           <a className="text-link" href={SITE + 'learn/reference/HTTP.html'}>HTTP and streaming guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/JSON.html'}>JSON standard-library guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/DEBUGGER.html'}>Debugger CLI guide <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.3.0.html'}>YLang 2.3.0 release notes <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/SECURITY.html'}>Security model and HTTP defaults <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/PERFORMANCE.html'}>Performance benchmarks <FiArrowUpRight aria-hidden="true" /></a>
         </div>
       </div>
     </section>
@@ -448,13 +489,13 @@ export default function App() {
       <Header />
       <main id="main">
         <Hero />
-        <Ecosystem />
-        <LanguageSection />
-        <DevelopmentSection />
-        <InstallSection />
-        <NextSteps />
+        <ScrollReveal><Ecosystem /></ScrollReveal>
+        <ScrollReveal><LanguageSection /></ScrollReveal>
+        <ScrollReveal><DevelopmentSection /></ScrollReveal>
+        <ScrollReveal><InstallSection /></ScrollReveal>
+        <ScrollReveal><NextSteps /></ScrollReveal>
       </main>
-      <Footer />
+      <ScrollReveal><Footer /></ScrollReveal>
     </>
   );
 }
