@@ -1,5 +1,5 @@
-function main() -> int {
-    let const int score = 10;
+fn int main() {
+    const score: int = 10;
     score = score + 5;
     print(score);
     return 0;
