@@ -75,7 +75,7 @@ modules, conversions, loop control, and file I/O.
 
 The optional track contains 11 challenges for nested loops, enum logic,
 struct functions, JSON, Binary I/O, HTTP streaming, TUI, Voice, JSON builders,
-and owned strings. Optional challenges are separate from core completion.
+owned strings, and raw pointers with unsafe. Optional challenges are separate from core completion.
 
 ## Verification model
 
