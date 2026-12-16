@@ -39,6 +39,10 @@ The initial source standard library includes `std.math`, `std.random`, `std.stri
 
 The [YLang Book](https://yassine-jemi01.github.io/ylang/learn/index.html) is a searchable, multi-page HTML guide with a chapter sidebar, previous/next navigation, theme switching, and copyable examples. It combines step-by-step tutorials with the canonical language, platform, compiler, and library references; it is rendered as a website, not served as raw Markdown. The [Arabic documentation portal](https://yassine-jemi01.github.io/ylang/docs-ar.html) and [Arabic learning path](https://yassine-jemi01.github.io/ylang/learn/ar/start-here.html) cover the main guides and tutorials. YLanglings, its exercises, hints, and CLI output remain in English. Compiler diagnostics, syntax, and API identifiers also remain in English.
 
+## Language design proposals
+
+The [pointer and Units composition design](docs/POINTERS-AND-COMPOSITION.md) describes the proposed general raw-pointer model and a lightweight alternative to class-based OOP. It is a design proposal, not a claim that the proposed syntax is already implemented.
+
 ## Editor support
 
 YLang includes integrations for [VS Code](editors/vscode/README.md) and
