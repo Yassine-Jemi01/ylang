@@ -48,6 +48,7 @@ The initial standard-library source modules wrap APIs already present in YLang's
 | `std.http` | Synchronous and asynchronous HTTP helpers |
 | `std.env` | Environment variable lookup |
 | `std.terminal` | Prompted input and terminal output helpers |
+| `std.ansi` | String-returning ANSI styles, colors, cursor, and screen sequences; no TUI initialization |
 
 These modules are source-level façades. Operations requiring OS or library integration may still be implemented by C runtime functions internally. The public YLang interface does not expose C symbols.
 
