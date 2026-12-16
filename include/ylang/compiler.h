@@ -30,6 +30,7 @@ typedef enum {
     TYPE_FLOAT,
     TYPE_BOOL,
     TYPE_CHAR,
+    TYPE_CHR,
     TYPE_STRING,
     TYPE_BORROWED_STRING,
     TYPE_OWNED_STRING,
