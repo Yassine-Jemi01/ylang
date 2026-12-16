@@ -79,7 +79,10 @@ typedef enum {
     TOKEN_TILDE,
     TOKEN_SHIFT_LEFT,
     TOKEN_SHIFT_RIGHT,
-    TOKEN_NULL
+    TOKEN_NULL,
+    TOKEN_SWITCH,
+    TOKEN_CASE,
+    TOKEN_DEFAULT
 } TokenType;
 
 typedef struct {
