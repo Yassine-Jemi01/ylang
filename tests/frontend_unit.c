@@ -157,6 +157,18 @@ static int test_escape_decoding(void)
     if (decode_escape_sequence("q", 1U, &value, &consumed)) {
         return fail("unknown escape sequences must be reported to the caller");
     }
+    const struct { const char *text; size_t length; unsigned char expected; size_t consumed; } escapes[] = {
+        { "a", 1U, 7U, 1U }, { "b", 1U, 8U, 1U },
+        { "f", 1U, 12U, 1U }, { "v", 1U, 11U, 1U },
+        { "e", 1U, 27U, 1U }, { "101", 3U, 65U, 3U },
+        { "377", 3U, 255U, 3U }
+    };
+    for (size_t i = 0U; i < sizeof(escapes) / sizeof(escapes[0]); i++) {
+        if (!decode_escape_sequence(escapes[i].text, escapes[i].length, &value, &consumed) ||
+            value != escapes[i].expected || consumed != escapes[i].consumed) {
+            return fail("standard control and octal escapes must decode correctly");
+        }
+    }
 
     const char *literal = "\"A\\x4142\\q\\0Z\"";
     Token string_token = {
