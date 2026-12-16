@@ -3229,7 +3229,7 @@ fn int main() {
 EOF
 ./build/ylang check build/random-basic.yl >/dev/null
 ./build/ylang build build/random-basic.yl -o build/random-basic >/dev/null
-printf 'bool-ok\\nrandom-ok\\n' > build/random-basic.expected
+printf 'bool-ok\nrandom-ok\n' > build/random-basic.expected
 ./build/random-basic > build/random-basic.out
 diff -u build/random-basic.expected build/random-basic.out
 
