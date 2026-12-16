@@ -64,3 +64,36 @@ enum State {
       (identifier))
     (enum_variant
       (identifier))))
+
+==================
+Switch statement
+==================
+
+function main() -> int {
+    switch (2) {
+        case 1: break;
+        case 2: break;
+        default: break;
+    }
+    return 0;
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    return_type: (primitive_type)
+    (block
+      (switch_statement
+        value: (integer)
+        (switch_arm
+          label: (integer)
+          (break_statement))
+        (switch_arm
+          label: (integer)
+          (break_statement))
+        (switch_arm
+          (break_statement)))
+      (return_statement
+        (integer)))))
