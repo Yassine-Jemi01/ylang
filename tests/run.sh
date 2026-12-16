@@ -414,6 +414,79 @@ if ./build/null-pointer-deref > build/null-pointer-deref.out 2>&1; then
 fi
 grep -Fq "YLang runtime error: null pointer dereference" build/null-pointer-deref.out
 
+# Raw pointers cross function parameters/returns; mutable pointers coerce to immutable only.
+cat > build/raw-pointer-functions.yl <<'EOF'
+fn int read_pointer(pointer: *int) {
+    unsafe {
+        return ptr.deref(pointer);
+    }
+}
+fn *int identity_pointer(pointer: *int) {
+    return pointer;
+}
+fn int main() {
+    let mut value: int = 41;
+    let mutable_pointer: *mut int = ptr.address_of_mut(value);
+    let immutable_pointer: *int = mutable_pointer;
+    let forwarded: *int = identity_pointer(immutable_pointer);
+    if (mutable_pointer == forwarded) {
+        print(read_pointer(forwarded));
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-functions.yl >/dev/null
+./build/ylang build build/raw-pointer-functions.yl -o build/raw-pointer-functions >/dev/null
+[ "$(./build/raw-pointer-functions)" = "41" ]
+
+cat > build/raw-pointer-mutability-reject.yl <<'EOF'
+fn void requires_mut(pointer: *mut int) {
+}
+fn int main() {
+    let value: int = 41;
+    let pointer: *int = ptr.address_of(value);
+    requires_mut(pointer);
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-mutability-reject.yl > build/raw-pointer-mutability-reject.out 2>&1; then
+    echo "FAIL: immutable pointer was accepted as mutable" >&2
+    exit 1
+fi
+grep -Fq "Function argument type mismatch" build/raw-pointer-mutability-reject.out
+
+cat > build/null-pointer-write.yl <<'EOF'
+fn int main() {
+    let pointer: *mut int = null;
+    unsafe {
+        ptr.write(pointer, 9);
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/null-pointer-write.yl -o build/null-pointer-write >/dev/null
+if ./build/null-pointer-write > build/null-pointer-write.out 2>&1; then
+    echo "FAIL: writing through null did not trap" >&2
+    exit 1
+fi
+grep -Fq "YLang runtime error: null pointer write" build/null-pointer-write.out
+
+cat > build/null-pointer-offset.yl <<'EOF'
+fn int main() {
+    let pointer: *int = null;
+    unsafe {
+        let shifted: *int = ptr.offset(pointer, 0);
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/null-pointer-offset.yl -o build/null-pointer-offset >/dev/null
+if ./build/null-pointer-offset > build/null-pointer-offset.out 2>&1; then
+    echo "FAIL: offsetting null did not trap" >&2
+    exit 1
+fi
+grep -Fq "YLang runtime error: null pointer dereference" build/null-pointer-offset.out
+
 # Raw int pointers and unsafe blocks: positive C emission/deref/write and negative boundary checks.
 cat > build/raw-pointer.yl <<'EOF'
 function main() -> int {
