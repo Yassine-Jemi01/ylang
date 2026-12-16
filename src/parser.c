@@ -656,7 +656,7 @@ static Expr *parse_primary(Parser *p)
                 token_is(&token, "env") || token_is(&token, "json") ||
                 token_is(&token, "tui") || token_is(&token, "terminal") ||
                 token_is(&token, "voice") || token_is(&token, "ptr") ||
-                token_is(&token, "array")) {
+                token_is(&token, "array") || token_is(&token, "random")) {
                 StringBuilder qualified;
                 sb_init(&qualified);
                 sb_append_n(&qualified, token.start, token.length);
