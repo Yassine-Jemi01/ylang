@@ -1,0 +1,3 @@
+fn bool exists(path: string) { return path.exists(path); }
+fn string basename(path: string) { return path.basename(path); }
+fn string extension(path: string) { return path.extension(path); }

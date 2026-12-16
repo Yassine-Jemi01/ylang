@@ -19,9 +19,11 @@ typedef struct {
     Scope *scope;
     Function *function;
     unsigned loop_depth;
+    unsigned break_depth;
     Expr *allowed_assignment;
     bool allow_array_name;
     Module *module;
+    unsigned unsafe_depth;
 } Checker;
 
 static Scope *scope_new(Compiler *c, Scope *parent)
@@ -115,20 +117,27 @@ static EnumDecl *enum_for_type(Compiler *compiler, YType type)
 
 static StructDecl *struct_for_type(Compiler *compiler, YType type)
 {
-    if (type < TYPE_STRUCT_BASE) return NULL;
-    for (size_t i = 0; i < compiler->struct_count; i++) {
-        if (compiler->structs[i]->type == type) return compiler->structs[i];
-    }
-    return NULL;
+    return ylang_type_struct(compiler, type);
 }
 
 static const char *semantic_type_name(Compiler *compiler, YType type)
 {
-    EnumDecl *enumeration = enum_for_type(compiler, type);
-    if (enumeration) return enumeration->name;
-    StructDecl *structure = struct_for_type(compiler, type);
-    if (structure) return structure->name;
-    return type_name(type);
+    return ylang_type_name(compiler, type);
+}
+
+static bool sema_equality_supported(Compiler *compiler, YType type, unsigned depth)
+{
+    if (depth > 64U) return false;
+    if (type == TYPE_ERROR || type == TYPE_VOID) return false;
+    if (type == TYPE_STRUCT_BASE || ylang_type_is_struct(compiler, type)) return false;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    if (!composite) return true;
+    if (composite->kind != COMPOSITE_TUPLE) return false;
+    for (size_t i = 0; i < composite->element_count; i++) {
+        if (!sema_equality_supported(compiler, composite->elements[i], depth + 1U))
+            return false;
+    }
+    return true;
 }
 
 static StructField *sema_struct_field(StructDecl *structure, const char *name)
@@ -179,7 +188,19 @@ static Function *resolve_function(Checker *checker, const char *name)
     Function *local = module_local_function(checker->module, name);
     if (local) return local;
     ImportName *symbol = module_imported_name(checker->module, name);
-    return symbol ? symbol->function : NULL;
+    if (symbol) return symbol->function;
+    const char *dot = strchr(name, '.');
+    if (!dot || dot == name || dot[1] == '\0' || strchr(dot + 1, '.') != NULL)
+        return NULL;
+    size_t alias_length = (size_t)(dot - name);
+    for (size_t i = 0; i < checker->module->program->import_count; i++) {
+        ImportDecl *import = checker->module->program->imports[i];
+        if (!import->is_module_import || !import->module_alias ||
+            strlen(import->module_alias) != alias_length ||
+            strncmp(import->module_alias, name, alias_length) != 0) continue;
+        return module_local_function(import->target, dot + 1);
+    }
+    return NULL;
 }
 
 static const char *nearest_function(Checker *checker, const char *name)
@@ -208,7 +229,73 @@ static const char *nearest_function(Checker *checker, const char *name)
 static bool same_numeric_type(YType a, YType b)
 {
     return (a == TYPE_INT && b == TYPE_INT) ||
-           (a == TYPE_FLOAT && b == TYPE_FLOAT);
+           (a == TYPE_FLOAT && b == TYPE_FLOAT) ||
+           (a == TYPE_BYTE && b == TYPE_BYTE) ||
+           (a == TYPE_I8 && b == TYPE_I8) ||
+           (a == TYPE_I16 && b == TYPE_I16) ||
+           (a == TYPE_I32 && b == TYPE_I32) ||
+           (a == TYPE_I64 && b == TYPE_I64) ||
+           (a == TYPE_U8 && b == TYPE_U8) ||
+           (a == TYPE_U16 && b == TYPE_U16) ||
+           (a == TYPE_U32 && b == TYPE_U32) ||
+           (a == TYPE_U64 && b == TYPE_U64);
+}
+
+static bool is_fixed_integer_type(YType type)
+{
+    return type == TYPE_BYTE || type == TYPE_I8 || type == TYPE_I16 ||
+           type == TYPE_I32 || type == TYPE_I64 || type == TYPE_U8 ||
+           type == TYPE_U16 || type == TYPE_U32 || type == TYPE_U64;
+}
+
+static bool switch_integer_type(YType type)
+{
+    return type == TYPE_INT || type == TYPE_BYTE || type == TYPE_I8 ||
+           type == TYPE_I16 || type == TYPE_I32 || type == TYPE_I64 ||
+           type == TYPE_U8 || type == TYPE_U16 || type == TYPE_U32;
+}
+
+static bool switch_value_fits_type(int64_t value, YType type)
+{
+    switch (type) {
+        case TYPE_BYTE:
+        case TYPE_U8: return value >= 0 && value <= 255;
+        case TYPE_I8: return value >= INT8_MIN && value <= INT8_MAX;
+        case TYPE_U16: return value >= 0 && value <= UINT16_MAX;
+        case TYPE_I16: return value >= INT16_MIN && value <= INT16_MAX;
+        case TYPE_U32: return value >= 0 && (uint64_t)value <= UINT32_MAX;
+        case TYPE_I32: return value >= INT32_MIN && value <= INT32_MAX;
+        case TYPE_INT:
+        case TYPE_I64: return true;
+        default: return false;
+    }
+}
+
+static bool is_unsigned_fixed_integer_type(YType type)
+{
+    return type == TYPE_BYTE || type == TYPE_U8 || type == TYPE_U16 ||
+           type == TYPE_U32 || type == TYPE_U64;
+}
+
+static bool ffi_abi_type(YType type)
+{
+    return type == TYPE_INT || type == TYPE_FLOAT || type == TYPE_BOOL ||
+           type == TYPE_CHAR || type == TYPE_BYTE || type == TYPE_STRING ||
+           type == TYPE_VOID;
+}
+
+static bool fit_fixed_integer_literal(Compiler *c, Expr *expr, YType target);
+
+static bool is_raw_pointer_type(YType type)
+{
+    return type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT;
+}
+
+/* A mutable raw pointer may be viewed as an immutable pointer, never vice versa. */
+static bool is_pointer_compatible(YType target, YType source)
+{
+    return target == source ||
+           (target == TYPE_RAW_PTR_INT && source == TYPE_MUT_RAW_PTR_INT);
 }
 
 static bool is_string_type(YType type)
@@ -254,6 +341,7 @@ static bool expr_contains_call_or_assignment(Expr *expr)
     }
 }
 
+static bool constant_integer_value(Expr *expr, int64_t *value);
 static YType check_expr(Checker *checker, Expr *expr);
 static void check_stmt(Checker *checker, Stmt *stmt);
 
@@ -275,6 +363,28 @@ static const MathBuiltin *find_math_builtin(const char *name)
 {
     for (size_t i = 0; i < sizeof(math_builtins) / sizeof(math_builtins[0]); i++) {
         if (strcmp(name, math_builtins[i].name) == 0) return &math_builtins[i];
+    }
+    return NULL;
+}
+
+typedef struct {
+    const char *name;
+    size_t arity;
+    YType result;
+    YType argument;
+} RandomBuiltin;
+
+static const RandomBuiltin random_builtins[] = {
+    {"random.integer", 2, TYPE_INT, TYPE_INT},
+    {"random.float", 0, TYPE_FLOAT, TYPE_ERROR},
+    {"random.bool", 0, TYPE_BOOL, TYPE_ERROR},
+    {"random.seed", 1, TYPE_VOID, TYPE_INT}
+};
+
+static const RandomBuiltin *find_random_builtin(const char *name)
+{
+    for (size_t i = 0; i < sizeof(random_builtins) / sizeof(random_builtins[0]); i++) {
+        if (strcmp(name, random_builtins[i].name) == 0) return &random_builtins[i];
     }
     return NULL;
 }
@@ -373,6 +483,9 @@ static const StringBuiltin string_builtins[] = {
     {"owned_string.lower", 1, TYPE_OWNED_STRING},
     {"io.read_line_owned", 0, TYPE_OWNED_STRING},
     {"io.read_file_owned", 1, TYPE_OWNED_STRING},
+    {"io.try_read_file", 1, TYPE_OWNED_STRING},
+    {"io.write_file_atomic", 2, TYPE_BOOL},
+    {"io.last_error", 0, TYPE_STRING},
     {"string.contains", 2, TYPE_BOOL},
     {"string.starts_with", 2, TYPE_BOOL},
     {"string.ends_with", 2, TYPE_BOOL},
@@ -538,11 +651,47 @@ static YType check_expr(Checker *checker, Expr *expr)
         }
         case EXPR_MEMBER: {
             YType target_type = check_expr(checker, expr->as.member.target);
+            CompositeType *composite = ylang_type_composite(c, target_type);
+            if (composite && composite->kind == COMPOSITE_TUPLE) {
+                if (!expr->as.member.is_tuple_index) {
+                    diagnostic(c, expr->token, "error", "E2173",
+                               "Tuple elements are accessed by numeric index.",
+                               "Use .0, .1, and so on instead of a field name.");
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                if (expr->as.member.tuple_index >= composite->element_count) {
+                    char suggestion[160];
+                    (void)snprintf(suggestion, sizeof(suggestion),
+                        "This tuple has %zu element(s), indexed 0 through %zu.",
+                        composite->element_count, composite->element_count - 1U);
+                    diagnostic(c, expr->token, "error", "E2173",
+                               "Tuple element index is out of range.", suggestion);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                expr->type = composite->elements[expr->as.member.tuple_index];
+                return expr->type;
+            }
+            if (composite) {
+                diagnostic(c, expr->token, "error", "E2076",
+                           "This value type does not support field access with '.'.",
+                           "Use tuple indices for tuples, or call the documented library operation for this composite type.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             StructDecl *structure = struct_for_type(c, target_type);
             if (!structure) {
                 diagnostic(c, expr->token, "error", "E2076",
                            "Field access requires a struct value.",
                            "Use field access only on a variable or expression whose type is a declared struct.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
+            if (expr->as.member.is_tuple_index) {
+                diagnostic(c, expr->token, "error", "E2077",
+                           "Struct fields are accessed by name, not numeric index.",
+                           "Write the field name after '.', such as point.x.");
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
@@ -562,9 +711,18 @@ static YType check_expr(Checker *checker, Expr *expr)
             char *text = token_copy(c, expr->token);
             errno = 0;
             char *end = NULL;
-            (void)strtoll(text, &end,
-                text[0] == '0' && (text[1] == 'x' || text[1] == 'X') ? 16 : 10);
+            int base = text[0] == '0' &&
+                       (text[1] == 'x' || text[1] == 'X') ? 16 : 10;
+            (void)strtoll(text, &end, base);
             if (errno == ERANGE || !end || *end != '\0') {
+                errno = 0;
+                end = NULL;
+                unsigned long long unsigned_value = strtoull(text, &end, base);
+                if (errno != ERANGE && end && *end == '\0' &&
+                    unsigned_value <= (unsigned long long)UINT64_MAX) {
+                    expr->type = TYPE_U64;
+                    return expr->type;
+                }
                 diagnostic(c, expr->token, "error", "E2010",
                            "Integer literal is outside the signed 64-bit range.",
                            "Use a value between -9223372036854775808 and 9223372036854775807.");
@@ -586,6 +744,7 @@ static YType check_expr(Checker *checker, Expr *expr)
             return expr->type;
         }
         case EXPR_BOOL: expr->type = TYPE_BOOL; return expr->type;
+        case EXPR_NULL: expr->type = TYPE_NULL; return expr->type;
         case EXPR_STRING: {
             unsigned char *bytes = NULL;
             size_t length = 0U;
@@ -708,10 +867,14 @@ static YType check_expr(Checker *checker, Expr *expr)
             } else if (target && target->kind == EXPR_MEMBER) {
                 target_type = check_expr(checker, target);
                 var = sema_member_root_variable(target);
-                if (!var || !struct_for_type(c, var->type)) {
+                YType container_type = target->as.member.target ?
+                    target->as.member.target->type : TYPE_ERROR;
+                bool supported_member = ylang_type_is_struct(c, container_type) ||
+                    ylang_type_is_tuple(c, container_type);
+                if (!var || !supported_member) {
                     diagnostic(c, expr->token, "error", "E2078",
-                               "Only a field path rooted at a named struct variable can be assigned.",
-                               "Store the struct in a mutable variable, then assign to its field.");
+                               "Only a field path rooted at a named struct or tuple variable can be assigned.",
+                               "Store the value in a mutable variable, then assign to its field or tuple element.");
                 }
             }
             if (!var) {
@@ -723,6 +886,14 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             expr->as.assign.variable = var;
+            if (ylang_type_is_dynamic_array(c, target_type)) {
+                diagnostic(c, expr->token, "error", "E2178",
+                           "Array<int> bindings cannot be reassigned.",
+                           "Use array.push/array.resize to change contents, or create a new owner with move(name).");
+                (void)check_expr(checker, expr->as.assign.right);
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (expr->as.assign.is_compound &&
                 target_type != TYPE_INT && target_type != TYPE_FLOAT) {
                 diagnostic(c, expr->token, "error", "E2095",
@@ -755,15 +926,36 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             if (var->is_const) {
-                diagnostic(c, expr->token, "error", "E2022",
-                           "Cannot assign to an immutable binding.",
-                           "Use 'mut' when the binding must be reassigned.");
+                if (var->is_compile_time_const) {
+                    diagnostic(c, expr->token, "error", "E2022",
+                               "Cannot assign to an immutable binding.",
+                               "Keep 'const' and remove this assignment, or declare it mutable.");
+                } else {
+                    diagnostic(c, expr->token, "error", "E2022",
+                               "Cannot assign to an immutable binding.",
+                               "Use 'mut' when the binding must be reassigned.");
+                }
             }
             if (target_type == TYPE_OWNED_STRING && right == TYPE_OWNED_STRING &&
                 right_expr && right_expr->kind == EXPR_NAME) {
                 diagnostic(c, right_expr->token, "error", "E2115",
                            "Assigning an owned_string variable would copy ownership.",
                            "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
+            }
+            if (right == TYPE_NULL && is_raw_pointer_type(target_type)) {
+                right = target_type;
+                right_expr->type = target_type;
+            } else if (is_pointer_compatible(target_type, right) &&
+                       target_type != right) {
+                right = target_type;
+                right_expr->type = target_type;
+            }
+            if (right != TYPE_ERROR && target_type != TYPE_ERROR && right != target_type) {
+                if (is_fixed_integer_type(target_type) &&
+                    (right_expr->kind == EXPR_INT || right_expr->kind == EXPR_UNARY) &&
+                    fit_fixed_integer_literal(c, right_expr, target_type)) {
+                    right = target_type;
+                }
             }
             if (right != TYPE_ERROR && target_type != TYPE_ERROR && right != target_type) {
                 char suggestion[256];
@@ -806,8 +998,21 @@ static YType check_expr(Checker *checker, Expr *expr)
                 } else {
                     expr->type = TYPE_OWNED_STRING;
                 }
+            } else if (op == TOKEN_TILDE) {
+                if (right != TYPE_INT && !is_fixed_integer_type(right) && right != TYPE_ERROR) {
+                    diagnostic(c, expr->token, "error", "E2155",
+                               "Bitwise complement '~' requires an int operand or a fixed-width integer operand.",
+                               "Use '~' with int or a fixed-width integer value.");
+                    expr->type = TYPE_ERROR;
+                } else expr->type = right;
             } else if (op == TOKEN_MINUS) {
-                if (right != TYPE_INT && right != TYPE_FLOAT && right != TYPE_ERROR) {
+                if (is_unsigned_fixed_integer_type(right)) {
+                    diagnostic(c, expr->token, "error", "E2030",
+                               "Unary '-' cannot be used with an unsigned fixed-width integer.",
+                               "Use an unsigned value without a sign or an explicit signed type.");
+                    expr->type = TYPE_ERROR;
+                } else if (right != TYPE_INT && right != TYPE_FLOAT &&
+                           !is_fixed_integer_type(right) && right != TYPE_ERROR) {
                     diagnostic(c, expr->token, "error", "E2030",
                                "Unary '-' requires a numeric value.",
                                "Use int or float, or remove the minus sign.");
@@ -841,6 +1046,71 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
+            if (is_fixed_integer_type(left) &&
+                (expr->as.binary.right->kind == EXPR_INT ||
+                 expr->as.binary.right->kind == EXPR_UNARY) &&
+                fit_fixed_integer_literal(c, expr->as.binary.right, left)) {
+                right = left;
+            } else if (is_fixed_integer_type(right) &&
+                       (expr->as.binary.left->kind == EXPR_INT ||
+                        expr->as.binary.left->kind == EXPR_UNARY) &&
+                       fit_fixed_integer_literal(c, expr->as.binary.left, right)) {
+                left = right;
+            }
+            if (op == TOKEN_SHIFT_LEFT || op == TOKEN_SHIFT_RIGHT) {
+                if (is_fixed_integer_type(left) || is_fixed_integer_type(right)) {
+                    if (!is_fixed_integer_type(left) ||
+                        !is_fixed_integer_type(right) ||
+                        left != right) {
+                        diagnostic(c, expr->token, "error", "E2155",
+                                   "Fixed-width shift operands require the same integer type.",
+                                   "Use matching fixed-width values on both sides of a shift.");
+                        expr->type = TYPE_ERROR;
+                    } else {
+                        int64_t shift_count = 0;
+                        if (constant_integer_value(expr->as.binary.right, &shift_count) &&
+                            (shift_count < 0 || shift_count >= 64)) {
+                            diagnostic(c, expr->as.binary.right->token, "error", "E2155",
+                                       "Bitwise shift count is outside the valid range.",
+                                       "Use a shift count between 0 and 63.");
+                            expr->type = TYPE_ERROR;
+                        } else expr->type = left;
+                    }
+                } else if (left != TYPE_INT || right != TYPE_INT) {
+                    diagnostic(c, expr->token, "error", "E2155",
+                               "Shift operators '<<' and '>>' require two int operands.",
+                               "Use integer values on both sides of a shift operator.");
+                    expr->type = TYPE_ERROR;
+                } else {
+                    int64_t shift_count = 0;
+                    if (constant_integer_value(expr->as.binary.right, &shift_count) &&
+                        (shift_count < 0 || shift_count >= 64)) {
+                        diagnostic(c, expr->as.binary.right->token, "error", "E2155",
+                                   "Bitwise shift count is outside the valid range.",
+                                   "Use a shift count between 0 and 63.");
+                        expr->type = TYPE_ERROR;
+                    } else expr->type = TYPE_INT;
+                }
+                return expr->type;
+            }
+            if (op == TOKEN_AMPERSAND || op == TOKEN_PIPE || op == TOKEN_CARET) {
+                if (is_fixed_integer_type(left) || is_fixed_integer_type(right)) {
+                    if (!is_fixed_integer_type(left) ||
+                        !is_fixed_integer_type(right) ||
+                        left != right) {
+                        diagnostic(c, expr->token, "error", "E2155",
+                                   "Fixed-width bitwise operands require the same integer type.",
+                                   "Use matching fixed-width values on both sides.");
+                        expr->type = TYPE_ERROR;
+                    } else expr->type = left;
+                } else if (left != TYPE_INT || right != TYPE_INT) {
+                    diagnostic(c, expr->token, "error", "E2155",
+                               "Bitwise operators '&', '|', and '^' require two int operands.",
+                               "Use integer values on both sides of a bitwise operator.");
+                    expr->type = TYPE_ERROR;
+                } else expr->type = TYPE_INT;
+                return expr->type;
+            }
             if (op == TOKEN_AND || op == TOKEN_OR) {
                 if (left != TYPE_BOOL || right != TYPE_BOOL) {
                     diagnostic(c, expr->token, "error", "E2032",
@@ -853,7 +1123,16 @@ static YType check_expr(Checker *checker, Expr *expr)
             if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_STAR ||
                 op == TOKEN_SLASH || op == TOKEN_PERCENT) {
                 if (op == TOKEN_PERCENT) {
-                    if (left != TYPE_INT || right != TYPE_INT) {
+                    if (is_fixed_integer_type(left) || is_fixed_integer_type(right)) {
+                        if (!is_fixed_integer_type(left) ||
+                            !is_fixed_integer_type(right) ||
+                            left != right) {
+                            diagnostic(c, expr->token, "error", "E2033",
+                                       "Fixed-width modulo operands require the same integer type.",
+                                       "Use matching fixed-width values on both sides of '%'.");
+                            expr->type = TYPE_ERROR;
+                        } else expr->type = left;
+                    } else if (left != TYPE_INT || right != TYPE_INT) {
                         diagnostic(c, expr->token, "error", "E2033",
                                    "The '%' operator requires two int operands.",
                                    "Use int values on both sides of '%'.");
@@ -871,6 +1150,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                 op == TOKEN_GREATER || op == TOKEN_GREATER_EQUAL) {
                 if (!(same_numeric_type(left, right) ||
                       (left == TYPE_CHAR && right == TYPE_CHAR) ||
+                      (left == TYPE_CHR && right == TYPE_CHR) ||
                       (is_string_type(left) && is_string_type(right)))) {
                     diagnostic(c, expr->token, "error", "E2035",
                                "Ordered comparisons require matching numeric types, two chars, or two strings.",
@@ -880,16 +1160,38 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             if (op == TOKEN_EQUAL_EQUAL || op == TOKEN_BANG_EQUAL) {
+                if (left == TYPE_NULL && is_raw_pointer_type(right)) {
+                    left = right;
+                    expr->as.binary.left->type = right;
+                } else if (right == TYPE_NULL && is_raw_pointer_type(left)) {
+                    right = left;
+                    expr->as.binary.right->type = left;
+                }
+                if (is_pointer_compatible(left, right) && left != right) {
+                    right = left;
+                    expr->as.binary.right->type = left;
+                } else if (is_pointer_compatible(right, left) && left != right) {
+                    left = right;
+                    expr->as.binary.left->type = right;
+                }
                 bool comparable_string_pair = is_string_type(left) && is_string_type(right);
-                if ((!comparable_string_pair && left != right) ||
-                    left == TYPE_VOID || left >= TYPE_STRUCT_BASE) {
+                bool tuple_pair = left == right && ylang_type_is_tuple(c, left) &&
+                                  sema_equality_supported(c, left, 0U);
+                bool struct_pair = left == right && ylang_type_is_struct(c, left);
+                if ((!comparable_string_pair && !tuple_pair && left != right) ||
+                    left == TYPE_VOID || ylang_type_is_struct(c, left) ||
+                    (ylang_type_is_composite(c, left) && !tuple_pair)) {
                     diagnostic(c, expr->token, "error", "E2036",
-                               left >= TYPE_STRUCT_BASE && right >= TYPE_STRUCT_BASE && left == right
+                               struct_pair
                                    ? "Struct values do not support equality comparisons yet."
-                                   : "Equality comparisons require matching comparable non-void types.",
-                               left >= TYPE_STRUCT_BASE && right >= TYPE_STRUCT_BASE && left == right
+                                   : (ylang_type_is_tuple(c, left)
+                                       ? "This tuple contains values that do not support equality comparison."
+                                       : "Equality comparisons require matching comparable non-void types."),
+                               struct_pair
                                    ? "Compare the struct's fields explicitly, for example 'point.x == other.x'."
-                                   : "Compare values of the same comparable type.");
+                                   : (ylang_type_is_tuple(c, left)
+                                       ? "Use tuple equality only when every element is a comparable scalar, string, enum, raw pointer, or nested comparable tuple."
+                                       : "Compare values of the same comparable type."));
                     expr->type = TYPE_ERROR;
                 } else expr->type = TYPE_BOOL;
                 return expr->type;
@@ -917,6 +1219,53 @@ static YType check_expr(Checker *checker, Expr *expr)
                 }
             }
             expr->type = element_type;
+            return expr->type;
+        }
+        case EXPR_TUPLE: {
+            if (expr->as.tuple.count < 2U) {
+                diagnostic(c, expr->token, "error", "E2172",
+                           "A tuple literal must contain at least two values.",
+                           "Write a tuple such as (1, 2).");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
+            if (expr->as.tuple.count > 64U) {
+                diagnostic(c, expr->token, "error", "E2172",
+                           "This tuple has too many elements.",
+                           "Use at most 64 elements per tuple, or use a struct for larger records.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
+            YType *element_types = arena_alloc(&c->arena,
+                expr->as.tuple.count * sizeof(*element_types));
+            bool valid = true;
+            for (size_t i = 0; i < expr->as.tuple.count; i++) {
+                Expr *item = expr->as.tuple.items[i];
+                YType item_type = check_expr(checker, item);
+                if (item_type == TYPE_VOID) {
+                    diagnostic(c, item->token, "error", "E2172",
+                               "A void expression cannot be stored in a tuple.",
+                               "Use a value-producing expression for every tuple element.");
+                    valid = false;
+                } else if (item_type == TYPE_BORROWED_STRING ||
+                           ylang_type_contains_owned_storage(c, item_type)) {
+                    diagnostic(c, item->token, "error", "E2172",
+                               "This owning or borrowed value cannot currently be stored in a tuple.",
+                               "Use a scalar, struct, enum, raw pointer, or nested tuple in tuples until aggregate drop glue is implemented.");
+                    valid = false;
+                }
+                if (is_owned_temporary_expression(item)) {
+                    diagnose_lost_owned_temporary(c, item);
+                    valid = false;
+                }
+                element_types[i] = item_type;
+            }
+            if (!valid) {
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
+            expr->type = ylang_type_make_tuple(c, element_types,
+                                               expr->as.tuple.count);
             return expr->type;
         }
         case EXPR_INDEX: {
@@ -952,12 +1301,131 @@ static YType check_expr(Checker *checker, Expr *expr)
             return expr->type;
         }
         case EXPR_CALL: {
+            if (strcmp(expr->as.call.name, "std.chr") == 0 ||
+                strcmp(expr->as.call.name, "std.ord") == 0) {
+                const bool make_character = strcmp(expr->as.call.name, "std.chr") == 0;
+                if (expr->as.call.count != 1U) {
+                    diagnostic(c, expr->token, "error", "E2180",
+                               "Unicode conversion expects exactly one argument.",
+                               make_character ? "Use std::chr(code) with one int Unicode scalar value."
+                                              : "Use std::ord(character) with one chr value.");
+                    for (size_t i = 0; i < expr->as.call.count; i++)
+                        (void)check_expr(checker, expr->as.call.args[i]);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                YType argument_type = check_expr(checker, expr->as.call.args[0]);
+                YType expected_type = make_character ? TYPE_INT : TYPE_CHR;
+                if (argument_type != expected_type && argument_type != TYPE_ERROR) {
+                    diagnostic(c, expr->as.call.args[0]->token, "error", "E2181",
+                               "Unicode conversion argument has the wrong type.",
+                               make_character ? "std::chr expects an int Unicode code point."
+                                              : "std::ord expects a chr Unicode character.");
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                expr->type = make_character ? TYPE_CHR : TYPE_INT;
+                return expr->type;
+            }
+            if (strncmp(expr->as.call.name, "array.", 6U) == 0) {
+                const char *name = expr->as.call.name;
+                size_t expected = strcmp(name, "array.new") == 0 ? 1U :
+                    (strcmp(name, "array.push") == 0 || strcmp(name, "array.get") == 0 ||
+                     strcmp(name, "array.resize") == 0 ? 2U :
+                    (strcmp(name, "array.set") == 0 ? 3U :
+                    (strcmp(name, "array.length") == 0 || strcmp(name, "array.free") == 0 ? 1U : SIZE_MAX)));
+                if (expected == SIZE_MAX) {
+                    diagnostic(c, expr->token, "error", "E2176",
+                               "Unknown dynamic array operation.",
+                               "Use array.new, array.push, array.get, array.set, array.resize, array.length, or array.free.");
+                    for (size_t i = 0; i < expr->as.call.count; i++)
+                        (void)check_expr(checker, expr->as.call.args[i]);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                if (expr->as.call.count != expected) {
+                    char suggestion[256];
+                    (void)snprintf(suggestion, sizeof(suggestion),
+                        "%s expects %zu argument(s), but received %zu.",
+                        name, expected, expr->as.call.count);
+                    diagnostic(c, expr->token, "error", "E2176",
+                               "Incorrect number of dynamic array arguments.", suggestion);
+                }
+
+                if (strcmp(name, "array.new") == 0) {
+                    YType capacity_type = expr->as.call.count
+                        ? check_expr(checker, expr->as.call.args[0]) : TYPE_ERROR;
+                    if (capacity_type != TYPE_INT && capacity_type != TYPE_ERROR) {
+                        diagnostic(c, expr->as.call.args[0]->token, "error", "E2176",
+                                   "array.new expects an int initial capacity.",
+                                   "Use array.new(0) or array.new(capacity).");
+                    }
+                    c->uses_dynamic_array = true;
+                    expr->type = ylang_type_make_dynamic_array(c, TYPE_INT);
+                    return expr->type;
+                }
+
+                Expr *owner_expr = expr->as.call.count ? expr->as.call.args[0] : NULL;
+                YType owner_type = owner_expr ? check_expr(checker, owner_expr) : TYPE_ERROR;
+                if (!owner_expr || owner_expr->kind != EXPR_NAME ||
+                    !owner_expr->as.name.variable ||
+                    !ylang_type_is_dynamic_array(c, owner_type)) {
+                    diagnostic(c, expr->token, "error", "E2176",
+                               "This array operation requires a named Array<int> owner.",
+                               "Store the result of array.new(...) or a function returning Array<int> in a variable first.");
+                    for (size_t i = 1; i < expr->as.call.count; i++)
+                        (void)check_expr(checker, expr->as.call.args[i]);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+
+                c->uses_dynamic_array = true;
+                bool valid = true;
+                VarDecl *owner_var = owner_expr->as.name.variable;
+                bool mutating_operation =
+                    strcmp(name, "array.push") == 0 ||
+                    strcmp(name, "array.set") == 0 ||
+                    strcmp(name, "array.resize") == 0;
+                if (mutating_operation && owner_var->is_const) {
+                    diagnostic(c, owner_expr->token, "error", "E2179",
+                               "Mutating an Array<int> requires a mutable binding.",
+                               "Declare the owner with 'mut values: Array<int>' before calling push, set, or resize.");
+                    valid = false;
+                }
+                for (size_t i = 1; i < expr->as.call.count; i++) {
+                    YType actual = check_expr(checker, expr->as.call.args[i]);
+                    if (actual != TYPE_INT && actual != TYPE_ERROR) {
+                        diagnostic(c, expr->as.call.args[i]->token, "error", "E2176",
+                                   "Array indices, lengths, and Array<int> values must have type int.",
+                                   "Pass an int value to this operation.");
+                        valid = false;
+                    }
+                }
+                if (!valid) {
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+
+                if (strcmp(name, "array.free") == 0) {
+                    VarDecl *owner = owner_expr->as.name.variable;
+                    owner->moved = true;
+                    owner->initialized = false;
+                    expr->type = TYPE_BOOL;
+                } else if (strcmp(name, "array.get") == 0 ||
+                           strcmp(name, "array.length") == 0) {
+                    expr->type = TYPE_INT;
+                } else {
+                    expr->type = TYPE_BOOL;
+                }
+                return expr->type;
+            }
+
             if (strcmp(expr->as.call.name, "move") == 0 &&
                 !resolve_function(checker, "move")) {
                 if (expr->as.call.count != 1U) {
                     diagnostic(c, expr->token, "error", "E2111",
-                               "move() expects exactly one local string variable.",
-                               "Use move(name) to transfer a string value to a new owner.");
+                               "move() expects exactly one owned value variable.",
+                               "Use move(name) to transfer an owned string or Array<int> to a new owner.");
                     for (size_t i = 0; i < expr->as.call.count; i++)
                         (void)check_expr(checker, expr->as.call.args[i]);
                     expr->type = TYPE_ERROR;
@@ -967,8 +1435,8 @@ static YType check_expr(Checker *checker, Expr *expr)
                 if (argument->kind != EXPR_NAME) {
                     (void)check_expr(checker, argument);
                     diagnostic(c, argument->token, "error", "E2112",
-                               "move() currently requires a named string variable.",
-                               "Move a local binding directly, for example move(message).");
+                               "move() currently requires a named owned value.",
+                               "Move a local binding directly, for example move(message) or move(values).");
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
@@ -978,10 +1446,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
-                if (!is_movable_string_type(argument_type) || source->is_array) {
+                bool movable_string = is_movable_string_type(argument_type) &&
+                                      !source->is_array;
+                bool movable_array = ylang_type_is_dynamic_array(c, argument_type);
+                if (!movable_string && !movable_array) {
                     diagnostic(c, argument->token, "error", "E2112",
-                               "Only scalar string or owned_string variables can be moved.",
-                               "Use move(name) with a local variable whose type is string or owned_string.");
+                               "move() requires a supported owned string or Array<int> variable.",
+                               "Use move(name) to transfer an owned value to a new binding, function parameter, or return value.");
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
@@ -995,10 +1466,10 @@ static YType check_expr(Checker *checker, Expr *expr)
                     }
                 }
                 if (source->is_global ||
-                    (argument_type != TYPE_OWNED_STRING && is_parameter)) {
+                    (movable_string && argument_type != TYPE_OWNED_STRING && is_parameter)) {
                     diagnostic(c, argument->token, "error", "E2113",
                                "move() cannot transfer a global or a borrowed string parameter.",
-                               "Use move() on a local string, or on an owned_string parameter that the function owns.");
+                               "Use move() on a local owned value, or on an owned function parameter.");
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
@@ -1010,6 +1481,115 @@ static YType check_expr(Checker *checker, Expr *expr)
                 source->initialized = false;
                 expr->type = argument_type;
                 return expr->type;
+            }
+            if (strcmp(expr->as.call.name, "ptr.address_of") == 0 ||
+                strcmp(expr->as.call.name, "ptr.address_of_mut") == 0 ||
+                strcmp(expr->as.call.name, "ptr.deref") == 0 ||
+                strcmp(expr->as.call.name, "ptr.write") == 0 ||
+                strcmp(expr->as.call.name, "ptr.offset") == 0) {
+                const char *name = expr->as.call.name;
+                if (strcmp(name, "ptr.address_of") == 0 ||
+                    strcmp(name, "ptr.address_of_mut") == 0) {
+                    if (expr->as.call.count != 1U) {
+                        diagnostic(c, expr->token, "error", "E2164",
+                                   "Pointer address creation expects exactly one variable.",
+                                   "Use ptr.address_of(name) or ptr.address_of_mut(name).");
+                    } else {
+                        Expr *arg = expr->as.call.args[0];
+                        YType arg_type = check_expr(checker, arg);
+                        VarDecl *source = arg->kind == EXPR_NAME ?
+                            arg->as.name.variable : NULL;
+                        if (arg_type != TYPE_INT || !source) {
+                            diagnostic(c, arg->token, "error", "E2164",
+                                       "Raw pointers currently support named int variables only.",
+                                       "Pass a named int variable by address.");
+                        }
+                        if (strcmp(name, "ptr.address_of_mut") == 0 &&
+                            (!source || source->is_const)) {
+                            diagnostic(c, arg->token, "error", "E2165",
+                                       "A mutable raw pointer requires a mutable int variable.",
+                                       "Declare the variable with mut or let mut.");
+                        }
+                        expr->type = strcmp(name, "ptr.address_of_mut") == 0 ?
+                            TYPE_MUT_RAW_PTR_INT : TYPE_RAW_PTR_INT;
+                        return expr->type;
+                    }
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                if (strcmp(name, "ptr.deref") == 0) {
+                    if (expr->as.call.count != 1U) {
+                        diagnostic(c, expr->token, "error", "E2166",
+                                   "ptr.deref expects exactly one raw pointer.",
+                                   "Pass an int raw pointer.");
+                    } else {
+                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
+                        if (pointer_type != TYPE_RAW_PTR_INT &&
+                            pointer_type != TYPE_MUT_RAW_PTR_INT && pointer_type != TYPE_ERROR) {
+                            diagnostic(c, expr->as.call.args[0]->token, "error", "E2166",
+                                       "ptr.deref requires an int raw pointer.",
+                                       "Use ptr.address_of or ptr.address_of_mut first.");
+                        }
+                        if (pointer_type != TYPE_ERROR && checker->unsafe_depth == 0U) {
+                            diagnostic(c, expr->token, "error", "E2167",
+                                       "Raw pointer dereference is only allowed inside unsafe.",
+                                       "Place the dereference in an unsafe { ... } block.");
+                        }
+                    }
+                    expr->type = TYPE_INT;
+                    return expr->type;
+                }
+                if (strcmp(name, "ptr.write") == 0) {
+                    if (expr->as.call.count != 2U) {
+                        diagnostic(c, expr->token, "error", "E2168",
+                                   "ptr.write expects a mutable pointer and an int value.",
+                                   "Use ptr.write(pointer, value).");
+                    } else {
+                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
+                        YType value_type = check_expr(checker, expr->as.call.args[1]);
+                        if (pointer_type != TYPE_MUT_RAW_PTR_INT && pointer_type != TYPE_ERROR)
+                            diagnostic(c, expr->as.call.args[0]->token, "error", "E2168",
+                                       "ptr.write requires a mutable int raw pointer.",
+                                       "Create the pointer with ptr.address_of_mut.");
+                        if (value_type != TYPE_INT && value_type != TYPE_ERROR)
+                            diagnostic(c, expr->as.call.args[1]->token, "error", "E2168",
+                                       "ptr.write requires an int value.",
+                                       "Pass an int value to the pointer.");
+                        if (pointer_type != TYPE_ERROR && checker->unsafe_depth == 0U)
+                            diagnostic(c, expr->token, "error", "E2167",
+                                       "Raw pointer writes are only allowed inside unsafe.",
+                                       "Place the write in an unsafe { ... } block.");
+                    }
+                    expr->type = TYPE_VOID;
+                    return expr->type;
+                }
+                if (strcmp(name, "ptr.offset") == 0) {
+                    if (expr->as.call.count != 2U) {
+                        diagnostic(c, expr->token, "error", "E2169",
+                                   "ptr.offset expects a raw pointer and an int offset.",
+                                   "Use ptr.offset(pointer, count).");
+                    } else {
+                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
+                        YType offset_type = check_expr(checker, expr->as.call.args[1]);
+                        bool valid_pointer_type = pointer_type == TYPE_RAW_PTR_INT ||
+                                                  pointer_type == TYPE_MUT_RAW_PTR_INT;
+                        if ((!valid_pointer_type && pointer_type != TYPE_ERROR) ||
+                            (offset_type != TYPE_INT && offset_type != TYPE_ERROR)) {
+                            diagnostic(c, expr->token, "error", "E2169",
+                                       "ptr.offset requires an int raw pointer and int offset.",
+                                       "Use ptr.offset(pointer, count).");
+                        }
+                        if (valid_pointer_type && checker->unsafe_depth == 0U) {
+                            diagnostic(c, expr->token, "error", "E2170",
+                                       "Raw pointer offset is only allowed inside unsafe.",
+                                       "Place ptr.offset(...) inside unsafe { ... } and keep the result within the same object or one-past it.");
+                        }
+                        expr->type = pointer_type;
+                        return expr->type;
+                    }
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
             }
             if (strncmp(expr->as.call.name, "voice.", 6) == 0) {
                 c->uses_voice = true;
@@ -1165,9 +1745,9 @@ static YType check_expr(Checker *checker, Expr *expr)
                     expr->type = TYPE_INT;
                 } else {
                     if (arg_type != TYPE_INT && arg_type != TYPE_FLOAT && arg_type != TYPE_BOOL &&
-                        arg_type != TYPE_CHAR && arg_type != TYPE_BYTE && !is_string_type(arg_type) && arg_type != TYPE_ERROR)
+                        arg_type != TYPE_CHAR && arg_type != TYPE_CHR && arg_type != TYPE_BYTE && !is_string_type(arg_type) && arg_type != TYPE_ERROR)
                         diagnostic(c, expr->token, "error", "E2045", "to_string cannot convert this type.",
-                                   "Supported types are int, float, bool, char, byte, string, and owned_string.");
+                                   "Supported types are int, float, bool, char, chr, byte, string, and owned_string.");
                     expr->type = arg_type == TYPE_OWNED_STRING ?
                         TYPE_OWNED_STRING : TYPE_STRING;
                 }
@@ -1265,6 +1845,45 @@ static YType check_expr(Checker *checker, Expr *expr)
                     }
                 }
                 expr->type = TYPE_BOOL;
+                return expr->type;
+            }
+            if (strcmp(expr->as.call.name, "i8") == 0 ||
+                strcmp(expr->as.call.name, "i16") == 0 ||
+                strcmp(expr->as.call.name, "i32") == 0 ||
+                strcmp(expr->as.call.name, "i64") == 0 ||
+                strcmp(expr->as.call.name, "u8") == 0 ||
+                strcmp(expr->as.call.name, "u16") == 0 ||
+                strcmp(expr->as.call.name, "u32") == 0 ||
+                strcmp(expr->as.call.name, "u64") == 0 ||
+                strcmp(expr->as.call.name, "byte") == 0) {
+                YType target =
+                    strcmp(expr->as.call.name, "i8") == 0 ? TYPE_I8 :
+                    strcmp(expr->as.call.name, "i16") == 0 ? TYPE_I16 :
+                    strcmp(expr->as.call.name, "i32") == 0 ? TYPE_I32 :
+                    strcmp(expr->as.call.name, "i64") == 0 ? TYPE_I64 :
+                    strcmp(expr->as.call.name, "u8") == 0 ? TYPE_U8 :
+                    strcmp(expr->as.call.name, "u16") == 0 ? TYPE_U16 :
+                    strcmp(expr->as.call.name, "u32") == 0 ? TYPE_U32 :
+                    strcmp(expr->as.call.name, "u64") == 0 ? TYPE_U64 :
+                    TYPE_BYTE;
+                if (expr->as.call.count != 1U) {
+                    char message[160];
+                    (void)snprintf(message, sizeof(message),
+                        "%s() expects exactly one integer argument.", expr->as.call.name);
+                    diagnostic(c, expr->token, "error", "E2134",
+                               message,
+                               "Use an explicit fixed-width conversion.");
+                    expr->type = target;
+                    return expr->type;
+                }
+                YType input = check_expr(checker, expr->as.call.args[0]);
+                if (input != TYPE_INT && !is_fixed_integer_type(input) &&
+                    input != TYPE_ERROR) {
+                    diagnostic(c, expr->as.call.args[0]->token, "error", "E2134",
+                               "Fixed-width constructors require an integer argument.",
+                               "Convert int or another fixed-width integer explicitly; conversions are checked at runtime.");
+                }
+                expr->type = target;
                 return expr->type;
             }
             if (strcmp(expr->as.call.name, "byte") == 0) {
@@ -1403,6 +2022,27 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = string_builtin->result;
                 return expr->type;
             }
+            const RandomBuiltin *random_builtin = find_random_builtin(expr->as.call.name);
+            if (random_builtin) {
+                if (expr->as.call.count != random_builtin->arity) {
+                    char suggestion[256];
+                    (void)snprintf(suggestion, sizeof(suggestion),
+                        "%s expects %zu argument(s), but received %zu.",
+                        random_builtin->name, random_builtin->arity, expr->as.call.count);
+                    diagnostic(c, expr->token, "error", "E2100",
+                               "Incorrect number of random function arguments.", suggestion);
+                }
+                for (size_t i = 0; i < expr->as.call.count; i++) {
+                    YType arg_type = check_expr(checker, expr->as.call.args[i]);
+                    if (arg_type != TYPE_ERROR && arg_type != random_builtin->argument) {
+                        diagnostic(c, expr->as.call.args[i]->token, "error", "E2101",
+                                   "This random function requires integer arguments.",
+                                   "Pass int values or integer literals.");
+                    }
+                }
+                expr->type = random_builtin->result;
+                return expr->type;
+            }
             const MathBuiltin *math_builtin = find_math_builtin(expr->as.call.name);
             if (math_builtin) {
                 if (expr->as.call.count != math_builtin->arity) {
@@ -1467,6 +2107,19 @@ static YType check_expr(Checker *checker, Expr *expr)
                 checker->allow_array_name = previous_allow_array;
                 if (i >= shared || arg_type == TYPE_ERROR) continue;
                 VarDecl *param = function->params[i];
+                if (arg_type == TYPE_NULL && is_raw_pointer_type(param->type)) {
+                    arg_type = param->type;
+                    arg->type = param->type;
+                }
+                if (param->type == TYPE_RAW_PTR_INT && arg_type == TYPE_MUT_RAW_PTR_INT) {
+                    arg_type = TYPE_RAW_PTR_INT;
+                    arg->type = TYPE_RAW_PTR_INT;
+                }
+                if (is_fixed_integer_type(param->type) &&
+                    (arg->kind == EXPR_INT || arg->kind == EXPR_UNARY) &&
+                    fit_fixed_integer_literal(c, arg, param->type)) {
+                    arg_type = param->type;
+                }
                 if (param->is_array) {
                     if (arg->kind != EXPR_NAME || !arg->as.name.variable ||
                         !arg->as.name.variable->is_array) {
@@ -1477,6 +2130,16 @@ static YType check_expr(Checker *checker, Expr *expr)
                         diagnostic(c, arg->token, "error", "E2099",
                                    "Function array element type mismatch.",
                                    "Pass an array whose element type matches the parameter declaration.");
+                    }
+                } else if (ylang_type_is_dynamic_array(c, param->type)) {
+                    if (arg_type != param->type) {
+                        diagnostic(c, arg->token, "error", "E2177",
+                                   "Function parameter expects Array<int>.",
+                                   "Pass an Array<int> value.");
+                    } else if (arg->kind == EXPR_NAME) {
+                        diagnostic(c, arg->token, "error", "E2177",
+                                   "Passing an Array<int> variable copies ownership.",
+                                   "Transfer the array explicitly with move(name).");
                     }
                 } else if (param->type == TYPE_OWNED_STRING &&
                            arg_type == TYPE_OWNED_STRING && arg->kind == EXPR_NAME) {
@@ -1543,6 +2206,121 @@ static bool stmt_guarantees_return(Stmt *stmt)
         }
         return true;
     }
+    if (stmt->kind == STMT_SWITCH) {
+        bool has_default = false;
+        if (stmt->as.switch_stmt.arm_count == 0) return false;
+        for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+            SwitchArm *arm = stmt->as.switch_stmt.arms[i];
+            if (arm->is_default) has_default = true;
+            if (!stmt_guarantees_return(arm->body)) return false;
+        }
+        return has_default;
+    }
+    return false;
+}
+
+static bool constant_integer_value(Expr *expr, int64_t *value)
+{
+    if (!expr || !value) return false;
+    if (expr->kind == EXPR_ENUM_VALUE && expr->as.enum_value.variant) {
+        *value = expr->as.enum_value.variant->value;
+        return true;
+    }
+    if (expr->kind == EXPR_INT) {
+        char *literal = malloc(expr->token.length + 1U);
+        if (!literal) return false;
+        memcpy(literal, expr->token.start, expr->token.length);
+        literal[expr->token.length] = '\0';
+        errno = 0;
+        char *end = NULL;
+        long long parsed = strtoll(literal, &end,
+            literal[0] == '0' && (literal[1] == 'x' || literal[1] == 'X') ? 16 : 10);
+        bool valid = errno == 0 && end && *end == '\0';
+        free(literal);
+        if (!valid) return false;
+        *value = (int64_t)parsed;
+        return true;
+    }
+    if (expr->kind == EXPR_UNARY) {
+        int64_t operand = 0;
+        TokenType op = expr->as.unary.op.type;
+        Expr *right = expr->as.unary.right;
+        if (op == TOKEN_MINUS && right && right->kind == EXPR_INT) {
+            char *literal = malloc(right->token.length + 1U);
+            if (!literal) return false;
+            memcpy(literal, right->token.start, right->token.length);
+            literal[right->token.length] = '\0';
+            errno = 0;
+            char *end = NULL;
+            unsigned long long magnitude = strtoull(literal, &end,
+                literal[0] == '0' && (literal[1] == 'x' || literal[1] == 'X') ? 16 : 10);
+            bool valid = errno == 0 && end && *end == '\0' &&
+                         magnitude <= (unsigned long long)INT64_MAX + 1ULL;
+            free(literal);
+            if (!valid) return false;
+            *value = magnitude == (unsigned long long)INT64_MAX + 1ULL
+                ? INT64_MIN : -(int64_t)magnitude;
+            return true;
+        }
+        if (!constant_integer_value(right, &operand)) return false;
+        if (op == TOKEN_MINUS) {
+            if (operand == INT64_MIN) return false;
+            *value = -operand;
+            return true;
+        }
+        if (op == TOKEN_TILDE) {
+            *value = ~operand;
+            return true;
+        }
+        return false;
+    }
+    if (expr->kind == EXPR_BINARY) {
+        int64_t left = 0, right = 0, result = 0;
+        if (!constant_integer_value(expr->as.binary.left, &left) ||
+            !constant_integer_value(expr->as.binary.right, &right)) return false;
+        switch (expr->as.binary.op.type) {
+            case TOKEN_PLUS:
+                if (__builtin_add_overflow(left, right, &result)) return false;
+                break;
+            case TOKEN_MINUS:
+                if (__builtin_sub_overflow(left, right, &result)) return false;
+                break;
+            case TOKEN_STAR:
+                if (__builtin_mul_overflow(left, right, &result)) return false;
+                break;
+            case TOKEN_SLASH:
+                if (right == 0 || (left == INT64_MIN && right == -1)) return false;
+                result = left / right;
+                break;
+            case TOKEN_PERCENT:
+                if (right == 0) return false;
+                result = left == INT64_MIN && right == -1 ? 0 : left % right;
+                break;
+            case TOKEN_AMPERSAND: result = left & right; break;
+            case TOKEN_PIPE: result = left | right; break;
+            case TOKEN_CARET: result = left ^ right; break;
+            case TOKEN_SHIFT_LEFT: {
+                if (right < 0 || right >= 64) return false;
+                uint64_t bits = (uint64_t)left << (unsigned)right;
+                memcpy(&result, &bits, sizeof(result));
+                break;
+            }
+            case TOKEN_SHIFT_RIGHT: {
+                if (right < 0 || right >= 64) return false;
+                if (right == 0) result = left;
+                else {
+                    uint64_t bits = (uint64_t)left;
+                    uint64_t shifted = bits >> (unsigned)right;
+                    if (left < 0) shifted |= UINT64_MAX << (64U - (unsigned)right);
+                    memcpy(&result, &shifted, sizeof(result));
+                }
+                break;
+            }
+            default: return false;
+        }
+        *value = result;
+        return true;
+    }
     return false;
 }
 
@@ -1550,12 +2328,17 @@ static bool global_initializer_is_constant(Expr *expr)
 {
     if (!expr) return true;
     switch (expr->kind) {
-        case EXPR_INT: case EXPR_FLOAT: case EXPR_BOOL: case EXPR_CHAR: case EXPR_STRING:
+        case EXPR_INT: case EXPR_FLOAT: case EXPR_BOOL: case EXPR_NULL: case EXPR_CHAR: case EXPR_STRING:
         case EXPR_ENUM_VALUE:
             return true;
         case EXPR_ARRAY:
             for (size_t i = 0; i < expr->as.array.count; i++) {
                 if (!global_initializer_is_constant(expr->as.array.items[i])) return false;
+            }
+            return true;
+        case EXPR_TUPLE:
+            for (size_t i = 0; i < expr->as.tuple.count; i++) {
+                if (!global_initializer_is_constant(expr->as.tuple.items[i])) return false;
             }
             return true;
         case EXPR_UNARY:
@@ -1568,6 +2351,72 @@ static bool global_initializer_is_constant(Expr *expr)
                    global_initializer_is_constant(expr->as.binary.right);
         default: return false;
     }
+}
+
+static bool fit_fixed_integer_literal(Compiler *c, Expr *expr, YType target)
+{
+    if (!expr || !is_fixed_integer_type(target)) return true;
+
+    Expr *literal = expr;
+    bool negative = false;
+    if (literal->kind == EXPR_UNARY &&
+        literal->as.unary.op.type == TOKEN_MINUS &&
+        literal->as.unary.right &&
+        literal->as.unary.right->kind == EXPR_INT) {
+        negative = true;
+        literal = literal->as.unary.right;
+    } else if (literal->kind != EXPR_INT) {
+        return false;
+    }
+
+    char *text = token_copy(c, literal->token);
+    errno = 0;
+    char *end = NULL;
+    int base = text[0] == '0' &&
+               (text[1] == 'x' || text[1] == 'X') ? 16 : 10;
+    unsigned long long magnitude = strtoull(text, &end, base);
+    if (errno == ERANGE || !end || *end != '\0') {
+        diagnostic(c, expr->token, "error", "E2010",
+                   "Fixed-width integer literal is out of range.",
+                   "Use a value within the destination type's signed or unsigned range.");
+        expr->type = TYPE_ERROR;
+        return false;
+    }
+    if (is_unsigned_fixed_integer_type(target) && negative) {
+        diagnostic(c, expr->token, "error", "E2010",
+                   "A negative literal cannot initialize an unsigned fixed-width integer.",
+                   "Use a non-negative value or an explicitly signed type.");
+        expr->type = TYPE_ERROR;
+        return false;
+    }
+
+    bool in_range = true;
+    switch (target) {
+        case TYPE_BYTE:
+        case TYPE_U8: in_range = magnitude <= 255ULL; break;
+        case TYPE_I8: in_range = negative ? magnitude <= 128ULL : magnitude <= 127ULL; break;
+        case TYPE_U16: in_range = magnitude <= 65535ULL; break;
+        case TYPE_I16: in_range = negative ? magnitude <= 32768ULL : magnitude <= 32767ULL; break;
+        case TYPE_U32: in_range = magnitude <= 4294967295ULL; break;
+        case TYPE_I32: in_range = negative ? magnitude <= 2147483648ULL : magnitude <= 2147483647ULL; break;
+        case TYPE_U64: in_range = magnitude <= UINT64_MAX; break;
+        case TYPE_I64: in_range = negative ? magnitude <= (unsigned long long)INT64_MAX + 1ULL
+                                            : magnitude <= (unsigned long long)INT64_MAX; break;
+        default: in_range = true; break;
+    }
+    if (!in_range) {
+        diagnostic(c, expr->token, "error", "E2010",
+                   "Fixed-width integer literal is out of range.",
+                   "Use a value within the destination type's signed or unsigned range.");
+        expr->type = TYPE_ERROR;
+        return false;
+    }
+    expr->type = target;
+    if (negative && expr->kind == EXPR_UNARY &&
+        expr->as.unary.right && expr->as.unary.right->kind == EXPR_INT) {
+        expr->as.unary.right->type = target;
+    }
+    return true;
 }
 
 static void check_stmt(Checker *checker, Stmt *stmt)
@@ -1585,6 +2434,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         }
         case STMT_VAR: {
             VarDecl *var = stmt->as.variable;
+            if (ylang_type_is_dynamic_array(c, var->type)) c->uses_dynamic_array = true;
             if (var->type == TYPE_OWNED_STRING && var->is_array) {
                 diagnostic(c, var->token, "error", "E2118",
                            "Arrays of owned_string are not supported yet.",
@@ -1608,6 +2458,45 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             }
             if (var->initializer) {
                 YType init_type = check_expr(checker, var->initializer);
+                if (is_fixed_integer_type(var->type) &&
+                    var->initializer->kind == EXPR_INT) {
+                    if (!fit_fixed_integer_literal(c, var->initializer, var->type)) {
+                        init_type = TYPE_ERROR;
+                    } else {
+                        init_type = var->type;
+                    }
+                } else if (is_fixed_integer_type(var->type) &&
+                           var->initializer->kind == EXPR_UNARY) {
+                    if (fit_fixed_integer_literal(c, var->initializer, var->type)) {
+                        init_type = var->type;
+                    } else {
+                        init_type = TYPE_ERROR;
+                    }
+                } else if (is_fixed_integer_type(var->type) &&
+                           var->initializer->kind == EXPR_ARRAY) {
+                    for (size_t i = 0; i < var->initializer->as.array.count; i++) {
+                        Expr *item = var->initializer->as.array.items[i];
+                        YType item_type = check_expr(checker, item);
+                        if ((item->kind == EXPR_INT || item->kind == EXPR_UNARY) &&
+                            fit_fixed_integer_literal(c, item, var->type)) {
+                            item_type = var->type;
+                        }
+                        if (item_type != TYPE_ERROR && item_type != var->type) {
+                            diagnostic(c, item->token, "error", "E2001",
+                                       "Fixed-width array element type mismatch.",
+                                       "Use elements that match the declared fixed-width element type.");
+                        }
+                    }
+                    init_type = var->type;
+                }
+                if (init_type == TYPE_NULL && is_raw_pointer_type(var->type)) {
+                    init_type = var->type;
+                    var->initializer->type = var->type;
+                } else if (var->type == TYPE_RAW_PTR_INT &&
+                           init_type == TYPE_MUT_RAW_PTR_INT) {
+                    init_type = TYPE_RAW_PTR_INT;
+                    var->initializer->type = TYPE_RAW_PTR_INT;
+                }
                 if (init_type != TYPE_ERROR && init_type != var->type) {
                     char suggestion[256];
                     (void)snprintf(suggestion, sizeof(suggestion),
@@ -1621,6 +2510,14 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, var->initializer->token, "error", "E2115",
                                "Initializing an owned_string from another variable copies ownership.",
                                "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
+                }
+                if (ylang_type_is_dynamic_array(c, var->type)) {
+                    c->uses_dynamic_array = true;
+                    if (var->initializer->kind == EXPR_NAME) {
+                        diagnostic(c, var->initializer->token, "error", "E2177",
+                                   "Initializing Array<int> from another variable copies ownership.",
+                                   "Use move(name) to transfer the array into its new owner.");
+                    }
                 }
                 if (var->is_compile_time_const &&
                     !global_initializer_is_constant(var->initializer)) {
@@ -1636,7 +2533,11 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         case STMT_PRINT:
             for (size_t i = 0; i < stmt->as.print.count; i++) {
                 YType type = check_expr(checker, stmt->as.print.args[i]);
-                if (type == TYPE_VOID) {
+                if (type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT) {
+                    diagnostic(c, stmt->as.print.args[i]->token, "error", "E2170",
+                               "Raw pointer values cannot be printed directly.",
+                               "Dereference the pointer inside unsafe to print its int value.");
+                } else if (type == TYPE_VOID) {
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2050",
                                "print() cannot print a void expression.",
                                "Print a value or change the function to return one.");
@@ -1644,10 +2545,14 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2091",
                                "print() does not yet format user-defined enum values.",
                                "Compare the enum against its named variants and print a string label.");
-                } else if (type >= TYPE_STRUCT_BASE) {
+                } else if (ylang_type_is_struct(c, type)) {
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2079",
                                "print() does not format struct values directly.",
                                "Print individual fields or add an explicit formatting function.");
+                } else if (ylang_type_is_composite(c, type)) {
+                    diagnostic(c, stmt->as.print.args[i]->token, "error", "E2079",
+                               "print() does not format composite values directly.",
+                               "Print individual tuple elements or formatted values instead.");
                 }
             }
             break;
@@ -1702,8 +2607,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 before_moved[i] = c->all_vars[i]->moved;
             }
             checker->loop_depth++;
+            checker->break_depth++;
             check_stmt(checker, stmt->as.loop_body);
             checker->loop_depth--;
+            checker->break_depth--;
             for (size_t i = 0; i < n; i++) {
                 c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
                 c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
@@ -1725,8 +2632,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 before_moved[i] = c->all_vars[i]->moved;
             }
             checker->loop_depth++;
+            checker->break_depth++;
             check_stmt(checker, stmt->as.while_stmt.body);
             checker->loop_depth--;
+            checker->break_depth--;
             for (size_t i = 0; i < n; i++) {
                 c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
                 c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
@@ -1754,6 +2663,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 }
             }
             checker->loop_depth++;
+            checker->break_depth++;
             check_stmt(checker, stmt->as.for_stmt.body);
             if (stmt->as.for_stmt.increment) {
                 Expr *previous_assignment = checker->allowed_assignment;
@@ -1764,6 +2674,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 checker->allowed_assignment = previous_assignment;
             }
             checker->loop_depth--;
+            checker->break_depth--;
             for (size_t i = 0; i < n_before_init; i++) {
                 c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
                 c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
@@ -1854,9 +2765,111 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             }
             break;
         }
+        case STMT_SWITCH: {
+            YType value_type = check_expr(checker, stmt->as.switch_stmt.value);
+            EnumDecl *enumeration = enum_for_type(c, value_type);
+            bool integer_selector = switch_integer_type(value_type);
+            if (!integer_selector && !enumeration) {
+                diagnostic(c, stmt->as.switch_stmt.value->token, "error", "E2180",
+                           "switch requires an integer or enum selector.",
+                           "Use int, byte, a signed/unsigned integer up to u32, or a declared enum.");
+            }
+
+            size_t variable_count = c->all_var_count;
+            bool *before = arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool *before_moved = arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool *initialized_in_all_arms =
+                arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool *moved_in_any_arm =
+                arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool has_default = false;
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+                if (stmt->as.switch_stmt.arms[i]->is_default) has_default = true;
+            }
+            for (size_t i = 0; i < variable_count; i++) {
+                before[i] = c->all_vars[i]->initialized;
+                before_moved[i] = c->all_vars[i]->moved;
+                initialized_in_all_arms[i] = !has_default ? before[i] : true;
+                moved_in_any_arm[i] = before_moved[i];
+            }
+
+            checker->break_depth++;
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+                SwitchArm *arm = stmt->as.switch_stmt.arms[i];
+                if (arm->is_default) {
+                    for (size_t j = 0; j < i; j++) {
+                        if (stmt->as.switch_stmt.arms[j]->is_default) {
+                            diagnostic(c, arm->token, "error", "E2181",
+                                       "A switch statement may contain only one default arm.",
+                                       "Remove the duplicate default arm.");
+                            break;
+                        }
+                    }
+                } else if (arm->label) {
+                    YType label_type = check_expr(checker, arm->label);
+                    if (enumeration) {
+                        if (arm->label->kind != EXPR_ENUM_VALUE ||
+                            !arm->label->as.enum_value.variant ||
+                            arm->label->as.enum_value.variant->enumeration != enumeration) {
+                            diagnostic(c, arm->token, "error", "E2182",
+                                       "Enum switch cases must use variants of the selector's enum.",
+                                       "Use EnumName.Variant labels from the same enum as the switch value.");
+                        }
+                    } else if (label_type != TYPE_INT && label_type != value_type) {
+                        diagnostic(c, arm->token, "error", "E2182",
+                                   "Switch case type does not match the selector type.",
+                                   "Use an integer constant compatible with the selector type.");
+                    }
+
+                    int64_t case_value = 0;
+                    if (!constant_integer_value(arm->label, &case_value)) {
+                        diagnostic(c, arm->token, "error", "E2183",
+                                   "Switch case labels must be compile-time integer constants.",
+                                   "Use an integer literal, constant integer expression, or enum variant.");
+                    } else {
+                        arm->constant_value = case_value;
+                        arm->is_constant = true;
+                        if (integer_selector && !switch_value_fits_type(case_value, value_type)) {
+                            diagnostic(c, arm->token, "error", "E2184",
+                                       "Switch case value is outside the selector type's range.",
+                                       "Choose a case value representable by the selector type.");
+                        }
+                        for (size_t j = 0; j < i; j++) {
+                            SwitchArm *previous = stmt->as.switch_stmt.arms[j];
+                            if (!previous->is_default && previous->is_constant &&
+                                previous->constant_value == case_value) {
+                                diagnostic(c, arm->token, "error", "E2185",
+                                           "This switch case value is already used.",
+                                           "Each switch case must have a distinct constant value.");
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                for (size_t j = 0; j < variable_count; j++) {
+                    c->all_vars[j]->initialized = before[j];
+                    c->all_vars[j]->moved = before_moved[j];
+                }
+                check_stmt(checker, arm->body);
+                for (size_t j = 0; j < variable_count; j++) {
+                    initialized_in_all_arms[j] =
+                        initialized_in_all_arms[j] && c->all_vars[j]->initialized;
+                    moved_in_any_arm[j] =
+                        moved_in_any_arm[j] || c->all_vars[j]->moved;
+                }
+            }
+            checker->break_depth--;
+            for (size_t i = 0; i < variable_count; i++) {
+                c->all_vars[i]->initialized = initialized_in_all_arms[i];
+                c->all_vars[i]->moved = moved_in_any_arm[i];
+            }
+            break;
+        }
         case STMT_BREAK:
         case STMT_CONTINUE:
-            if (checker->loop_depth == 0) {
+            if ((stmt->kind == STMT_BREAK && checker->break_depth == 0) ||
+                (stmt->kind == STMT_CONTINUE && checker->loop_depth == 0)) {
                 diagnostic(c, stmt->token, "error", "E2052",
                            stmt->kind == STMT_BREAK ? "break is only valid inside a loop." :
                                                       "continue is only valid inside a loop.",
@@ -1875,6 +2888,20 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 }
             } else {
                 YType actual = check_expr(checker, stmt->as.return_value);
+                if (is_fixed_integer_type(expected) &&
+                    (stmt->as.return_value->kind == EXPR_INT ||
+                     stmt->as.return_value->kind == EXPR_UNARY) &&
+                    fit_fixed_integer_literal(c, stmt->as.return_value, expected)) {
+                    actual = expected;
+                }
+                if (actual == TYPE_NULL && is_raw_pointer_type(expected)) {
+                    actual = expected;
+                    stmt->as.return_value->type = expected;
+                }
+                if (expected == TYPE_RAW_PTR_INT && actual == TYPE_MUT_RAW_PTR_INT) {
+                    actual = TYPE_RAW_PTR_INT;
+                    stmt->as.return_value->type = TYPE_RAW_PTR_INT;
+                }
                 if (expected == TYPE_VOID) {
                     diagnostic(c, stmt->token, "error", "E2054",
                                "A void function cannot return a value.",
@@ -1884,6 +2911,13 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, stmt->as.return_value->token, "error", "E2116",
                                "Returning an owned_string variable copies ownership.",
                                "Return move(name) to transfer it to the caller.");
+                } else if (ylang_type_is_dynamic_array(c, expected) && actual == expected) {
+                    c->uses_dynamic_array = true;
+                    if (stmt->as.return_value->kind == EXPR_NAME) {
+                        diagnostic(c, stmt->as.return_value->token, "error", "E2177",
+                                   "Returning an Array<int> variable copies ownership.",
+                                   "Return move(name) to transfer the array to the caller.");
+                    }
                 } else if (actual != TYPE_ERROR && actual != expected) {
                     char suggestion[192];
                     (void)snprintf(suggestion, sizeof(suggestion),
@@ -1893,6 +2927,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                                "Return type mismatch.", suggestion);
                 }
             }
+            break;
+        }
+        case STMT_UNSAFE: {
+            checker->unsafe_depth++;
+            check_stmt(checker, stmt->as.unsafe_body);
+            checker->unsafe_depth--;
             break;
         }
         case STMT_EXPR: {
@@ -1910,8 +2950,41 @@ bool check_program(Compiler *c)
 {
     Checker checker = {
         .compiler = c, .scope = NULL, .function = NULL, .loop_depth = 0,
-        .allowed_assignment = NULL, .allow_array_name = false, .module = NULL
+        .allowed_assignment = NULL, .allow_array_name = false, .module = NULL,
+        .unsafe_depth = 0
     };
+
+    for (size_t m = 0; m < c->module_count; m++) {
+        Module *module = c->modules[m];
+        for (size_t i = 0; i < module->program->global_count; i++) {
+            VarDecl *global = module->program->globals[i];
+            if (ylang_type_is_dynamic_array(c, global->type)) {
+                c->uses_dynamic_array = true;
+                diagnostic(c, global->token, "error", "E2178",
+                           "Global Array<int> owners are not supported.",
+                           "Create owned arrays inside functions so cleanup is tied to a lexical scope.");
+            }
+        }
+        for (size_t i = 0; i < module->program->function_count; i++) {
+            Function *function = module->program->functions[i];
+            if (ylang_type_is_dynamic_array(c, function->return_type))
+                c->uses_dynamic_array = true;
+            for (size_t j = 0; j < function->param_count; j++) {
+                if (ylang_type_is_dynamic_array(c, function->params[j]->type))
+                    c->uses_dynamic_array = true;
+            }
+        }
+    }
+    for (size_t i = 0; i < c->struct_count; i++) {
+        StructDecl *structure = c->structs[i];
+        for (size_t j = 0; j < structure->field_count; j++) {
+            if (ylang_type_is_dynamic_array(c, structure->fields[j]->type)) {
+                diagnostic(c, structure->fields[j]->token, "error", "E2178",
+                           "Array<int> struct fields are not supported yet.",
+                           "Keep dynamic arrays in local bindings or owned function parameters until aggregate drop glue is implemented.");
+            }
+        }
+    }
 
     /* Each source module gets its own global scope. Imported variables are
        added explicitly; private globals remain module-local. */
@@ -1947,7 +3020,16 @@ bool check_program(Compiler *c)
                                "Rename the local declaration or import the name only once.");
                     continue;
                 }
-                (void)scope_add(&checker, globals, symbol->variable);
+                /* Keep the defining C storage name, but create a separate local
+                   binding for an imported alias and its flow-analysis state. */
+                VarDecl *visible = symbol->variable;
+                if (strcmp(visible->name, symbol->name) != 0) {
+                    visible = arena_alloc(&c->arena, sizeof(*visible));
+                    *visible = *symbol->variable;
+                    visible->token = symbol->token;
+                    visible->name = symbol->name;
+                }
+                (void)scope_add(&checker, globals, visible);
             }
         }
     }
@@ -1973,6 +3055,33 @@ bool check_program(Compiler *c)
                 diagnostic(c, var->token, "error", "E2056",
                            "Global initializers must be constant expressions.",
                            "Move computed initialization into function main().");
+            }
+        }
+    }
+
+    for (size_t m = 0; m < c->module_count; m++) {
+        Module *module = c->modules[m];
+        for (size_t i = 0; i < module->program->function_count; i++) {
+            Function *function = module->program->functions[i];
+            if (!function->is_extern) continue;
+            if (function->return_type == TYPE_STRING ||
+                function->return_type == TYPE_OWNED_STRING ||
+                function->return_type == TYPE_BORROWED_STRING ||
+                !ffi_abi_type(function->return_type)) {
+                diagnostic(c, function->token, "error", "E2161",
+                           "Unsupported C ABI return type.",
+                           "FFI v1 supports int, float, bool, char, byte, and void returns.");
+            }
+            for (size_t j = 0; j < function->param_count; j++) {
+                YType param_type = function->params[j]->type;
+                if (!ffi_abi_type(param_type) ||
+                    param_type == TYPE_VOID ||
+                    param_type == TYPE_OWNED_STRING ||
+                    param_type == TYPE_BORROWED_STRING) {
+                    diagnostic(c, function->params[j]->token, "error", "E2162",
+                               "Unsupported C ABI parameter type.",
+                               "FFI v1 supports int, float, bool, char, byte, and borrowed string arguments.");
+                }
             }
         }
     }
@@ -2015,6 +3124,7 @@ bool check_program(Compiler *c)
 
     for (size_t i = 0; i < c->program->function_count; i++) {
         Function *function = c->program->functions[i];
+        if (function->is_extern) continue;
         checker.module = function->module;
         checker.function = function;
         checker.loop_depth = 0;

@@ -20,7 +20,7 @@ BIN := build/ylang
 GAME2D_OUTPUT ?= build/dodge
 endif
 
-.PHONY: all clean test ylanglings-test ylanglings-verify runtime-feature-test sanitize install uninstall install-ylanglings uninstall-ylanglings print-version tui-example gui gui-example game2d-example install-gui voice voice-example voice-test install-voice check-sdl2 check-voice check-runtime-template regen-runtime-template frontend-unit-test fuzz-frontend fuzz-smoke
+.PHONY: all clean test ylanglings-test ylanglings-verify runtime-feature-test sanitize install uninstall install-ylanglings uninstall-ylanglings print-version tui-example gui gui-example game2d-example gui-test install-gui voice voice-example voice-test install-voice check-sdl2 check-voice check-runtime-template regen-runtime-template frontend-unit-test fuzz-frontend fuzz-smoke
 
 all: $(BIN)
 
@@ -47,9 +47,9 @@ regen-runtime-template:
 print-version:
 	@printf '%s\n' '$(VERSION)'
 
-build/frontend-unit: tests/frontend_unit.c src/parser.c src/lexer.c src/arena.c src/strbuf.c src/diagnostics.c src/string_utils.c src/internal.h include/ylang/compiler.h include/ylang/lexer.h
+build/frontend-unit: tests/frontend_unit.c src/parser.c src/types.c src/lexer.c src/arena.c src/strbuf.c src/diagnostics.c src/string_utils.c src/internal.h include/ylang/compiler.h include/ylang/lexer.h
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) -Isrc $(CFLAGS) tests/frontend_unit.c src/parser.c src/lexer.c src/arena.c src/strbuf.c src/diagnostics.c src/string_utils.c $(LDFLAGS) -o $@
+	$(CC) $(CPPFLAGS) -Isrc $(CFLAGS) tests/frontend_unit.c src/parser.c src/types.c src/lexer.c src/arena.c src/strbuf.c src/diagnostics.c src/string_utils.c $(LDFLAGS) -o $@
 
 frontend-unit-test: build/frontend-unit
 	./build/frontend-unit
@@ -71,7 +71,7 @@ FUZZ_CFLAGS ?= -std=c17 -O1 -g -Wall -Wextra -Wpedantic -fsanitize=fuzzer,addres
 
 fuzz-frontend:
 	@mkdir -p build
-	$(FUZZ_CC) $(CPPFLAGS) -Isrc $(FUZZ_CFLAGS) tests/fuzz_frontend.c src/parser.c src/lexer.c src/arena.c src/strbuf.c src/diagnostics.c src/string_utils.c src/sema.c -o build/fuzz-frontend
+	$(FUZZ_CC) $(CPPFLAGS) -Isrc $(FUZZ_CFLAGS) tests/fuzz_frontend.c src/parser.c src/types.c src/lexer.c src/arena.c src/strbuf.c src/diagnostics.c src/string_utils.c src/sema.c -o build/fuzz-frontend
 
 fuzz-smoke: fuzz-frontend
 	@mkdir -p build/fuzz-corpus
@@ -110,11 +110,22 @@ build/libylang_gui.a: build/ylang_gui.o
 build/gui-example: examples/gui.c build/libylang_gui.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(GUI_CFLAGS) $< build/libylang_gui.a $(GUI_LIBS) -o $@
 
-VOICE_CFLAGS := $(shell pkg-config --cflags SDL2_mixer 2>/dev/null)
-VOICE_LIBS := $(shell pkg-config --libs SDL2_mixer 2>/dev/null)
+build/gui-runtime-test: tests/gui_runtime.c build/libylang_gui.a
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(GUI_CFLAGS) $< build/libylang_gui.a $(GUI_LIBS) -o $@
+
+build/gui-headless: tests/gui_headless.yl $(BIN) build/libylang_gui.a
+	YLANG_PATH=stdlib ./build/ylang build $< -o $@
+
+gui-test: check-sdl2 build/gui-runtime-test build/gui-headless
+	SDL_VIDEODRIVER=dummy ./build/gui-runtime-test
+	SDL_VIDEODRIVER=dummy ./build/gui-headless
+
+SDL2_MIXER_CONFIG := $(PYTHON) tools/sdl2_mixer_config.py
+VOICE_CFLAGS := $(shell $(SDL2_MIXER_CONFIG) --cflags 2>/dev/null)
+VOICE_LIBS := $(shell $(SDL2_MIXER_CONFIG) --libs 2>/dev/null)
 
 check-voice:
-	@pkg-config --exists SDL2_mixer || { echo 'SDL2_mixer development files and pkg-config are required (Fedora: SDL2_mixer-devel; Debian/Ubuntu: libsdl2-mixer-dev; macOS: brew install sdl2_mixer).' >&2; exit 1; }
+	@$(SDL2_MIXER_CONFIG) --check
 
 voice: check-voice build/libylang_voice.a
 
@@ -122,14 +133,14 @@ voice-example: check-voice $(BIN)
 	@mkdir -p build
 	./build/ylang build examples/voice.yl -o build/voice-example
 
-build/voice-runtime-test: tests/voice_runtime.c stdlib/voice/voice.c include/ylang/voice.h
+build/voice-runtime-test: tests/voice_runtime.c stdlib/voice/voice.c include/ylang/voice.h tools/sdl2_mixer_config.py
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(VOICE_CFLAGS) tests/voice_runtime.c stdlib/voice/voice.c $(VOICE_LIBS) -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(VOICE_CFLAGS) -Umain tests/voice_runtime.c stdlib/voice/voice.c $(VOICE_LIBS) -o $@
 
 voice-test: check-voice build/voice-runtime-test
 	SDL_AUDIODRIVER=dummy ./build/voice-runtime-test
 
-build/ylang_voice.o: stdlib/voice/voice.c include/ylang/voice.h
+build/ylang_voice.o: stdlib/voice/voice.c include/ylang/voice.h tools/sdl2_mixer_config.py
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(VOICE_CFLAGS) -c stdlib/voice/voice.c -o $@
 
@@ -150,9 +161,12 @@ install-gui: gui
 	install -m 644 stdlib/gui/gui.c '$(DESTDIR)$(PREFIX)/share/ylang/stdlib/gui/gui.c'
 	install -m 644 build/libylang_gui.a '$(DESTDIR)$(PREFIX)/lib/libylang_gui.a'
 
+STDLIB_MODULES := $(wildcard stdlib/*.yl)
+
 install: $(BIN)
-	install -d '$(DESTDIR)$(BINDIR)'
+	install -d '$(DESTDIR)$(BINDIR)' '$(DESTDIR)$(PREFIX)/share/ylang/stdlib'
 	install -m 755 $(BIN) '$(DESTDIR)$(BINDIR)/ylang'
+	install -m 644 $(STDLIB_MODULES) '$(DESTDIR)$(PREFIX)/share/ylang/stdlib/'
 
 install-ylanglings:
 	$(MAKE) -C tools/ylanglings install PREFIX="$(PREFIX)" BINDIR="$(BINDIR)" DATADIR="$(PREFIX)/share/ylanglings" PYTHON="$(PYTHON)"

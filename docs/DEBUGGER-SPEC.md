@@ -1,6 +1,6 @@
 # YLang Debugger Design
 
-**Status: design proposal for the YLang 2.2 roadmap. No debugger command or VS Code debug configuration should be advertised as implemented until this specification is accepted and the implementation passes its tests.**
+**Status: historical design note, superseded by the implemented 2.4 CLI wrapper.** The current supported behavior and limitations are documented in [DEBUGGER.md](DEBUGGER.md). The original proposal below describes a broader Debug Adapter Protocol experience that is not implemented or promised for 2.4.
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let a developer debug a .yl file from VS Code or the command line, seeing YLang 
 
 ## Initial scope
 
-The first implementation should target the established C backend. Support for the NASM backend is out of scope until it can emit and verify appropriate debug information.
+The debugger targets the established C backend. Alternate backend debug information is not part of the supported toolchain.
 
 The first milestone should aim to provide:
 - Build and launch a YLang program with debug symbols.

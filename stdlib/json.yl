@@ -1,0 +1,19 @@
+fn owned_string parse(text: string) { return json.parse(text); }
+fn owned_string stringify(value: string) { return json.stringify(value); }
+fn owned_string pretty(value: string) { return json.pretty(value); }
+fn owned_string object() { return json.object(); }
+fn owned_string array() { return json.array(); }
+fn owned_string set(value: string, key: string, replacement: string) { return json.set(value, key, replacement); }
+fn owned_string remove(value: string, key: string) { return json.remove(value, key); }
+fn owned_string push(value: string, item: string) { return json.push(value, item); }
+fn bool valid(value: string) { return json.valid(value); }
+fn owned_string get(value: string, key: string) { return json.get(value, key); }
+fn owned_string get_string(value: string, key: string) { return json.get_string(value, key); }
+fn int get_int(value: string, key: string) { return json.get_int(value, key); }
+fn float get_float(value: string, key: string) { return json.get_float(value, key); }
+fn bool get_bool(value: string, key: string) { return json.get_bool(value, key); }
+fn bool has(value: string, key: string) { return json.has(value, key); }
+fn int array_length(value: string) { return json.array_length(value); }
+fn owned_string at(value: string, index: int) { return json.at(value, index); }
+fn owned_string escape(value: string) { return json.escape(value); }
+fn string last_error() { return json.last_error(); }

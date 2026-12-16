@@ -3,22 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#1d3b56">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1420">
   <meta name="description" content="YLang 2.3.0 stable documentation, experimental references, and release notes.">
   <meta property="og:title" content="YLang Documentation">
   <meta property="og:description" content="Find the stable core language guide, compiler instructions, and clearly marked experimental references and YLang 2.3.0 release notes.">
   <title>YLang Documentation</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="assets/ylang-mark.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://yassine-jemi01.github.io/ylang/docs.html">
+  <link rel="alternate" hreflang="en" href="https://yassine-jemi01.github.io/ylang/docs.html">
+  <link rel="alternate" hreflang="ar" href="https://yassine-jemi01.github.io/ylang/docs-ar.html">
+  <link rel="alternate" hreflang="x-default" href="https://yassine-jemi01.github.io/ylang/docs.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="docs.css">
   <link rel="stylesheet" href="docs-refresh.css">
+  <link rel="stylesheet" href="assets/site-theme.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="container nav-wrap">
-      <a class="brand" href="https://yassine-jemi01.github.io/ylang/" aria-label="YLang home"><img src="assets/ylang-logo-icon.svg" alt="" width="34" height="34"><span>YLang</span></a>
+      <a class="brand" href="https://yassine-jemi01.github.io/ylang/" aria-label="YLang home"><img src="assets/ylang-mark.svg" alt="" width="34" height="34"><span>YLang</span></a>
       <nav class="site-nav" id="site-nav" aria-label="Main navigation">
         <a href="https://yassine-jemi01.github.io/ylang/">Home</a>
         <a href="learn/index.html">Online book</a>
@@ -28,7 +33,13 @@
         <a href="#compiler">Build</a>
       </nav>
       <div class="nav-actions">
-        <a class="nav-github" href="docs-ar.html" hreflang="ar">Arabic</a>
+        <details class="language-switcher">
+          <summary aria-label="Select documentation language">EN <span aria-hidden="true">⌄</span></summary>
+          <div class="language-menu">
+            <a href="docs.html" lang="en" hreflang="en" aria-current="page">English (EN)</a>
+            <a href="docs-ar.html" lang="ar" hreflang="ar">العربية (AR)</a>
+          </div>
+        </details>
         <a class="nav-github" href="https://github.com/Yassine-Jemi01/ylang">GitHub ↗</a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open navigation"><span></span><span></span></button>
       </div>
@@ -111,17 +122,17 @@
             <p>Stable-core compatibility, experimental extensions, known limits, and how to report problems.</p><span class="docs-card-link">Read release notes ↗</span>
           </a>
           <a class="docs-card" href="learn/reference/HTTP.html">
-            <span class="docs-card-kicker">2.2 DEVELOPMENT</span><h3>HTTP and async requests</h3>
+            <span class="docs-card-kicker">EXPERIMENTAL REFERENCE</span><h3>HTTP and async requests</h3>
             <p>Experimental HTTP APIs, typed async task handles, await, cancellation, credentials, and redirect safety.</p>
             <span class="docs-card-link">HTTP and async guide ↗</span>
           </a>
           <a class="docs-card" href="learn/reference/DEBUGGER.html">
-            <span class="docs-card-kicker">2.2 DEVELOPMENT</span><h3>YLang debugger</h3>
+            <span class="docs-card-kicker">EXPERIMENTAL REFERENCE</span><h3>YLang debugger</h3>
             <p>Source-line mapping, debug builds, GDB/LLDB setup, and current platform limits.</p>
             <span class="docs-card-link">Debugger guide ↗</span>
           </a>
           <a class="docs-card" href="learn/reference/ROADMAP-2.2.0.html">
-            <span class="docs-card-kicker">DEVELOPMENT PLAN</span><h3>YLang 2.2 roadmap</h3>
+            <span class="docs-card-kicker">ARCHIVED ROADMAP</span><h3>YLang 2.2 roadmap</h3>
             <p>Release gates, accepted scope, work remaining, and the feature implementation status.</p>
             <span class="docs-card-link">Read the roadmap ↗</span>
           </a>
@@ -214,7 +225,7 @@ make test
         <div class="docs-notice">
           <span class="notice-label">NOTE</span>
           <div><h2>Experimental does not mean complete.</h2>
-            <p>The C backend remains the default. NASM supports a restricted experimental subset. Native Windows support is experimental and currently tested through a focused MinGW-w64 smoke suite. <code>Option&lt;T&gt;</code> and <code>Result&lt;T, E&gt;</code> are design proposals, not implemented features. Experimental extensions are not covered by the stable-core compatibility guarantee; YLang does not make a Rust-level memory-safety or sandbox claim.</p>
+            <p>The C17 backend is the only supported code-generation backend. Native Windows support is experimental and currently tested through a focused MinGW-w64 smoke suite. <code>Option&lt;T&gt;</code> and <code>Result&lt;T, E&gt;</code> are design proposals, not implemented features. Experimental extensions are not covered by the stable-core compatibility guarantee; YLang does not make a Rust-level memory-safety or sandbox claim.</p>
             <a class="docs-inline-link" href="https://github.com/Yassine-Jemi01/ylang/releases">Review release status ↗</a>
           </div>
         </div>
@@ -224,7 +235,7 @@ make test
 
   <footer class="site-footer">
     <div class="container footer-top">
-      <a class="brand footer-brand" href="https://yassine-jemi01.github.io/ylang/"><img src="assets/ylang-logo-icon.svg" alt="" width="30" height="30"><span>YLang</span></a>
+      <a class="brand footer-brand" href="https://yassine-jemi01.github.io/ylang/"><img src="assets/ylang-mark.svg" alt="" width="30" height="30"><span>YLang</span></a>
       <p>Stable core references and experimental extensions, clearly separated.</p>
       <div class="footer-links"><a href="https://yassine-jemi01.github.io/ylang/">Home</a><a href="https://github.com/Yassine-Jemi01/ylang">GitHub</a><a href="https://github.com/Yassine-Jemi01/ylang/issues">Issues</a></div>
     </div>

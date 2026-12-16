@@ -23,8 +23,6 @@ ylang -V
 | `ylang build FILE.yl [-o PATH] [--cc gcc]` | توليد C وبناء ملف تنفيذي أصلي. |
 | `ylang debug FILE.yl [-o PATH] [--cc gcc|clang]` | بناء مع رموز التصحيح وتشغيل GDB أو LLDB على الأنظمة المدعومة. |
 | `ylang emit-c FILE.yl [-o PATH]` | حفظ كود C الناتج للفحص. |
-| `ylang emit-asm FILE.yl [-o PATH]` | توليد NASM للمجموعة التجريبية المدعومة. |
-| `ylang build-asm FILE.yl [-o PATH]` | تجميع وربط NASM للمجموعة المدعومة. |
 | `ylang fix FILE.yl -o PATH` | تطبيق إصلاحات عالية الثقة في ملف منفصل. |
 
 الخيار `--cc` يعمل مع `build` و`debug` فقط، ويقبل `gcc` أو `clang` لبناء البرنامج المولّد. لا يختار المترجم المستخدم لبناء YLang نفسه. ترفض الأوامر الأخرى هذا الخيار بدلاً من تجاهله.
@@ -33,7 +31,6 @@ ylang -V
 
 - `build` و`debug` يستخدمان `a.out` افتراضياً.
 - `emit-c` يحفظ الناتج افتراضياً في `build/ylang-generated.c`.
-- `emit-asm` يحفظ الناتج افتراضياً في `build/ylang-generated.asm`.
 - `fix` يحتاج مساراً صريحاً باستخدام `-o` ولا يستبدل ملف الإدخال تلقائياً.
 
 يرفض CLI خيارات الإخراج الفارغة أو المكررة، كما يرفض تكرار `--cc`. بعد استخدام `fix`، شغّل `ylang check` على الملف الناتج.

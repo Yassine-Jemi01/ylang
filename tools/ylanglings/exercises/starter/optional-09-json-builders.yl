@@ -1,6 +1,6 @@
-function main() -> int {
-    let owned_string empty = json.object();
-    let owned_string profile = json.set(empty, "score", 42);
+fn int main() {
+    let empty: owned_string = json.object();
+    let profile: owned_string = json.set(empty, "score", 42);
     print(profile);
     return 0;
 }

@@ -1,0 +1,13 @@
+fn int length(value: string) { return string.length(value); }
+fn owned_string own(value: string) { return string.own(value); }
+fn bool contains(value: string, needle: string) { return string.contains(value, needle); }
+fn bool starts_with(value: string, prefix: string) { return string.starts_with(value, prefix); }
+fn bool ends_with(value: string, suffix: string) { return string.ends_with(value, suffix); }
+fn string concat(left: string, right: string) { return string.concat(left, right); }
+fn string replace(value: string, needle: string, replacement: string) {
+    return string.replace(value, needle, replacement);
+}
+fn string upper(value: string) { return string.upper(value); }
+fn string lower(value: string) { return string.lower(value); }
+fn int parse_int(value: string) { return string.parse_int(value); }
+fn bool is_int(value: string) { return string.is_int(value); }

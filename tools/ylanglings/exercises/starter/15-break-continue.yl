@@ -1,5 +1,5 @@
-function main() -> int {
-    let int count = 0;
+fn int main() {
+    mut count: int = 0;
     loop() {
         count = count + 1;
     }

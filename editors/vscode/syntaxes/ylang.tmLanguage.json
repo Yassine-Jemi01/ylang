@@ -84,15 +84,22 @@
       ]
     },
     "function-declaration": {
-      "match": "\\b(function)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
-      "captures": {
-        "1": {
-          "name": "keyword.control.ylang"
+      "patterns": [
+        {
+          "match": "\\b(function)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.ylang" },
+            "3": { "name": "entity.name.function.ylang" }
+          }
         },
-        "3": {
-          "name": "entity.name.function.ylang"
+        {
+          "match": "\\b(fn)(\\s+)(?:int|float|bool|char|byte|string|void|[A-Z][A-Za-z0-9_]*)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.ylang" },
+            "4": { "name": "entity.name.function.ylang" }
+          }
         }
-      }
+      ]
     },
     "f-string": {
       "name": "string.quoted.double.ylang",
@@ -214,11 +221,11 @@
       "name": "constant.language.boolean.ylang"
     },
     "keywords": {
-      "match": "\\b(?:function|return|let|const|if|else|loop|while|for|break|continue|and|or|not|await|struct|enum|match|from|import)\\b",
+      "match": "\\b(?:function|fn|return|let|mut|const|async|unsafe|move|if|else|loop|while|for|break|continue|switch|case|default|and|or|not|await|struct|enum|match|from|import)\\b",
       "name": "keyword.control.ylang"
     },
     "types": {
-      "match": "\\b(?:int|float|bool|char|string|void|http_task)\\b",
+      "match": "\\b(?:int|float|bool|char|byte|string|borrowed_string|owned_string|void|http_task|http_stream)\\b",
       "name": "storage.type.ylang"
     },
     "builtin-functions": {
@@ -234,7 +241,7 @@
       "name": "constant.numeric.ylang"
     },
     "operators": {
-      "match": "->|\\+\\+|\\+=|==|!=|<=|>=|[=<>+*/%!-]",
+      "match": "->|\\+\\+|\\+=|==|!=|<=|>=|[=<>+*/%&|^~!-]",
       "name": "keyword.operator.ylang"
     },
     "punctuation": {

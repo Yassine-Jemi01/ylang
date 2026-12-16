@@ -20,8 +20,10 @@ typedef struct Program Program;
 typedef struct EnumDecl EnumDecl;
 typedef struct EnumVariant EnumVariant;
 typedef struct MatchArm MatchArm;
+typedef struct SwitchArm SwitchArm;
 typedef struct StructDecl StructDecl;
 typedef struct StructField StructField;
+typedef struct CompositeType CompositeType;
 
 typedef enum {
     TYPE_ERROR,
@@ -29,18 +31,52 @@ typedef enum {
     TYPE_FLOAT,
     TYPE_BOOL,
     TYPE_CHAR,
+    TYPE_CHR,
     TYPE_STRING,
     TYPE_BORROWED_STRING,
     TYPE_OWNED_STRING,
     TYPE_VOID,
     TYPE_HTTP_TASK,
     TYPE_HTTP_STREAM,
-    TYPE_BYTE
+    TYPE_BYTE,
+    TYPE_I8,
+    TYPE_I16,
+    TYPE_I32,
+    TYPE_I64,
+    TYPE_U8,
+    TYPE_U16,
+    TYPE_U32,
+    TYPE_U64,
+    TYPE_RAW_PTR_INT,
+    TYPE_MUT_RAW_PTR_INT,
+    TYPE_NULL
 } YType;
 
 /* User-defined enum and struct types occupy disjoint identity ranges. */
 #define TYPE_ENUM_BASE 1000
 #define TYPE_STRUCT_BASE 2000
+#define TYPE_COMPOSITE_BASE 10000
+
+typedef enum {
+    COMPOSITE_TUPLE,
+    COMPOSITE_DYNAMIC_ARRAY,
+    COMPOSITE_SLICE,
+    COMPOSITE_REFERENCE,
+    COMPOSITE_OPTION,
+    COMPOSITE_RESULT
+} CompositeKind;
+
+struct CompositeType {
+    YType type;
+    CompositeKind kind;
+    YType *elements;
+    size_t element_count;
+    YType element;
+    YType second;
+    bool is_mutable;
+    char *display_name;
+    char *c_name;
+};
 
 typedef enum {
     EXPR_ERROR,
@@ -50,6 +86,7 @@ typedef enum {
     EXPR_INT,
     EXPR_FLOAT,
     EXPR_BOOL,
+    EXPR_NULL,
     EXPR_CHAR,
     EXPR_STRING,
     EXPR_FSTRING,
@@ -59,7 +96,8 @@ typedef enum {
     EXPR_ASSIGN,
     EXPR_CALL,
     EXPR_ARRAY,
-    EXPR_INDEX
+    EXPR_INDEX,
+    EXPR_TUPLE
 } ExprKind;
 
 typedef struct FPart {
@@ -80,9 +118,10 @@ struct Expr {
         struct { char *name; VarDecl *variable; } name;
         struct { EnumDecl *enumeration; EnumVariant *variant; } enum_value;
         struct { StructDecl *structure; Expr **args; size_t count; } struct_init;
-        struct { Expr *target; char *name; StructField *field; } member;
+        struct { Expr *target; char *name; StructField *field; size_t tuple_index; bool is_tuple_index; } member;
         struct { char *name; Expr **args; size_t count; Function *function; } call;
         struct { Expr **items; size_t count; } array;
+        struct { Expr **items; size_t count; } tuple;
         struct { Expr *target; Expr *index; VarDecl *variable; } index;
         struct { FPart *parts; size_t count; } fstring;
     } as;
@@ -100,6 +139,8 @@ typedef enum {
     STMT_CONTINUE,
     STMT_RETURN,
     STMT_MATCH,
+    STMT_SWITCH,
+    STMT_UNSAFE,
     STMT_EXPR
 } StmtKind;
 
@@ -132,7 +173,9 @@ struct Stmt {
         struct { Expr *condition; Stmt *body; } while_stmt;
         struct { Stmt *initializer; Expr *condition; Expr *increment; Stmt *body; } for_stmt;
         struct { Expr *value; MatchArm **arms; size_t arm_count; } match_stmt;
+        struct { Expr *value; SwitchArm **arms; size_t arm_count; } switch_stmt;
         Expr *return_value;
+        Stmt *unsafe_body;
         Expr *expression;
     } as;
 };
@@ -141,6 +184,7 @@ struct Function {
     Token token;
     char *name;
     char *c_name;
+    bool is_extern;
     VarDecl **params;
     size_t param_count;
     YType return_type;
@@ -170,6 +214,15 @@ struct MatchArm {
     Stmt *body;
 };
 
+struct SwitchArm {
+    Token token;
+    Expr *label;
+    Stmt *body;
+    int64_t constant_value;
+    bool is_constant;
+    bool is_default;
+};
+
 struct StructField {
     Token token;
     char *name;
@@ -190,7 +243,8 @@ struct StructDecl {
 
 struct ImportName {
     Token token;
-    char *name;
+    char *source_name; /* Name declared by the imported module. */
+    char *name;        /* Name visible in the importing module (possibly an alias). */
     Function *function;
     VarDecl *variable;
 };
@@ -201,6 +255,8 @@ struct ImportDecl {
     ImportName **names;
     size_t name_count;
     Module *target;
+    bool is_module_import;
+    char *module_alias;
 };
 
 struct Program {

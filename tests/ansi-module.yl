@@ -1,0 +1,14 @@
+import std.ansi;
+
+fn int main() {
+    terminal.write(ansi.fg_red());
+    terminal.write("red");
+    terminal.write(ansi.reset());
+    terminal.write_line("");
+    terminal.write_line(ansi.clear_screen());
+    terminal.write_line(ansi.cursor_hide());
+    terminal.write_line(ansi.cursor_show());
+    terminal.write_line(ansi.alternate_screen_enter());
+    terminal.write_line(ansi.alternate_screen_leave());
+    return 0;
+}

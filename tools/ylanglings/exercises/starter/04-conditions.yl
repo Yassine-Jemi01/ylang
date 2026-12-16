@@ -1,6 +1,7 @@
-function main() -> int {
-    let int temperature = 25;
-    if (temperature > "20") {
+fn int main() {
+    let temperature: int = 25;
+    let raining: bool = false;
+    if ((temperature > "20" && !raining) || temperature == 20) {
         print("warm");
     } else {
         print("cold");

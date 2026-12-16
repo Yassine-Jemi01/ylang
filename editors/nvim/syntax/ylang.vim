@@ -5,10 +5,10 @@ endif
 syn case match
 
 " Core declarations and control flow, including YLang 2.0 constructs.
-syn keyword ylangKeyword function return let const if else loop while for break continue and or not await
+syn keyword ylangKeyword function fn return let mut const async unsafe move if else loop while for break continue and or not await
 syn keyword ylangDeclaration struct enum match from import
 syn keyword ylangBoolean true false
-syn keyword ylangType int float bool char string void http_task
+syn keyword ylangType int float bool char byte string borrowed_string owned_string void http_task http_stream
 syn keyword ylangBuiltin print
 
 " Qualified built-in namespaces and user-defined enum/struct names.

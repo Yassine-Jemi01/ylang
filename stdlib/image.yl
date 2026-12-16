@@ -1,0 +1,1 @@
+fn bool open(path: string) { return image.open(path); }

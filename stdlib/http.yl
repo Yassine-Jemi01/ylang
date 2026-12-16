@@ -1,0 +1,15 @@
+fn owned_string get(url: string) { return http.get(url); }
+fn owned_string get_with_headers(url: string, headers: string) { return http.get_with_headers(url, headers); }
+fn owned_string post(url: string, body: string) { return http.post(url, body); }
+fn owned_string post_with_headers(url: string, body: string, headers: string) {
+    return http.post_with_headers(url, body, headers);
+}
+fn owned_string request(method: string, url: string, body: string, headers: string) {
+    return http.request(method, url, body, headers);
+}
+fn http_task request_async(method: string, url: string, body: string, headers: string) {
+    return http.request_async(method, url, body, headers);
+}
+fn int status() { return http.status(); }
+fn string response_headers() { return http.response_headers(); }
+fn string last_error() { return http.last_error(); }

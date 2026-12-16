@@ -101,9 +101,16 @@ def main() -> int:
         return result.stdout
 
     candidate_compact = measure("candidate", ROOT / "build" / "ylang", SOURCE, EXPECTED, "compact")
-    baseline_compact = measure("baseline", baseline_root / "build" / "ylang", SOURCE, EXPECTED, "compact")
+    baseline_compact_source = baseline_root / "benchmarks" / "native-loop.yl"
+    baseline_compact = measure("baseline", baseline_root / "build" / "ylang", baseline_compact_source, EXPECTED, "compact")
     candidate_heavy = measure("candidate", ROOT / "build" / "ylang", HEAVY_SOURCE, HEAVY_EXPECTED, "10m-loop")
-    baseline_heavy = measure("baseline", baseline_root / "build" / "ylang", HEAVY_SOURCE, HEAVY_EXPECTED, "10m-loop")
+    baseline_heavy_source = baseline_root / "build" / "native-loop-heavy.yl"
+    baseline_heavy_source.parent.mkdir(parents=True, exist_ok=True)
+    baseline_heavy_source.write_text(
+        HEAVY_SOURCE.read_text(encoding="utf-8").replace("let mut int ", "let int "),
+        encoding="utf-8",
+    )
+    baseline_heavy = measure("baseline", baseline_root / "build" / "ylang", baseline_heavy_source, HEAVY_EXPECTED, "10m-loop")
     fields = (
         ("Compile median", "Compile median", "ms", candidate_compact, baseline_compact),
         ("Compile P95", "Compile P95", "ms", candidate_compact, baseline_compact),

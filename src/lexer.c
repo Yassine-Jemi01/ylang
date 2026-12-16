@@ -145,6 +145,7 @@ static TokenType identifier_type(const Lexer *lexer)
     if (is_word(lexer, "else")) return TOKEN_ELSE;
     if (is_word(lexer, "true")) return TOKEN_TRUE;
     if (is_word(lexer, "false")) return TOKEN_FALSE;
+    if (is_word(lexer, "null")) return TOKEN_NULL;
     if (is_word(lexer, "function")) return TOKEN_FUNCTION;
     if (is_word(lexer, "loop")) return TOKEN_LOOP;
     if (is_word(lexer, "while")) return TOKEN_WHILE;
@@ -159,6 +160,9 @@ static TokenType identifier_type(const Lexer *lexer)
     if (is_word(lexer, "try")) return TOKEN_TRY;
     if (is_word(lexer, "catch")) return TOKEN_CATCH;
     if (is_word(lexer, "class")) return TOKEN_CLASS;
+    if (is_word(lexer, "switch")) return TOKEN_SWITCH;
+    if (is_word(lexer, "case")) return TOKEN_CASE;
+    if (is_word(lexer, "default")) return TOKEN_DEFAULT;
 
     return TOKEN_IDENTIFIER;
 }
@@ -275,9 +279,11 @@ Token lexer_next(Lexer *lexer)
         case ']' : return make_token(lexer, TOKEN_RIGHT_BRACKET);
         case '.' : return make_token(lexer, TOKEN_DOT);
         case ':' : return make_token(lexer, match_char(lexer, ':') ? TOKEN_DOUBLE_COLON : TOKEN_COLON);
-        case '&' : return make_token(lexer, TOKEN_AMPERSAND);
+        case '&' : return make_token(lexer, match_char(lexer, '&') ? TOKEN_AND : TOKEN_AMPERSAND);
         case '?' : return make_token(lexer, TOKEN_QUESTION);
-        case '|' : return make_token(lexer, TOKEN_PIPE);
+        case '|' : return make_token(lexer, match_char(lexer, '|') ? TOKEN_OR : TOKEN_PIPE);
+        case '^' : return make_token(lexer, TOKEN_CARET);
+        case '~' : return make_token(lexer, TOKEN_TILDE);
         case '+':
             if (match_char(lexer, '+')) return make_token(lexer, TOKEN_PLUS_PLUS);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_PLUS_EQUAL : TOKEN_PLUS);
@@ -297,9 +303,11 @@ Token lexer_next(Lexer *lexer)
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_BANG_EQUAL : TOKEN_BANG);
 
         case '<':
+            if (match_char(lexer, '<')) return make_token(lexer, TOKEN_SHIFT_LEFT);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_LESS_EQUAL : TOKEN_LESS);
 
         case '>':
+            if (match_char(lexer, '>')) return make_token(lexer, TOKEN_SHIFT_RIGHT);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_GREATER_EQUAL : TOKEN_GREATER);
 
         case '"':
@@ -317,6 +325,14 @@ Token lexer_next(Lexer *lexer)
                             if (peek(lexer) != '\0' && peek(lexer) != '\n' &&
                                 peek(lexer) != '\'') {
                                 advance_char(lexer);
+                            }
+                        }
+                    } else if (escaped >= '0' && escaped <= '7') {
+                        for (unsigned digit = 0; digit < 2U; digit++) {
+                            if (peek(lexer) >= '0' && peek(lexer) <= '7') {
+                                advance_char(lexer);
+                            } else {
+                                break;
                             }
                         }
                     }
@@ -356,6 +372,7 @@ const char *token_type_name(TokenType type)
         case TOKEN_ELSE: return "ELSE";
         case TOKEN_TRUE: return "TRUE";
         case TOKEN_FALSE: return "FALSE";
+        case TOKEN_NULL: return "NULL";
         case TOKEN_FUNCTION: return "FUNCTION";
         case TOKEN_LOOP: return "LOOP";
         case TOKEN_WHILE: return "WHILE";
@@ -403,6 +420,13 @@ const char *token_type_name(TokenType type)
         case TOKEN_QUESTION: return "QUESTION";
         case TOKEN_PIPE: return "PIPE";
         case TOKEN_DOUBLE_COLON: return "DOUBLE_COLON";
+        case TOKEN_CARET: return "CARET";
+        case TOKEN_TILDE: return "TILDE";
+        case TOKEN_SHIFT_LEFT: return "SHIFT_LEFT";
+        case TOKEN_SHIFT_RIGHT: return "SHIFT_RIGHT";
+        case TOKEN_SWITCH: return "SWITCH";
+        case TOKEN_CASE: return "CASE";
+        case TOKEN_DEFAULT: return "DEFAULT";
     }
 
     return "UNKNOWN_TOKEN";

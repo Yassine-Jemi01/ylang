@@ -12,6 +12,10 @@
 #define YLANG_MAX_MODULE_DEPTH 256U
 #define YLANG_MAX_MODULE_COUNT 1024U
 
+#ifndef YLANG_SHARE_DIR
+#define YLANG_SHARE_DIR "/usr/local/share/ylang"
+#endif
+
 static void set_module_context(Compiler *compiler, Module *module)
 {
     compiler->filename = module->path;
@@ -137,9 +141,47 @@ static char *canonical_join(Compiler *compiler, const char *directory,
     return canonical_path(compiler, joined);
 }
 
+static char *resolve_std_module_path(Compiler *compiler,
+                                        const char *requested)
+{
+    const char *module = requested + 4U;
+    if (strncmp(requested, "std.", 4U) != 0 || *module == '\0') return NULL;
+
+    size_t length = strlen(module);
+    if (length > SIZE_MAX - 4U) return NULL;
+    char *relative = arena_alloc(&compiler->arena, length + 4U);
+    for (size_t i = 0; i < length; i++) {
+        unsigned char ch = (unsigned char)module[i];
+        if (ch == '.') {
+            relative[i] = '/';
+        } else if ((ch >= 'a' && ch <= 'z') ||
+                   (ch >= 'A' && ch <= 'Z') ||
+                   (ch >= '0' && ch <= '9') || ch == '_') {
+            relative[i] = (char)ch;
+        } else {
+            errno = EINVAL;
+            return NULL;
+        }
+    }
+    memcpy(relative + length, ".yl", 4U);
+
+    /* Prefer the repository's source tree; this path is independent of
+       YLANG_PATH and therefore deterministic for std.* imports. */
+    char *resolved = canonical_join(compiler, "stdlib", 6U, relative);
+    if (resolved) return resolved;
+
+    /* Installed builds place modules below share/ylang/stdlib. */
+    char *installed = canonical_join(compiler, YLANG_SHARE_DIR,
+                                     strlen(YLANG_SHARE_DIR), "stdlib");
+    if (!installed) return NULL;
+    return canonical_join(compiler, installed, strlen(installed), relative);
+}
+
 static char *resolve_import_path(Compiler *compiler, Module *from,
                                  const char *requested)
 {
+    if (strncmp(requested, "std.", 4U) == 0)
+        return resolve_std_module_path(compiler, requested);
     if (path_is_absolute(requested)) return canonical_path(compiler, requested);
 
     /* Prefer paths relative to the importing file. */
@@ -247,11 +289,16 @@ static bool module_owns_name(Module *module, const char *name)
            module_find_global(module, name) != NULL;
 }
 
-static bool imported_name_seen_before(Module *module, size_t import_index,
-                                      size_t name_index, const char *name)
+static bool import_binding_seen_before(Module *module, size_t import_index,
+                                       size_t name_index, const char *name)
 {
     for (size_t i = 0; i <= import_index; i++) {
         ImportDecl *import = module->program->imports[i];
+        if (import->is_module_import) {
+            if (i < import_index && import->module_alias &&
+                strcmp(import->module_alias, name) == 0) return true;
+            continue;
+        }
         size_t limit = i == import_index ? name_index : import->name_count;
         for (size_t j = 0; j < limit; j++)
             if (strcmp(import->names[j]->name, name) == 0) return true;
@@ -266,9 +313,21 @@ static bool bind_imports(Compiler *compiler, Module *module)
     for (size_t i = 0; i < module->program->import_count; i++) {
         ImportDecl *import = module->program->imports[i];
         Module *target = import->target;
+        if (import->is_module_import) {
+            const char *alias = import->module_alias ? import->module_alias : "";
+            if (alias[0] == '\0' ||
+                import_binding_seen_before(module, i, 0U, alias) ||
+                module_owns_name(module, alias)) {
+                diagnostic(compiler, import->token, "error", "E1025",
+                           "The imported module alias conflicts with another local binding.",
+                           "Choose a unique module alias or rename the local declaration.");
+                okay = false;
+            }
+            continue;
+        }
         for (size_t j = 0; j < import->name_count; j++) {
             ImportName *name = import->names[j];
-            if (imported_name_seen_before(module, i, j, name->name)) {
+            if (import_binding_seen_before(module, i, j, name->name)) {
                 diagnostic(compiler, name->token, "error", "E1025",
                            "This name is imported more than once into the same module.",
                            "Remove the duplicate import or use a distinct exported name.");
@@ -283,8 +342,10 @@ static bool bind_imports(Compiler *compiler, Module *module)
                 continue;
             }
 
-            Function *function = module_find_function(target, name->name);
-            VarDecl *variable = module_find_global(target, name->name);
+            const char *source_name = name->source_name ?
+                                      name->source_name : name->name;
+            Function *function = module_find_function(target, source_name);
+            VarDecl *variable = module_find_global(target, source_name);
             if (function && variable) {
                 diagnostic(compiler, name->token, "error", "E1025",
                            "The imported name is ambiguous because the target module defines both a function and a global with that name.",
@@ -332,6 +393,7 @@ static bool load_module(Compiler *compiler, Module *module)
         {
             /* Namespace every function, including root functions, so no source
                identifier can collide with a generated name from another module. */
+            if (function->is_extern) continue;
             int needed = snprintf(NULL, 0, "yl_fn_m%zu_%s",
                                   module->id, function->name);
             if (needed < 0) {

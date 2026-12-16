@@ -1,10 +1,10 @@
-# HTTP and API Requests (Experimental)
+# HTTP and API Requests — YLang 2.4 C-backend subset
 
-**Status: experimental development feature for YLang 2.3.** HTTP functions are implemented on the C backend behind an optional libcurl dependency. The API includes synchronous calls plus an initial asynchronous task API built on libcurl's multi interface; async/await is currently restricted to HTTP task handles, not general-purpose YLang functions.
+**Status: promoted for YLang 2.4 within the documented C-backend/libcurl subset.** The API includes synchronous calls, pull-based streaming, and task handles backed by libcurl. `await` is restricted to HTTP task handles; it is not general-purpose language-level async/await. The feature remains outside the stable 2.3 compatibility contract.
 
 ## Streaming
 
-Pull-based HTTP Streaming is implemented in the current 2.3 development tree. It provides a distinct `http_stream` handle, bounded 64 KiB per-stream response buffering, and a binary-safe byte-buffer read path. The Voice runtime can consume a stream through `voice.play_stream`. See [HTTP-STREAMING.md](HTTP-STREAMING.md) for ownership, limits, and verification status; this feature is not part of a published release yet.
+Pull-based HTTP Streaming shipped as an experimental feature in YLang 2.3.0 and remains within the documented, bounded C-backend/libcurl subset in 2.4. It provides a distinct `http_stream` handle, bounded 64 KiB per-stream response buffering, and a binary-safe byte-buffer read path. The Voice runtime can consume a stream through `voice.play_stream`. See [HTTP-STREAMING.md](HTTP-STREAMING.md) for ownership, limits, and verification status; it is not covered by the stable-core compatibility guarantee.
 
 ## Requirements
 
@@ -13,9 +13,9 @@ Install libcurl development files and pkg-config only on machines that build pro
 - Fedora: `sudo dnf install libcurl-devel pkgconf-pkg-config`
 - Debian/Ubuntu: `sudo apt install libcurl4-openssl-dev pkg-config`
 - macOS: `brew install curl pkg-config`; if Homebrew curl is keg-only, set `PKG_CONFIG_PATH="$(brew --prefix curl)/lib/pkgconfig:$PKG_CONFIG_PATH"`.
-- Windows with MSYS2 MINGW64: `pacman -S mingw-w64-x86_64-curl mingw-w64-x86_64-pkgconf`
+- Windows with MSYS2 UCRT64: `pacman -S mingw-w64-ucrt-x86_64-curl mingw-w64-ucrt-x86_64-pkgconf`
 
-The ordinary compiler and programs that do not call `http.*` do not require libcurl. `ylang check` validates HTTP calls without linking the HTTP runtime; native `ylang build` requires the development dependency when an HTTP function is used. The experimental NASM backend does not support HTTP calls, including streaming. Async tasks are process-local handles with a maximum of 32 in-flight slots; each task may be consumed once by `await`, and cancellation is not a remote rollback.
+The ordinary compiler and programs that do not call `http.*` do not require libcurl. `ylang check` validates HTTP calls without linking the HTTP runtime; native `ylang build` requires the development dependency when an HTTP function is used. Async tasks are process-local handles with a maximum of 32 in-flight slots; each task may be consumed once by `await`, and cancellation is not a remote rollback.
 
 ## API
 
@@ -79,7 +79,7 @@ function main() -> int {
 }
 ```
 
-Replace the illustrative endpoint, model name, request JSON, and authorization scheme with those documented by the chosen provider. API response bodies are returned as strings. Use `std.json` to validate, parse, inspect, and format JSON documents; see [JSON support](JSON.md). Object/array construction helpers are tracked separately for the 2.3 development milestone.
+Replace the illustrative endpoint, model name, request JSON, and authorization scheme with those documented by the chosen provider. API response bodies are returned as strings. Use `std.json` to validate, parse, inspect, and format JSON documents; see [JSON support](JSON.md). Immutable object/array construction helpers were added in YLang 2.3.0; see [JSON.md](JSON.md) for their exact contract and limits.
 
 ## Error behavior
 

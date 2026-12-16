@@ -10,7 +10,7 @@ YLang source code is written in `.yl` files. A program describes values and oper
 
 The default backend generates C, so a compatible C compiler is part of the normal build process. GCC and Clang are the supported choices exposed by the command-line interface. Generated C can also be emitted for inspection when debugging a compiler issue or learning about the compilation process.
 
-YLang also contains experimental extensions and tools. These include a restricted NASM backend, structs and enums, imports, GUI/Game2D helpers, HTTP and environment APIs, a terminal debugger, and optional Linux packaging. Each extension has its own support boundaries; the existence of a feature does not mean it is equally supported by every backend or platform.
+YLang also contains experimental extensions and tools. These include structs and enums, imports, GUI/Game2D helpers, HTTP and environment APIs, a terminal debugger, and optional Linux packaging. Each extension has its own support boundaries; the existence of a feature does not mean it is equally supported by every backend or platform.
 
 ## What YLang is not
 
@@ -19,7 +19,6 @@ YLang is not an interpreted language, and the default compiler workflow is not a
 YLang is also not a complete systems language with every advanced feature available. In particular:
 
 - `Option<T>` and `Result<T, E>` are design proposals, not current language constructs.
-- The experimental NASM backend supports a narrower subset than the C backend.
 - GUI/Game2D requires additional native dependencies and a graphical session for live-window testing.
 - Native Windows support is experimental and does not promise complete feature parity.
 - YLang does not claim Rust-level memory safety or provide a security sandbox.

@@ -34,13 +34,12 @@ The release workflow reruns these checks on the exact candidate commit:
 - [x] Imports cover relative paths, repeated module loading, imported functions/globals, missing files/symbols, duplicate imports, cycles, and unsupported entry-point imports.
 - [x] Struct tests cover construction, field access, passing/returning values, assignment, compound assignment, increment, and invalid fields/types/arity.
 - [x] Enum tests cover typed values, function parameters, comparisons, exhaustive matching, invalid variants, duplicate arms, and non-exhaustive matches.
-- [x] NASM differential tests compare the documented shared subset against the C backend on Linux x86-64; unsupported GUI and struct use must be rejected clearly.
 - [x] GUI/2D tests cover type checking, generated API calls, runtime/example builds, and non-window collision helpers.
 
 ## Explicit beta exclusions
 
 - [x] `Option<T>` and `Result<T, E>` are not implemented; the design document is a proposal, not working syntax.
-- [x] The C backend remains the default. NASM is experimental, limited to a documented subset, and is not a complete alternative backend.
+- [x] The C17 backend is the only supported code-generation backend and invokes GCC or Clang.
 - [x] Live GUI window interaction is not tested by headless CI; running GUI examples requires a graphical session.
 - [x] Native Windows x86-64 uses MinGW-w64 in an experimental smoke-tested path; full feature parity is not claimed.
 - [x] No general-purpose precompiled binaries or Windows/macOS installers are promised. The optional `.yspkg` is for compatible Linux x86-64 YSPM systems only.

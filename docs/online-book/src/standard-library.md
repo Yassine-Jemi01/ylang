@@ -9,17 +9,24 @@ This chapter is an orientation guide. For exact function signatures, accepted ar
 The current documentation covers namespaces such as:
 
 - `math` for supported mathematical operations.
+- `random` for seeded pseudo-random integers, floats, and booleans. It is not suitable for cryptographic secrets; see the [random module reference](reference/random.md).
 - `string` for string inspection and explicit parsing/conversion helpers.
 - `io` for console and file-related operations.
 - `path` for path-related checks.
 - `image` for supported image-related operations.
-- `json` for parsing, validation, typed field access, escaping, and formatting. The immutable raw-text builders are additions in the unreleased 2.3 development line; see [JSON support](reference/JSON.md).
+- `json` for parsing, validation, typed field access, escaping, and formatting. YLang 2.3.0 includes immutable raw-text builders; see [JSON support](reference/JSON.md).
+- `fs` for convenient text-file helpers layered over `io`, including owned reads and atomic writes.
 - `env.get(name)` for reading a process environment variable without launching a shell.
 - `http` for optional synchronous requests and bounded pull-based streaming through libcurl; see [HTTP and API Requests](reference/HTTP.md) and [HTTP Streaming](reference/HTTP-STREAMING.md).
 - `terminal` for line-oriented console input/output, and `tui` for raw-key terminal applications; see [Terminal UI](tui.md).
+- `ansi` for composable ANSI styles, colors, cursor movement, and screen sequences without initializing `tui`; see the [ANSI reference](reference/ANSI.md).
 - `voice` for local audio playback and callback-backed HTTP stream playback through SDL2_mixer; see [Voice and Audio Playback](voice-audio.md).
 
 The namespaces do not all have the same maturity. Basic language operations and experimental additions should be evaluated separately. HTTP streaming, environment access, Voice/audio, and raw-key TUI are optional additions and are outside the stable-core compatibility guarantee.
+
+## Random values
+
+Import `std.random` to use `random.integer(minimum, maximum)`, `random.decimal()`, `random.boolean()`, and `random.seed(value)`. Integer bounds are inclusive; decimal values are in `[0.0, 1.0)`. Seeding makes sequences reproducible for tests and simulations. The xorshift64* generator is not cryptographically secure and must not be used for passwords, tokens, or keys. See the [random module reference](reference/random.md).
 
 ## Strings and parsing
 
@@ -45,8 +52,21 @@ YLang 2.3 adds immutable raw-text builders. The [JSON reference](reference/JSON.
 
 The JSON API represents a document and extracted values as JSON text held in owned strings; it does not create a dynamic object tree. For input containing duplicate object keys, getters return the first value; `json.set` replaces that key and removes later duplicates, while `json.remove` removes all copies. Use `json.parse` or `json.valid` before trusting input, check optional keys with `json.has`, and inspect `json.last_error()` after a failed lookup or typed conversion.
 
-YLang 2.2.0 provides parsing, accessors, escaping, and pretty-printing. The immutable builders `json.object`, `json.array`, `json.set`, `json.remove`, and `json.push` are additions in the unreleased 2.3 development line. Builder values must be valid raw JSON fragments; use `json.escape` to construct a JSON string literal. Each builder returns a new owned string rather than mutating the original. See the [JSON reference](reference/JSON.md) for limits and exact behavior.
+YLang 2.2.0 introduced parsing, accessors, escaping, and pretty-printing. YLang 2.3.0 adds the immutable builders `json.object`, `json.array`, `json.set`, `json.remove`, and `json.push`. Builder values must be valid raw JSON fragments; use `json.escape` to construct a JSON string literal. Each builder returns a new owned string rather than mutating the original. See the [JSON reference](reference/JSON.md) for limits and exact behavior.
 
+## Owned dynamic arrays (2.4 C-backend subset)
+
+The 2.4 development branch adds an initial Array<int> API:
+
+- array.new(capacity) creates an empty owned array.
+- array.push(values, value) appends an integer.
+- array.get(values, index) reads an element with a runtime bounds check.
+- array.set(values, index, value) updates an existing element.
+- array.resize(values, length) changes the logical length and zero-initializes new elements.
+- array.length(values) returns the number of elements.
+- array.free(values) releases the array and consumes its owner.
+
+The array is move-only. Declare a binding with mut before calling push, set, or resize, and use move(values) to transfer ownership to another binding, a function, or a return value. Local owners are cleaned up when their scope exits. This API currently stores int values only and is supported only by the C backend. It is not the general Array<T> / slice system proposed by the broader roadmap; Array<float>, dynamic slices, nested arrays, and arrays in globals or aggregate fields remain unsupported.
 ## HTTP requests
 
 The HTTP namespace is an experimental integration and may require libcurl at build or runtime. Network access introduces failures that ordinary local calculations do not have: a server can be unreachable, return an error status, send unexpected content, or redirect a request.
@@ -55,7 +75,7 @@ Read [HTTP and API Requests](reference/HTTP.md) and the [Security Model](referen
 
 ## Backend and platform support
 
-Do not assume every standard-library call is supported by the experimental NASM backend. The C backend remains the broad-coverage default. A source file that checks successfully may still encounter backend-specific restrictions during code generation.
+The C backend is the only supported code-generation backend. A source file that checks successfully may still encounter native compiler or platform-specific build restrictions.
 
 For a library feature that matters to your project:
 
@@ -74,3 +94,28 @@ GUI, Game2D, and Voice are optional and have their own SDL2 requirements. Voice 
 ## Practice
 
 Write a small program that converts a string containing an integer into a numeric value using the documented helper. Test both valid and invalid text. Then choose one path or environment operation and document what happens when its input is missing or unexpected.
+
+## Writing standard-library modules in 2.4
+
+The 2.4 development syntax uses the same function form in application code and standard-library source modules. Put the return type before the function name, and put each parameter name before its type:
+
+```ylang
+fn bool path_exists(path: string) {
+    return io.file_exists(path);
+}
+
+fn void print_message(message: string) {
+    terminal.write_line(message);
+}
+```
+
+Bindings are explicit: use `let name: Type` for immutable locals, `mut name: Type` for reassigned locals, and `const LIMIT: int` for compile-time constants. Do not mix the 2.3 declaration form (`function name(Type value) -> Type`) with the 2.4 form. The 2.3 stable language specification remains unchanged; see the 2.4 syntax RFC and release roadmap for the development contract.
+
+## Unicode scalar helpers
+
+YLang 2.4 adds the built-in `chr` type for Unicode scalar values. `char` remains a one-byte ASCII-oriented type.
+
+- `std::chr(code: int): chr` validates and converts a Unicode code point. Valid values are 0 through U+10FFFF, excluding U+D800–U+DFFF.
+- `std::ord(value: chr): int` returns the code point.
+
+Printing a `chr` writes its UTF-8 encoding. These helpers are built into the compiler/runtime and do not require a TUI import.

@@ -15,7 +15,7 @@ Make YLang 2.3 a dependable, polished minor release: improve the existing compil
 - Preserve stable language behavior and produce deterministic diagnostics.
 - Review HTTP header/body handling, buffer boundaries, path handling, and process invocation.
 - Add focused regression fixtures for every accepted fix.
-- Keep backend limitations explicit; do not claim C/NASM parity where a feature is unsupported.
+- Keep backend limitations explicit; do not claim unsupported backend parity.
 
 ### 2. Standard library maturity
 - JSON: parser, validation, accessors, formatting, and immutable raw-text object/array builders; validation passed for the release candidate.
@@ -86,13 +86,12 @@ The following acceptance gates were verified for the release candidate before st
 
 - Integrated in the 2.3 release branch: YTilawa app removal, homepage/TUI design refresh, bounded diagnostics and module loading with root-file size rejection before allocation and imported-source NUL rejection, HTTP header underflow guard with an exact-boundary loopback fixture, immutable JSON builders with duplicate-key replacement, parser recovery for braced and unbraced nesting, fail-closed C generation diagnostics, and CLI help/version subcommands.
 - Additional hardening on `main`: CLI rejects unused/duplicate/empty options and supports subcommand help; HTTP streaming propagates poll/resume/read errors, preserves specific callback diagnostics, guards task/stream handle ID overflow, and status/header getters wait for final response metadata without consuming the body; POSIX TUI cleanup restores terminal state on termination signals and initialization refuses redirected stdout. The benchmark report now records CPU/architecture and effective optimization metadata.
-- NASM output generation now removes incomplete assembly files after an emission or final write failure, matching the C backend's fail-closed artifact behavior.
 - Synchronous, task-based, and streaming HTTP clients now use the same `YLang/2.3` User-Agent; redirect safety recognizes the permitted `Content-Type` field name case-insensitively, with a lowercase-header regression fixture.
 - The C backend now formats `http_stream` handles consistently in `print` and f-strings; the HTTP integration fixture covers both output paths.
 - String and f-string text now reject escaped NUL bytes at compile time, preventing silent truncation in the NUL-terminated runtime string representation; `char` still supports the zero byte.
 - Runtime string boundaries also reject NUL bytes from `io.read_line`, formatting, and buffered HTTP/task responses; binary response bodies use the streaming byte-buffer API.
 - Text-oriented HTTP stream reads reject NUL-containing chunks with a retrievable stream error; the byte-buffer stream API remains lossless for arbitrary binary payloads.
-- POSIX C and NASM builds now stage executables in private directories beside the destination and atomically publish only successful output; failed compiler/linker runs leave existing binaries untouched.
+- POSIX C builds stage executables in private directories beside the destination and atomically publish only successful output; failed compiler runs leave existing binaries untouched.
 - `json.escape` now enforces the 16 MiB generated-output ceiling after accounting for quote and control-byte expansion; invalid UTF-8 string/key and exact/overflow output fixtures are added.
 - Stable publication now waits for both configured CircleCI job contexts and evaluates the newest status for each context, avoiding premature success from the first completed job or stale failed reruns.
 - Binary buffer freeing now invalidates nested descendant slices and releases their handle slots together; the dynamic-buffer fixture now covers nested invalidation and stale-handle rejection, and passes in the local GCC/Clang/sanitizer suites.

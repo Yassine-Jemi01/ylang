@@ -1,0 +1,15 @@
+fn int integer(minimum: int, maximum: int) {
+    return random.integer(minimum, maximum);
+}
+
+fn float decimal() {
+    return random.float();
+}
+
+fn bool boolean() {
+    return random.bool();
+}
+
+fn void seed(value: int) {
+    random.seed(value);
+}

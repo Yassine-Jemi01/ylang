@@ -1,5 +1,5 @@
-function main() -> int {
-    let int values[] = [4, 8, 12];
+fn int main() {
+    let values: int[3] = [4, 8, 12];
     print(values[3]);
     return 0;
 }

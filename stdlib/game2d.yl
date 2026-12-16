@@ -1,15 +1,15 @@
 /*
- * YLang 2D helpers — experimental first milestone.
- * This module requires the optional SDL2 GUI runtime when linked.
+ * YLang 2D helpers — 2.4 SDL2-backed first milestone.
+ * The documented Linux headless lifecycle is covered by the GUI runtime smoke test. This module requires the optional SDL2 GUI runtime when linked.
  */
 
-let int game2d_previous_tick = 0;
+mut game2d_previous_tick: int = 0;
 
-function game2d_open(string title, int width, int height) -> bool {
-    if (not gui.init()) {
+fn bool game2d_open(title: string, width: int, height: int) {
+    if (!gui.init()) {
         return false;
     }
-    if (not gui.create_window(title, width, height)) {
+    if (!gui.create_window(title, width, height)) {
         gui.close();
         gui.shutdown();
         return false;
@@ -18,72 +18,67 @@ function game2d_open(string title, int width, int height) -> bool {
     return true;
 }
 
-function game2d_begin_frame(int red, int green, int blue) -> bool {
-    if (not gui.poll()) {
+fn bool game2d_begin_frame(red: int, green: int, blue: int) {
+    if (!gui.poll()) {
         return false;
     }
     return gui.clear(red, green, blue);
 }
 
-function game2d_draw_rect(int x, int y, int width, int height,
-                          int red, int green, int blue) -> bool {
+fn bool game2d_draw_rect(x: int, y: int, width: int, height: int, red: int, green: int, blue: int) {
     return gui.draw_rect(x, y, width, height, red, green, blue);
 }
 
-function game2d_end_frame() -> bool {
+fn bool game2d_end_frame() {
     return gui.present();
 }
 
-function game2d_last_error() -> string {
+fn string game2d_last_error() {
     return gui.last_error();
 }
 
-function game2d_key_down(string key) -> bool {
+fn bool game2d_key_down(key: string) {
     return gui.key_down(key);
 }
 
-function game2d_mouse_x() -> int {
+fn int game2d_mouse_x() {
     return gui.mouse_x();
 }
 
-function game2d_mouse_y() -> int {
+fn int game2d_mouse_y() {
     return gui.mouse_y();
 }
 
-function game2d_mouse_button_down(int button) -> bool {
+fn bool game2d_mouse_button_down(button: int) {
     return gui.mouse_button_down(button);
 }
 
-function game2d_ticks_ms() -> int {
+fn int game2d_ticks_ms() {
     return gui.ticks_ms();
 }
 
-function game2d_delta_ms() -> int {
-    let int current_tick = gui.ticks_ms();
-    let int delta = current_tick - game2d_previous_tick;
+fn int game2d_delta_ms() {
+    let current_tick: int = gui.ticks_ms();
+    let delta: int = current_tick - game2d_previous_tick;
     game2d_previous_tick = current_tick;
     return delta;
 }
 
-function game2d_close() -> void {
+fn void game2d_close() {
     gui.close();
     gui.shutdown();
 }
 
-function game2d_rects_overlap(int ax, int ay, int aw, int ah,
-                              int bx, int by, int bw, int bh) -> bool {
-    if (aw <= 0 or ah <= 0 or bw <= 0 or bh <= 0) {
+fn bool game2d_rects_overlap(ax: int, ay: int, aw: int, ah: int, bx: int, by: int, bw: int, bh: int) {
+    if (aw <= 0 || ah <= 0 || bw <= 0 || bh <= 0) {
         return false;
     }
-    return ax < bx + bw and ax + aw > bx and
-           ay < by + bh and ay + ah > by;
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
-function game2d_point_in_rect(int px, int py, int rx, int ry,
-                              int width, int height) -> bool {
-    if (width <= 0 or height <= 0) {
+fn bool game2d_point_in_rect(px: int, py: int, rx: int, ry: int, width: int, height: int) {
+    if (width <= 0 || height <= 0) {
         return false;
     }
-    return px >= rx and py >= ry and
-           px < rx + width and py < ry + height;
+    return px >= rx && py >= ry && px < rx + width && py < ry + height;
 }

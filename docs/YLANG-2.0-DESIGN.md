@@ -7,7 +7,7 @@ This document defines the order in which YLang 2.0 should grow. The guiding rule
 ## Goals
 
 - Keep YLang readable and approachable while making invalid states harder to express.
-- Make compiler diagnostics and behavior consistent across GCC/Clang C builds and the experimental NASM backend.
+- Make compiler diagnostics and behavior consistent across GCC/Clang C builds and the experimental historical assembly backend.
 - Define type, initialization, ownership, and error-handling semantics before exposing pointers or object-oriented features.
 - Ship reproducible compiler releases, a package format, documentation, and a minimal official website.
 
@@ -20,7 +20,7 @@ This document defines the order in which YLang 2.0 should grow. The guiding rule
 
 ## Backend strategy
 
-The C backend remains the default for broad language coverage; it emits C and invokes GCC/Clang. The NASM backend is experimental, restricted to Linux x86-64, and must reject unsupported constructs. YLang does not yet have a complete general-purpose native backend independent of GCC/Clang. The plan is to define a shared typed intermediate representation, keep backend capabilities explicit, and require differential output/exit-status tests for the subset supported by multiple backends. A future proof of concept may evaluate LLVM IR or direct machine-code generation; neither is promised for the 2.0 beta. See [BACKEND-ROADMAP.md](BACKEND-ROADMAP.md).
+The C backend remains the default for broad language coverage; it emits C and invokes GCC/Clang. The historical assembly backend is experimental, restricted to Linux x86-64, and must reject unsupported constructs. YLang does not yet have a complete general-purpose native backend independent of GCC/Clang. The plan is to define a shared typed intermediate representation, keep backend capabilities explicit, and require differential output/exit-status tests for the subset supported by multiple backends. A future proof of concept may evaluate LLVM IR or direct machine-code generation; neither is promised for the 2.0 beta. See [BACKEND-ROADMAP.md](BACKEND-ROADMAP.md).
 
 ## Milestone 0 — Compiler correctness
 
@@ -29,7 +29,7 @@ Before new type syntax:
 1. Make definite-initialization analysis consistent for assignments, compound assignments, increment/decrement, branches, and loops.
 2. Add regression tests for each diagnostic and valid programs near those boundaries.
 3. Test the C backend with GCC and Clang; run AddressSanitizer and UndefinedBehaviorSanitizer in CI where supported.
-4. Keep the NASM backend explicitly experimental until its supported-language matrix and parity tests are clear.
+4. Keep the historical assembly backend explicitly experimental until its supported-language matrix and parity tests are clear.
 5. Run generated executables and compare output and exit status; a successful build alone does not prove runtime correctness.
 
 Acceptance criteria:
@@ -69,7 +69,7 @@ Required rules:
 - Duplicate fields and duplicate type declarations are rejected.
 - Copy/value semantics must be documented before structs can be passed, returned, or nested.
 - Recursive by-value fields are rejected unless a later indirection type makes their size finite.
-- Structs must not be accepted by the NASM backend until layout and field operations are implemented there.
+- Structs must not be accepted by the historical assembly backend until layout and field operations are implemented there.
 
 Then add enums with exhaustive matching. Do not add pattern matching syntax until exhaustiveness and unreachable-case rules are specified.
 
@@ -159,7 +159,7 @@ YSPM remains a Linux-only optional distribution path. The ordinary source build 
 
 ## Milestone 7 — Native Windows support (required for 2.0)
 
-The target is native 64-bit Windows using MinGW-w64. MSVC is not part of the first portability milestone. The C backend stays the default; NASM remains Linux x86-64-only.
+The target is native 64-bit Windows using MinGW-w64. MSVC is not part of the first portability milestone. The C backend stays the default; historical assembly backend remains Linux x86-64-only.
 
 The Windows release gate must build the compiler and SDL2 GUI runtime, build and run a native executable, cover relative imports, and verify standard input. These smoke tests establish an initial supported path, not complete Windows feature parity. Continue expanding platform-specific tests after the first milestone.
 
@@ -171,7 +171,7 @@ The website and docs must describe tested behavior rather than the roadmap alone
 - Installation on Linux, macOS, and experimental native Windows.
 - YSPM .yspkg installation, Linux-only scope, package metadata, and external build prerequisites.
 - The Game2D API, SDL2 prerequisites, install instructions, and a runnable game example.
-- Current C/NASM backend limitations and the future compiler roadmap.
+- Current C/historical assembly backend limitations and the future compiler roadmap.
 
 The minimal Game2D acceptance target is the ability to build and run at least one simple playable 2D game from YLang source. The current Dodge sample demonstrates frame timing, keyboard movement, rectangle drawing, collision detection, and a score. This is a small learning/prototyping library, not a full Pygame replacement.
 
@@ -183,7 +183,7 @@ The following remain future work and are not release blockers for the first 2.0 
 
 ## Milestone 9 — LLVM and independent native compiler (future releases)
 
-Do not attempt to finish LLVM as part of the current 2.0 release gate. Keep the existing C backend as the broad-coverage reference path and NASM as an experimental Linux x86-64 backend. In later releases, introduce a documented typed, backend-neutral IR and evaluate LLVM IR/object output against direct code generation. Expand a backend only when its output and exit status pass differential tests against the reference behavior.
+Do not attempt to finish LLVM as part of the current 2.0 release gate. Keep the existing C backend as the broad-coverage reference path and historical assembly backend as an experimental Linux x86-64 backend. In later releases, introduce a documented typed, backend-neutral IR and evaluate LLVM IR/object output against direct code generation. Expand a backend only when its output and exit status pass differential tests against the reference behavior.
 
 ## CI and release gates
 
@@ -192,7 +192,7 @@ Every pull request:
 - Runs unit/integration tests and verifies expected output and exit codes.
 - Runs sanitizers where available.
 - Runs compile-fail tests and checks stable diagnostic codes.
-- Tests NASM only on supported Linux x86_64 runners with NASM and binutils installed.
+- Tests historical assembly backend only on supported Linux x86_64 runners with historical assembly backend and binutils installed.
 - Builds and inspects the YSPM Linux package using a pinned YSPM source revision.
 - Checks Game2D source compilation and links the playable example when SDL2 is available.
 - Checks formatting, website links, and generated runtime artifacts.
@@ -214,7 +214,7 @@ These documents are references for principles, not specifications to copy wholes
 
 ## Decision log
 
-- Keep the current C backend as the stable baseline while experimental NASM support is incomplete.
+- Keep the current C backend as the stable baseline while experimental historical assembly backend support is incomplete.
 - Implement struct as the first aggregate type; do not conflate structs with classes.
 - Specify ownership and lifetime rules before safe pointers.
 - Prefer explicit errors (Result) over hidden failure states, but keep Result syntax out of scope until implemented.

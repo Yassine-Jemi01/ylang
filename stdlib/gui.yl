@@ -1,0 +1,22 @@
+fn bool init() { return gui.init(); }
+fn bool create_window(title: string, width: int, height: int) {
+    return gui.create_window(title, width, height);
+}
+fn bool poll() { return gui.poll(); }
+fn bool key_down(key: string) { return gui.key_down(key); }
+fn int mouse_x() { return gui.mouse_x(); }
+fn int mouse_y() { return gui.mouse_y(); }
+fn bool mouse_button_down(button: int) {
+    return gui.mouse_button_down(button);
+}
+fn int ticks_ms() { return gui.ticks_ms(); }
+fn bool clear(red: int, green: int, blue: int) {
+    return gui.clear(red, green, blue);
+}
+fn bool draw_rect(x: int, y: int, width: int, height: int, red: int, green: int, blue: int) {
+    return gui.draw_rect(x, y, width, height, red, green, blue);
+}
+fn bool present() { return gui.present(); }
+fn string last_error() { return gui.last_error(); }
+fn void close() { gui.close(); }
+fn void shutdown() { gui.shutdown(); }

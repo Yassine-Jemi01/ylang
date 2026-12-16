@@ -55,7 +55,7 @@ YLang diagnostics include stable codes to help users search documentation and re
 | E2045 | An explicit conversion received an unsupported source type. | Check the conversion function's accepted input type. |
 | E2050 | `print` received a `void` expression. | Print a value, or change the function to return one. |
 | E2051 | An `if`, `while`, or `for` condition is not boolean. | Use a boolean expression. |
-| E2052 | `break` or `continue` appears outside a loop. | Place it inside a loop. |
+| E2052 | `break` appears outside a loop/switch or `continue` appears outside a loop. | Place `break` inside a loop or switch, and `continue` inside a loop. |
 | E2053 | A non-void function return omits a value. | Return a value of the declared type. |
 | E2054 | A void function returns a value. | Use `return;` or change the return type. |
 | E2055 | Function return type mismatch. | Return the declared type. |
@@ -102,7 +102,15 @@ YLang diagnostics include stable codes to help users search documentation and re
 | E2131 | Wrong number of Voice function arguments. | Follow the Voice function's documented signature. |
 | E2132 | Voice function argument type mismatch. | Pass values of the types required by the Voice API. |
 | E2133 | Binary I/O argument type mismatch. | Pass a string path, integer offset/value, or integer stream handle as documented. |
-| E2134 | Invalid byte conversion. | Pass one integer in the inclusive range 0..255 to `byte(value)`. |
+| E2134 | Invalid fixed-width integer or byte conversion argument. | Pass one integer value to a fixed-width constructor; the runtime checks whether it fits the target type. |
 | E2135 | Binary buffer is not a byte array. | Pass a named `byte[]` variable to a buffer or streaming operation. |
+| E2155 | Bitwise operator operands are not valid `int` values. | Use `&`, `|`, `^`, `<<`, and `>>` with two integer operands, or `~` with one integer operand. Shift counts must be 0–63. |
+| E2170 | Raw pointer offset is outside an `unsafe` block. | Place `ptr.offset(...)` inside `unsafe { ... }` and ensure the result stays within the same object or one-past it. |
+| E2180 | `switch` selector is not a supported integer or enum type. | Use `int`, `byte`, a supported fixed-width integer through `u32`, or a declared enum. |
+| E2181 | A `switch` contains more than one `default` arm. | Keep at most one `default:` label. |
+| E2182 | A `switch` case label is incompatible with its selector. | Use a constant integer for an integer selector or a variant from the same enum. |
+| E2183 | A `switch` case label is not a compile-time integer constant. | Use an integer literal, constant integer expression, or enum variant. |
+| E2184 | A `switch` case value is outside the selector type's range. | Choose a representable value for the selector type. |
+| E2185 | A `switch` case value is duplicated. | Give each case a distinct constant value. |
 
 Runtime arithmetic and bounds failures currently use descriptive text rather than compiler error codes. Runtime source line and function attribution are not yet implemented.
