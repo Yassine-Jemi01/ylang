@@ -1721,10 +1721,20 @@ static ImportDecl *parse_module_import(Parser *p, Token import_token)
         if (alias.length != 0U) import->module_alias = token_copy(p->compiler, alias);
     } else {
         const char *base = import->path;
-        for (const char *at = import->path; *at; at++)
-            if (*at == '.' || *at == '/' || *at == '\\') base = at + 1;
-        size_t length = strlen(base);
-        if (length > 3U && strcmp(base + length - 3U, ".yl") == 0) length -= 3U;
+        size_t path_length = strlen(import->path);
+        /* Strip a source-file extension before splitting dotted module paths;
+           otherwise "./helpers.yl" would incorrectly infer the alias "yl". */
+        if (path_length >= 3U &&
+            strcmp(import->path + path_length - 3U, ".yl") == 0) {
+            path_length -= 3U;
+        }
+        for (size_t i = 0; i < path_length; i++) {
+            if (import->path[i] == '.' || import->path[i] == '/' ||
+                import->path[i] == '\\') {
+                base = import->path + i + 1U;
+            }
+        }
+        size_t length = (size_t)((import->path + path_length) - base);
         if (length == 0U)
             diagnostic(p->compiler, import->token, "error", "E1020",
                        "Could not infer a local name for this module.",
