@@ -2199,11 +2199,11 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
                 emit_indent(out, indent + 2U);
                 if (arm->is_default) {
                     fputs("default:\n", out);
+                } else if (arm->constant_value == INT64_MIN) {
+                    fputs("case INT64_MIN:\n", out);
                 } else {
-                    uint64_t bits = 0U;
-                    memcpy(&bits, &arm->constant_value, sizeof(bits));
-                    fprintf(out, "case ((int64_t)UINT64_C(0x%016llX)):\n",
-                            (unsigned long long)bits);
+                    fprintf(out, "case INT64_C(%lld):\n",
+                            (long long)arm->constant_value);
                 }
                 emit_control_body(ctx, arm->body, indent + 2U);
                 emit_indent(out, indent + 2U);
