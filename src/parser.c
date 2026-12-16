@@ -1226,6 +1226,11 @@ static Stmt *parse_switch_after_keyword(Parser *p, Token token)
         Token arm_token = p->current;
         SwitchArm *arm = arena_alloc(&p->compiler->arena, sizeof(*arm));
         arm->token = arm_token;
+        arm->label = NULL;
+        arm->body = NULL;
+        arm->constant_value = 0;
+        arm->is_constant = false;
+        arm->is_default = false;
         if (match(p, TOKEN_CASE)) {
             arm->label = parse_expression(p);
             consume(p, TOKEN_COLON, "Expected ':' after switch case value.",
