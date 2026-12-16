@@ -2979,3 +2979,18 @@ if ./build/ylang check build/tuple-nested-invalid-index.yl > build/tuple-nested-
     exit 1
 fi
 grep -Fq "Tuple element index is out of range" build/tuple-nested-invalid-index.out
+
+
+# Owned aggregate values are rejected in tuples until aggregate move/drop glue exists.
+cat > build/tuple-owned-array-reject.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(1);
+    let invalid: (Array<int>, int) = (values, 1);
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-owned-array-reject.yl > build/tuple-owned-array-reject.out 2>&1; then
+    echo "FAIL: tuple accepted an owned Array<int> element without aggregate drop glue" >&2
+    exit 1
+fi
+grep -Fq "This owning or borrowed value cannot currently be stored in a tuple." build/tuple-owned-array-reject.out
