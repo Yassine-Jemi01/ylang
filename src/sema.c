@@ -1105,6 +1105,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                 op == TOKEN_GREATER || op == TOKEN_GREATER_EQUAL) {
                 if (!(same_numeric_type(left, right) ||
                       (left == TYPE_CHAR && right == TYPE_CHAR) ||
+                      (left == TYPE_CHR && right == TYPE_CHR) ||
                       (is_string_type(left) && is_string_type(right)))) {
                     diagnostic(c, expr->token, "error", "E2035",
                                "Ordered comparisons require matching numeric types, two chars, or two strings.",
@@ -1685,9 +1686,9 @@ static YType check_expr(Checker *checker, Expr *expr)
                     expr->type = TYPE_INT;
                 } else {
                     if (arg_type != TYPE_INT && arg_type != TYPE_FLOAT && arg_type != TYPE_BOOL &&
-                        arg_type != TYPE_CHAR && arg_type != TYPE_BYTE && !is_string_type(arg_type) && arg_type != TYPE_ERROR)
+                        arg_type != TYPE_CHAR && arg_type != TYPE_CHR && arg_type != TYPE_BYTE && !is_string_type(arg_type) && arg_type != TYPE_ERROR)
                         diagnostic(c, expr->token, "error", "E2045", "to_string cannot convert this type.",
-                                   "Supported types are int, float, bool, char, byte, string, and owned_string.");
+                                   "Supported types are int, float, bool, char, chr, byte, string, and owned_string.");
                     expr->type = arg_type == TYPE_OWNED_STRING ?
                         TYPE_OWNED_STRING : TYPE_STRING;
                 }
