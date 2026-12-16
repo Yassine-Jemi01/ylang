@@ -2,7 +2,7 @@
 
 YLang's native Windows work targets 64-bit Windows with the MinGW-w64 toolchain. The Windows CI smoke job builds the compiler, builds the optional SDL2 GUI C runtime, compiles and runs a simple native program, verifies relative multi-file imports, and tests standard input.
 
-This is the first portability milestone, not a claim that every YLang feature has full Windows parity. NASM output remains Linux x86-64-only. MSVC is not a supported build toolchain for this milestone.
+This is the first portability milestone, not a claim that every YLang feature has full Windows parity. MSVC is not a supported build toolchain for this milestone.
 
 ## 1. Install MSYS2 and the toolchain
 
@@ -78,7 +78,6 @@ The initial GUI runtime supports one active window, event polling, keyboard/mous
 
 - Windows support is experimental and the CI smoke tests cover only a focused path through the compiler/runtime.
 - MSVC is not supported by this build recipe; use MinGW-w64 GCC.
-- The documented NASM backend subset is Linux x86-64-only and does not compile all language features.
 - Some developer tests and installation scripts still need platform-specific follow-up.
 - Installing YLang system-wide and packaging all optional runtime dependencies on Windows is still future work.
 
