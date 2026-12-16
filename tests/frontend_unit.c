@@ -57,6 +57,12 @@ static int test_lexer(void)
         }
     }
 
+    Lexer octal_character = lexer_init("'\\101'");
+    Token octal_token = lexer_next(&octal_character);
+    if (octal_token.type != TOKEN_CHAR || octal_token.length != 6U) {
+        return fail("lexer must consume up to three octal digits in a character escape");
+    }
+
     Lexer hex_character = lexer_init("'\\x42'");
     Token character = lexer_next(&hex_character);
     if (character.type != TOKEN_CHAR || character.length != 6U) {
