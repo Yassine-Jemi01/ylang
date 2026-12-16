@@ -69,6 +69,12 @@ static int test_lexer(void)
         return fail("lexer must consume two hexadecimal digits in a character escape");
     }
 
+    Lexer null_literal = lexer_init("null");
+    Token null_token = lexer_next(&null_literal);
+    if (null_token.type != TOKEN_NULL || strcmp(token_type_name(null_token.type), "NULL") != 0) {
+        return fail("null must tokenize as a dedicated keyword");
+    }
+
     Lexer bad_comment = lexer_init("/* never closed");
     Token error = lexer_next(&bad_comment);
     if (error.type != TOKEN_ERROR || !error.message ||
