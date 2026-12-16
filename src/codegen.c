@@ -1677,8 +1677,8 @@ static void emit_print_value(FILE *out, Expr *expr, unsigned indent)
             fputs("printf(\"%c\", (int)(", out); emit_expr_to_file(out, expr);
             fputs("));\n", out); break;
         case TYPE_CHR:
-            fputs("fputs(yl_chr_to_utf8((uint32_t)(", out); emit_expr_to_file(out, expr);
-            fputs(")), stdout);\n", out); break;
+            fputs("yl_chr_write((uint32_t)(", out); emit_expr_to_file(out, expr);
+            fputs("));\n", out); break;
         case TYPE_BYTE:
             fputs("printf(\"%u\", (unsigned)(", out); emit_expr_to_file(out, expr);
             fputs("));\n", out); break;
