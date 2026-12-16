@@ -668,6 +668,9 @@ static void emit_fstring_expr(StringBuilder *sb, Expr *expr)
                 case TYPE_BOOL:
                     sb_append(&args, "yl_boolstr("); emit_expr(&args, embedded); sb_append(&args, ")");
                     break;
+                case TYPE_CHR:
+                    sb_append(&args, "yl_chr_to_utf8((uint32_t)("); emit_expr(&args, embedded); sb_append(&args, "))");
+                    break;
                 case TYPE_CHAR:
                     sb_append(&args, "(int)("); emit_expr(&args, embedded); sb_append(&args, ")");
                     break;
@@ -1183,6 +1186,7 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                     case TYPE_FLOAT: sb_append(sb, "yl_to_string_float("); emit_expr(sb, arg); sb_append(sb, ")"); break;
                     case TYPE_BOOL: sb_append(sb, "yl_boolstr("); emit_expr(sb, arg); sb_append(sb, ")"); break;
                     case TYPE_CHAR: sb_append(sb, "yl_to_string_char("); emit_expr(sb, arg); sb_append(sb, ")"); break;
+                    case TYPE_CHR: sb_append(sb, "yl_chr_to_utf8((uint32_t)("); emit_expr(sb, arg); sb_append(sb, "))"); break;
                     case TYPE_BYTE: sb_append(sb, "yl_to_string_int((int64_t)("); emit_expr(sb, arg); sb_append(sb, "))"); break;
                     case TYPE_I8:
                     case TYPE_I16:
