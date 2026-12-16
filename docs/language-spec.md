@@ -131,6 +131,20 @@ let int inverted = ~0; // -1
 let int shifted = flags << 2;
 ```
 
+### Null raw pointers
+
+The `null` literal represents an empty raw pointer. It is intentionally restricted to the existing `*int` and `*mut int` pointer types: it must receive its type from a pointer declaration or assignment, and it can be compared with a pointer using `==` or `!=`. It is not a general nullable value and cannot initialize integers, strings, structs, arrays, or other types. Dereferencing, writing through, or offsetting a null pointer remains unsafe and invalid at runtime; check a pointer against `null` before using it.
+
+```yl
+fn int main() {
+    let mut pointer: *int = null;
+    if (pointer == null) {
+        print("empty");
+    }
+    return 0;
+}
+```
+
 ### Tuple values — bounded C-backend subset
 
 Tuple values group two or more values in a positional, value-type aggregate:
