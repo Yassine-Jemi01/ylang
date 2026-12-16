@@ -1,5 +1,5 @@
-function main() -> int {
-    let string name = "YLang";
+fn int main() {
+    let name: string = "YLang";
     print(f"Hello from {missing}!");
     return 0;
 }
