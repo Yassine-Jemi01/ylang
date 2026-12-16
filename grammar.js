@@ -26,6 +26,7 @@ module.exports = grammar({
       $.for_statement,
       $.loop_statement,
       $.match_statement,
+      $.switch_statement,
       $.return_statement,
       $.break_statement,
       $.continue_statement,
@@ -86,6 +87,12 @@ module.exports = grammar({
     loop_statement: $ => seq("loop", $.block),
     match_statement: $ => seq("match", "(", $._expression, ")", "{",
       repeat($.match_arm), "}"),
+    switch_statement: $ => seq("switch", "(", field("value", $._expression), ")", "{",
+      repeat($.switch_arm), "}"),
+    switch_arm: $ => choice(
+      seq("case", field("label", $._expression), ":", repeat($._statement)),
+      seq("default", ":", repeat($._statement))
+    ),
     match_arm: $ => seq(
       field("pattern", choice($.identifier, $.qualified_identifier, $.integer, $.string, "true", "false", "_")),
       "->", choice($.block, $._expression), optional(",")
