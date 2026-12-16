@@ -413,6 +413,7 @@ const char *type_name(YType type)
         case TYPE_U64: return "u64";
         case TYPE_RAW_PTR_INT: return "*int";
         case TYPE_MUT_RAW_PTR_INT: return "*mut int";
+        case TYPE_NULL: return "null";
         case TYPE_STRING: return "string";
         case TYPE_BORROWED_STRING: return "borrowed_string";
         case TYPE_OWNED_STRING: return "owned_string";
