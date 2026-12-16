@@ -363,6 +363,41 @@ case "$(uname -s)" in
         ;;
 esac
 
+# null is accepted only when a raw pointer type supplies its context.
+cat > build/null-pointer.yl <<'EOF'
+fn int main() {
+    let mut pointer: *int = null;
+    if (pointer == null) {
+        print("null");
+    }
+    let value: int = 42;
+    pointer = ptr.address_of(value);
+    if (pointer != null) {
+        print("valid");
+    }
+    pointer = null;
+    if (pointer == null) {
+        print("cleared");
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/null-pointer.yl >/dev/null
+./build/ylang build build/null-pointer.yl -o build/null-pointer >/dev/null
+[ "$(./build/null-pointer)" = "$(printf 'null\\nvalid\\ncleared')" ]
+
+cat > build/null-non-pointer.yl <<'EOF'
+fn int main() {
+    let value: int = null;
+    return value;
+}
+EOF
+if ./build/ylang check build/null-non-pointer.yl > build/null-non-pointer.out 2>&1; then
+    echo "FAIL: null was accepted for a non-pointer type" >&2
+    exit 1
+fi
+grep -Fq "Variable initializer type mismatch" build/null-non-pointer.out
+
 # Raw int pointers and unsafe blocks: positive C emission/deref/write and negative boundary checks.
 cat > build/raw-pointer.yl <<'EOF'
 function main() -> int {
