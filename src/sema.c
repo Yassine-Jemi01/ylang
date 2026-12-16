@@ -267,6 +267,13 @@ static bool is_raw_pointer_type(YType type)
     return type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT;
 }
 
+/* A mutable raw pointer may be viewed as an immutable pointer, never vice versa. */
+static bool is_pointer_compatible(YType target, YType source)
+{
+    return target == source ||
+           (target == TYPE_RAW_PTR_INT && source == TYPE_MUT_RAW_PTR_INT);
+}
+
 static bool is_string_type(YType type)
 {
     return type == TYPE_STRING || type == TYPE_BORROWED_STRING ||
@@ -914,6 +921,10 @@ static YType check_expr(Checker *checker, Expr *expr)
             if (right == TYPE_NULL && is_raw_pointer_type(target_type)) {
                 right = target_type;
                 right_expr->type = target_type;
+            } else if (is_pointer_compatible(target_type, right) &&
+                       target_type != right) {
+                right = target_type;
+                right_expr->type = target_type;
             }
             if (right != TYPE_ERROR && target_type != TYPE_ERROR && right != target_type) {
                 if (is_fixed_integer_type(target_type) &&
@@ -1131,6 +1142,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                 } else if (right == TYPE_NULL && is_raw_pointer_type(left)) {
                     right = left;
                     expr->as.binary.right->type = left;
+                }
+                if (is_pointer_compatible(left, right) && left != right) {
+                    right = left;
+                    expr->as.binary.right->type = left;
+                } else if (is_pointer_compatible(right, left) && left != right) {
+                    left = right;
+                    expr->as.binary.left->type = right;
                 }
                 bool comparable_string_pair = is_string_type(left) && is_string_type(right);
                 bool tuple_pair = left == right && ylang_type_is_tuple(c, left) &&
@@ -2065,6 +2083,10 @@ static YType check_expr(Checker *checker, Expr *expr)
                 checker->allow_array_name = previous_allow_array;
                 if (i >= shared || arg_type == TYPE_ERROR) continue;
                 VarDecl *param = function->params[i];
+                if (param->type == TYPE_RAW_PTR_INT && arg_type == TYPE_MUT_RAW_PTR_INT) {
+                    arg_type = TYPE_RAW_PTR_INT;
+                    arg->type = TYPE_RAW_PTR_INT;
+                }
                 if (is_fixed_integer_type(param->type) &&
                     (arg->kind == EXPR_INT || arg->kind == EXPR_UNARY) &&
                     fit_fixed_integer_literal(c, arg, param->type)) {
@@ -2428,6 +2450,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 if (init_type == TYPE_NULL && is_raw_pointer_type(var->type)) {
                     init_type = var->type;
                     var->initializer->type = var->type;
+                } else if (var->type == TYPE_RAW_PTR_INT &&
+                           init_type == TYPE_MUT_RAW_PTR_INT) {
+                    init_type = TYPE_RAW_PTR_INT;
+                    var->initializer->type = TYPE_RAW_PTR_INT;
                 }
                 if (init_type != TYPE_ERROR && init_type != var->type) {
                     char suggestion[256];
@@ -2717,6 +2743,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                      stmt->as.return_value->kind == EXPR_UNARY) &&
                     fit_fixed_integer_literal(c, stmt->as.return_value, expected)) {
                     actual = expected;
+                }
+                if (expected == TYPE_RAW_PTR_INT && actual == TYPE_MUT_RAW_PTR_INT) {
+                    actual = TYPE_RAW_PTR_INT;
+                    stmt->as.return_value->type = TYPE_RAW_PTR_INT;
                 }
                 if (expected == TYPE_VOID) {
                     diagnostic(c, stmt->token, "error", "E2054",
