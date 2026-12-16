@@ -351,6 +351,7 @@ static YType parse_type_impl(Parser *p)
     if (token_is(&token, "float")) return TYPE_FLOAT;
     if (token_is(&token, "bool")) return TYPE_BOOL;
     if (token_is(&token, "char")) return TYPE_CHAR;
+    if (token_is(&token, "chr")) return TYPE_CHR;
     if (token_is(&token, "byte")) return TYPE_BYTE;
     if (token_is(&token, "i8")) return TYPE_I8;
     if (token_is(&token, "i16")) return TYPE_I16;
@@ -400,6 +401,7 @@ const char *type_name(YType type)
         case TYPE_FLOAT: return "float";
         case TYPE_BOOL: return "bool";
         case TYPE_CHAR: return "char";
+        case TYPE_CHR: return "chr";
         case TYPE_BYTE: return "byte";
         case TYPE_I8: return "i8";
         case TYPE_I16: return "i16";
@@ -639,6 +641,36 @@ static Expr *parse_primary(Parser *p)
         Expr *expr = new_expr(p->compiler, EXPR_NAME, token);
         char *name = token_copy(p->compiler, token);
         expr->as.name.name = name;
+        /* The std namespace uses Rust-style :: qualification in 2.4. */
+        if (match(p, TOKEN_DOUBLE_COLON)) {
+            Token member = consume(p, TOKEN_IDENTIFIER,
+                "Expected a standard-library function after '::'.",
+                "Use std::chr(code) or std::ord(character).");
+            StringBuilder qualified;
+            sb_init(&qualified);
+            sb_append(&qualified, "std.");
+            sb_append_n(&qualified, member.start, member.length);
+            name = arena_strndup(&p->compiler->arena, qualified.data, qualified.length);
+            sb_destroy(&qualified);
+            expr->as.name.name = name;
+            if (match(p, TOKEN_LEFT_PAREN)) {
+                Expr *call = new_expr(p->compiler, EXPR_CALL, token);
+                call->as.call.name = name;
+                while (p->current.type != TOKEN_RIGHT_PAREN && p->current.type != TOKEN_EOF) {
+                    Expr *arg = parse_expression(p);
+                    append_ptr(p->compiler, (void ***)&call->as.call.args,
+                               &call->as.call.count, arg);
+                    if (!match(p, TOKEN_COMMA)) break;
+                }
+                consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after arguments.",
+                        "Add ')' after the last argument.");
+                return call;
+            }
+            diagnostic(p->compiler, member, "error", "E2003",
+                       "A standard-library namespace member must be called.",
+                       "Use std::chr(code) or std::ord(character).");
+            return new_expr(p->compiler, EXPR_ERROR, member);
+        }
         /* Namespaced standard-library calls use the familiar module.function form. */
         if (match(p, TOKEN_DOT)) {
             if (p->current.type == TOKEN_NUMBER) {
