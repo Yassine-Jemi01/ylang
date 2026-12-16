@@ -41,7 +41,7 @@ The [YLang Book](https://yassine-jemi01.github.io/ylang/learn/index.html) is a s
 
 ## Language design proposals
 
-The [future pointer and trait/composition design](docs/POINTERS-AND-COMPOSITION.md) describes the proposed general raw-pointer model and a lightweight alternative to class-based OOP. It is a design proposal, not a claim that the proposed syntax is already implemented.
+The [2.4 pointer and trait design](docs/POINTERS-AND-COMPOSITION.md) describes the proposed general raw-pointer model and a lightweight alternative to class-based OOP. It is a design proposal, not a claim that the proposed syntax is already implemented.
 
 ## Editor support
 
