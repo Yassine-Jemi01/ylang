@@ -219,6 +219,7 @@ struct SwitchArm {
     Expr *label;
     Stmt *body;
     int64_t constant_value;
+    bool is_constant;
     bool is_default;
 };
 
