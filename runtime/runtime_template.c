@@ -329,6 +329,53 @@ static const char *yl_move(const char **slot) {
     return value;
 }
 
+static uint32_t yl_chr(int64_t codepoint)
+{
+    if (codepoint < 0 || codepoint > INT64_C(0x10FFFF) ||
+        (codepoint >= INT64_C(0xD800) && codepoint <= INT64_C(0xDFFF))) {
+        yl_runtime_error("std::chr expects a valid Unicode scalar value");
+    }
+    return (uint32_t)codepoint;
+}
+
+static int64_t yl_ord(uint32_t character)
+{
+    if (character > UINT32_C(0x10FFFF) ||
+        (character >= UINT32_C(0xD800) && character <= UINT32_C(0xDFFF))) {
+        yl_runtime_error("std::ord received an invalid Unicode scalar value");
+    }
+    return (int64_t)character;
+}
+
+static const char *yl_chr_to_utf8(uint32_t character)
+{
+    char encoded[5];
+    size_t length = 0U;
+    if (character <= 0x7FU) {
+        encoded[length++] = (char)character;
+    } else if (character <= 0x7FFU) {
+        encoded[length++] = (char)(0xC0U | (character >> 6));
+        encoded[length++] = (char)(0x80U | (character & 0x3FU));
+    } else if (character <= 0xFFFFU &&
+               !(character >= 0xD800U && character <= 0xDFFFU)) {
+        encoded[length++] = (char)(0xE0U | (character >> 12));
+        encoded[length++] = (char)(0x80U | ((character >> 6) & 0x3FU));
+        encoded[length++] = (char)(0x80U | (character & 0x3FU));
+    } else if (character <= 0x10FFFFU) {
+        encoded[length++] = (char)(0xF0U | (character >> 18));
+        encoded[length++] = (char)(0x80U | ((character >> 12) & 0x3FU));
+        encoded[length++] = (char)(0x80U | ((character >> 6) & 0x3FU));
+        encoded[length++] = (char)(0x80U | (character & 0x3FU));
+    } else {
+        yl_runtime_error("cannot encode an invalid Unicode scalar value");
+    }
+    encoded[length] = '\0';
+    char *result = malloc(length + 1U);
+    if (!result) yl_runtime_error("out of memory");
+    memcpy(result, encoded, length + 1U);
+    return (const char *)yl_track(result, length + 1U);
+}
+
 static const char *yl_string_own(const char *value) {
     if (!value) yl_runtime_error("cannot clone a null string");
     size_t length = strlen(value);
