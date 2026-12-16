@@ -6,7 +6,7 @@ Status: partial implementation for C ABI external-function imports. C-library im
 
 Provide a small, explicit C ABI boundary so YLang programs can call native libraries, including Rust libraries compiled with `extern "C"`. The first implementation must be sufficient for the Water terminal bridge without exposing arbitrary native memory to ordinary YLang code.
 
-The C backend is the intended reference backend for a future FFI implementation. The documented NASM backend subset must reject external declarations with a stable diagnostic until it has an independently tested ABI implementation.
+The C backend is the only supported code-generation backend and is the reference path for FFI.
 
 ## 2. Design principles
 
@@ -63,7 +63,7 @@ All options are passed as individual process arguments. No shell interpolation o
 
 A normal program with no external declarations must build exactly as before and must not require any FFI library.
 
-The initial implementation should support the repository's existing GCC/Clang native driver. Platform-specific support must be tested rather than inferred. The NASM backend rejects FFI v1.
+The initial implementation should support the repository's existing GCC/Clang native driver. Platform-specific support must be tested rather than inferred.
 
 ## 6. C code generation
 
@@ -106,7 +106,6 @@ The implementation must add stable, source-located diagnostics for at least:
 - duplicate external declarations;
 - conflicting YLang and external function declarations;
 - invalid argument count or argument types;
-- external declarations used by the NASM backend;
 - invalid or missing linker configuration.
 
 ## 9. Required tests
@@ -116,7 +115,7 @@ The implementation must add stable, source-located diagnostics for at least:
 3. Build and run a tiny C shared/static library fixture from a YLang program.
 4. Verify that a non-FFI program builds without any extra library flags.
 5. Reject unsupported types and malformed declarations with stable diagnostic codes.
-6. Reject FFI programs on the NASM backend before assembly generation.
+6. Validate all FFI declarations and reject unsupported ABI types before C generation.
 7. Verify that linker arguments containing spaces are passed as single arguments and are never interpreted by a shell.
 8. Run the FFI fixture under ASan/UBSan where supported.
 
