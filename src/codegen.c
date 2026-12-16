@@ -127,6 +127,7 @@ static bool expr_has_side_effects(Expr *expr)
         case EXPR_INT:
         case EXPR_FLOAT:
         case EXPR_BOOL:
+        case EXPR_NULL:
         case EXPR_CHAR:
         case EXPR_STRING:
         case EXPR_NAME:
@@ -232,6 +233,7 @@ static void assign_expr_codegen_ids(Expr *expr, size_t *next_id)
         case EXPR_INT:
         case EXPR_FLOAT:
         case EXPR_BOOL:
+        case EXPR_NULL:
         case EXPR_CHAR:
         case EXPR_STRING:
         case EXPR_NAME:
@@ -403,6 +405,7 @@ static void emit_temp_declarations_expr(Compiler *compiler, FILE *out,
         case EXPR_INT:
         case EXPR_FLOAT:
         case EXPR_BOOL:
+        case EXPR_NULL:
         case EXPR_CHAR:
         case EXPR_STRING:
         case EXPR_NAME:
@@ -988,6 +991,9 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
             break;
         case EXPR_BOOL:
             sb_append(sb, expr->token.type == TOKEN_TRUE ? "true" : "false");
+            break;
+        case EXPR_NULL:
+            sb_append(sb, "NULL");
             break;
         case EXPR_CHAR: {
             unsigned char *bytes = NULL;
