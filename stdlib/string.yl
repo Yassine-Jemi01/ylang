@@ -1,13 +1,13 @@
-function length(string value) -> int { return string.length(value); }
-function own(string value) -> owned_string { return string.own(value); }
-function contains(string value, string needle) -> bool { return string.contains(value, needle); }
-function starts_with(string value, string prefix) -> bool { return string.starts_with(value, prefix); }
-function ends_with(string value, string suffix) -> bool { return string.ends_with(value, suffix); }
-function concat(string left, string right) -> string { return string.concat(left, right); }
-function replace(string value, string needle, string replacement) -> string {
+fn int length(value: string) { return string.length(value); }
+fn owned_string own(value: string) { return string.own(value); }
+fn bool contains(value: string, needle: string) { return string.contains(value, needle); }
+fn bool starts_with(value: string, prefix: string) { return string.starts_with(value, prefix); }
+fn bool ends_with(value: string, suffix: string) { return string.ends_with(value, suffix); }
+fn string concat(left: string, right: string) { return string.concat(left, right); }
+fn string replace(value: string, needle: string, replacement: string) {
     return string.replace(value, needle, replacement);
 }
-function upper(string value) -> string { return string.upper(value); }
-function lower(string value) -> string { return string.lower(value); }
-function parse_int(string value) -> int { return string.parse_int(value); }
-function is_int(string value) -> bool { return string.is_int(value); }
+fn string upper(value: string) { return string.upper(value); }
+fn string lower(value: string) { return string.lower(value); }
+fn int parse_int(value: string) { return string.parse_int(value); }
+fn bool is_int(value: string) { return string.is_int(value); }
