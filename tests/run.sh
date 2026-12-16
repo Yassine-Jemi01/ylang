@@ -3206,3 +3206,69 @@ if ./build/ylang check build/tuple-owned-array-reject.yl > build/tuple-owned-arr
     exit 1
 fi
 grep -Fq "This owning or borrowed value cannot currently be stored in a tuple." build/tuple-owned-array-reject.out
+
+
+# Random standard module: inclusive integer bounds, [0, 1) floats, booleans,
+# and deterministic output after reseeding.
+cat > build/random-basic.yl <<'EOF'
+import std.random;
+
+fn int main() {
+    random.seed(12345);
+    let first: int = random.integer(10, 20);
+    let fraction: float = random.decimal();
+    let flag: bool = random.boolean();
+    if (first < 10 || first > 20) { return 1; }
+    if (fraction < 0.0 || fraction >= 1.0) { return 2; }
+    if (flag) { print("bool-ok"); } else { print("bool-ok"); }
+    random.seed(12345);
+    if (random.integer(10, 20) != first) { return 3; }
+    print("random-ok");
+    return 0;
+}
+EOF
+./build/ylang check build/random-basic.yl >/dev/null
+./build/ylang build build/random-basic.yl -o build/random-basic >/dev/null
+printf 'bool-ok\\nrandom-ok\\n' > build/random-basic.expected
+./build/random-basic > build/random-basic.out
+diff -u build/random-basic.expected build/random-basic.out
+
+cat > build/random-wrong-arity.yl <<'EOF'
+fn int main() {
+    random.int(1);
+    return 0;
+}
+EOF
+if ./build/ylang check build/random-wrong-arity.yl > build/random-wrong-arity.out 2>&1; then
+    echo "FAIL: random.int accepted the wrong arity" >&2
+    exit 1
+fi
+grep -Fq 'E2100' build/random-wrong-arity.out
+
+cat > build/random-wrong-type.yl <<'EOF'
+fn int main() {
+    random.int(1.0, 2);
+    return 0;
+}
+EOF
+if ./build/ylang check build/random-wrong-type.yl > build/random-wrong-type.out 2>&1; then
+    echo "FAIL: random.int accepted a non-integer argument" >&2
+    exit 1
+fi
+grep -Fq 'E2101' build/random-wrong-type.out
+
+cat > build/random-invalid-range.yl <<'EOF'
+fn int main() {
+    random.int(20, 10);
+    return 0;
+}
+EOF
+./build/ylang build build/random-invalid-range.yl -o build/random-invalid-range >/dev/null
+if ./build/random-invalid-range > build/random-invalid-range.out 2>&1; then
+    echo "FAIL: random.int accepted a minimum greater than its maximum" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq 'random.int minimum exceeds maximum' build/random-invalid-range.out
