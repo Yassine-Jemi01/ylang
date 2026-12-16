@@ -46,6 +46,17 @@ static int test_lexer(void)
         }
     }
 
+    Lexer logical_operators = lexer_init("true && false || !false");
+    const TokenType logical_expected[] = {
+        TOKEN_TRUE, TOKEN_AND, TOKEN_FALSE, TOKEN_OR, TOKEN_BANG, TOKEN_FALSE, TOKEN_EOF
+    };
+    for (size_t i = 0; i < sizeof(logical_expected) / sizeof(logical_expected[0]); i++) {
+        Token token = lexer_next(&logical_operators);
+        if (token.type != logical_expected[i]) {
+            return fail("symbolic logical operators must tokenize as &&, ||, and !");
+        }
+    }
+
     Lexer hex_character = lexer_init("'\\x42'");
     Token character = lexer_next(&hex_character);
     if (character.type != TOKEN_CHAR || character.length != 6U) {
