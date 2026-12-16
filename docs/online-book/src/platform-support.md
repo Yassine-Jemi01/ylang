@@ -6,9 +6,9 @@ Use this chapter as an overview, then read the linked platform guide and test th
 
 ## Linux
 
-Linux is a primary development platform for the C backend and the documented limited NASM x86-64 subset. GCC and Clang are supported C compiler choices. A compatible Linux x86-64 system can also install the optional YSPM package; see [YSPM Linux Packages](reference/YSPM.md).
+Linux is a primary development platform for the C backend. GCC and Clang are supported C compiler choices. A compatible Linux x86-64 system can also install the optional YSPM package; see [YSPM Linux Packages](reference/YSPM.md).
 
-For ordinary command-line programs, a C toolchain and Make are the main requirements. GUI/Game2D needs SDL2 development files and `pkg-config`. The NASM backend supports only its documented subset and does not provide parity with the C backend.
+For ordinary command-line programs, a C toolchain and Make are the main requirements. GUI/Game2D needs SDL2 development files and `pkg-config`.
 
 ## macOS
 
@@ -24,9 +24,9 @@ Read the [Windows Setup](reference/WINDOWS.md) guide for toolchain commands and 
 
 ## Backend coverage is separate from OS support
 
-The C backend is the default and broad-coverage route. The NASM backend is limited to its documented subset on supported Linux x86-64 systems. A platform having a working compiler does not mean that every backend is available there.
+The C17 backend is the only supported code-generation backend. A platform having a working compiler does not mean that every backend is available there.
 
-Similarly, a source file passing `check` does not guarantee that it can be built by every backend. Use `build` for the default C route and use only the supported assembly subset after checking the [Backend Roadmap](reference/BACKEND-ROADMAP.md).
+Similarly, a source file passing `check` does not guarantee that it can be built by every backend. Use `build` for the default C route and use the C backend after checking the [Backend Roadmap](reference/BACKEND-ROADMAP.md).
 
 ## A practical portability checklist
 
