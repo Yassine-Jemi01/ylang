@@ -2590,7 +2590,7 @@ diff -u tests/expected-terminal-input.txt build/terminal-input.stdout
 ./build/ylang check tests/ansi-module.yl >/dev/null
 ./build/ylang build tests/ansi-module.yl -o build/test-ansi-module >/dev/null
 ./build/test-ansi-module > build/ansi-module.out
-printf '\033[31mred\033[0m\\n\033[2J\033[H\\n\033[?25l\\n\033[?25h\\n\033[?1049h\\n\033[?1049l\\n' > build/ansi-module.expected
+printf '\033[31mred\033[0m\n\033[2J\033[H\n\033[?25l\n\033[?25h\n\033[?1049h\n\033[?1049l\n' > build/ansi-module.expected
 cmp build/ansi-module.expected build/ansi-module.out
 
 # Module loading must stop at the documented recursion-depth limit.
@@ -3072,7 +3072,7 @@ diff -u build/tuple-array.expected build/tuple-array.out
         type="($type, int)"
         i=$((i + 1))
     done
-    printf 'fn int main() {\\n    let value: %s = 0;\\n    return 0;\\n}\\n' "$type" \
+    printf 'fn int main() {\n    let value: %s = 0;\n    return 0;\n}\n' "$type" \
         > build/type-depth.yl
 }
 if ./build/ylang check build/type-depth.yl > build/type-depth.out 2>&1; then
