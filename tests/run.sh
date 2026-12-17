@@ -1032,6 +1032,37 @@ printf '73\\n' > build/raw-pointer-offset-roundtrip.expected
 ./build/raw-pointer-offset-roundtrip > build/raw-pointer-offset-roundtrip.out
 diff -u build/raw-pointer-offset-roundtrip.expected build/raw-pointer-offset-roundtrip.out
 
+# Shared and exclusive reference types are parsed and emitted as C pointer aliases.
+cat > build/reference-type-signatures.yl <<'EOF'
+fn int inspect(value: &int) {
+    return 7;
+}
+fn int update(value: &mut int) {
+    return 8;
+}
+fn int main() {
+    return 0;
+}
+EOF
+./build/ylang check build/reference-type-signatures.yl >/dev/null
+./build/ylang build build/reference-type-signatures.yl -o build/reference-type-signatures >/dev/null
+./build/reference-type-signatures
+
+# References to void and null are rejected at the type boundary.
+cat > build/invalid-void-reference.yl <<'EOF'
+fn int invalid(value: &void) {
+    return 0;
+}
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/invalid-void-reference.yl > build/invalid-void-reference.out 2>&1; then
+    echo "FAIL: a reference to void was accepted" >&2
+    exit 1
+fi
+grep -Fq "A reference must point to a concrete value type." build/invalid-void-reference.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
