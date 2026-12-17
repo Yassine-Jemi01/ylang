@@ -1466,6 +1466,19 @@ EOF
 [ "$(./build/copy-shared-reference)" = "17
 17 17" ]
 
+# Safe references cannot be stored in global bindings.
+cat > build/global-reference-rejected.yl <<'EOF'
+let const &int global_reference = null;
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/global-reference-rejected.yl > build/global-reference-rejected.out 2>&1; then
+    echo "FAIL: global safe reference was accepted" >&2
+    exit 1
+fi
+grep -Fq "References cannot be stored in global bindings." build/global-reference-rejected.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
