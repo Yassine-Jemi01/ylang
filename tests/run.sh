@@ -4972,3 +4972,20 @@ printf '1 42\n' > build/replace-array-through-reference.expected
 diff -u build/replace-array-through-reference.expected build/replace-array-through-reference.out
 grep -Fq "YLang dynamic array stats: live_arrays=0" build/replace-array-through-reference.err
 
+
+# A reference assignment must not silently copy another dynamic-array owner.
+cat > build/copy-array-through-reference.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(1);
+    mut replacement: Array<int> = array.new(1);
+    let reference: &mut Array<int> = &mut values;
+    *reference = replacement;
+    return 0;
+}
+EOF
+if ./build/ylang check build/copy-array-through-reference.yl > build/copy-array-through-reference.out 2>&1; then
+    echo "FAIL: dynamic-array ownership was copied through a reference" >&2
+    exit 1
+fi
+grep -Fq "Assigning an Array<int> variable copies ownership." build/copy-array-through-reference.out
+
