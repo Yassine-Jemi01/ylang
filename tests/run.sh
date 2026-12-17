@@ -670,6 +670,18 @@ if ./build/ylang check build/raw-pointer-owned-struct-reject.yl > build/raw-poin
 fi
 grep -Fq "E2163" build/raw-pointer-owned-struct-reject.out
 
+# Dynamic arrays own their storage and cannot be exposed as raw-pointer targets.
+cat > build/raw-pointer-owned-array-reject.yl <<'EOF'
+fn void invalid_array(value: *Array<int>) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-array-reject.yl > build/raw-pointer-owned-array-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted an owning dynamic array" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-owned-array-reject.out
+
 # Address creation rejects temporaries rather than returning dangling pointers.
 cat > build/raw-pointer-temporary-address-reject.yl <<'EOF'
 fn int make_value() {
