@@ -24,6 +24,7 @@ typedef struct {
     bool allow_array_name;
     Module *module;
     unsigned unsafe_depth;
+    bool allow_borrow_initializer;
 } Checker;
 
 static Scope *scope_new(Compiler *c, Scope *parent)
@@ -41,6 +42,22 @@ static VarDecl *scope_lookup(Scope *scope, const char *name)
         }
     }
     return NULL;
+}
+
+static void scope_release_borrows(Scope *scope)
+{
+    if (!scope) return;
+    for (size_t i = scope->count; i > 0U; i--) {
+        VarDecl *reference = scope->vars[i - 1U];
+        VarDecl *owner = reference->borrowed_from;
+        if (!owner) continue;
+        if (reference->is_mutable_reference) {
+            owner->mutably_borrowed = false;
+        } else if (owner->shared_borrows > 0U) {
+            owner->shared_borrows--;
+        }
+        reference->borrowed_from = NULL;
+    }
 }
 
 static bool scope_add(Checker *checker, Scope *scope, VarDecl *var)
@@ -825,6 +842,13 @@ static YType check_expr(Checker *checker, Expr *expr)
             }
             expr->as.name.name = var->name;
             expr->as.name.variable = var;
+            if (var->mutably_borrowed) {
+                diagnostic(c, expr->token, "error", "E2192",
+                           "Cannot access an owner while it is mutably borrowed.",
+                           "Use the active &mut reference, or end its lexical scope before accessing the owner again.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (var->moved) {
                 diagnostic(c, expr->token, "error", "E2110",
                            "This value was already moved and cannot be used again.",
@@ -931,6 +955,11 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
+            if (var->shared_borrows > 0U || var->mutably_borrowed) {
+                diagnostic(c, expr->token, "error", "E2200",
+                           "Cannot assign to a value while it is borrowed.",
+                           "End every reference binding that borrows this owner before assigning to it.");
+            }
             if (var->is_const) {
                 if (var->is_compile_time_const) {
                     diagnostic(c, expr->token, "error", "E2022",
@@ -994,7 +1023,75 @@ static YType check_expr(Checker *checker, Expr *expr)
                     return expr->type;
                 }
             }
+            if (op == TOKEN_AMPERSAND) {
+                if (!checker->allow_borrow_initializer) {
+                    diagnostic(c, expr->token, "error", "E2193",
+                               "A borrow must initialize a local reference binding in this stage.",
+                               "Write 'let reference: &T = &value;' or 'let reference: &mut T = &mut value;'.");
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                Expr *place = operand;
+                if (!place || place->kind != EXPR_NAME) {
+                    diagnostic(c, expr->token, "error", "E2194",
+                               "Borrowing currently requires a named local variable.",
+                               "Bind the value to a local variable before borrowing it.");
+                    (void)check_expr(checker, operand);
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                YType place_type = check_expr(checker, place);
+                VarDecl *owner = place->as.name.variable;
+                if (place_type == TYPE_ERROR || !owner || owner->is_global) {
+                    diagnostic(c, expr->token, "error", "E2194",
+                               "Borrowing requires an initialized local variable.",
+                               "Borrow a local value whose lifetime is controlled by the current function.");
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                if (expr->is_mutable_borrow) {
+                    if (owner->is_const) {
+                        diagnostic(c, expr->token, "error", "E2195",
+                                   "Cannot mutably borrow an immutable binding.",
+                                   "Declare the owner with 'let mut' before creating an '&mut' reference.");
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
+                    }
+                    if (owner->mutably_borrowed || owner->shared_borrows > 0U) {
+                        diagnostic(c, expr->token, "error", "E2196",
+                                   "Mutable borrow conflicts with an existing borrow.",
+                                   "End all existing borrows before creating an exclusive '&mut' reference.");
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
+                    }
+                    owner->mutably_borrowed = true;
+                } else {
+                    if (owner->mutably_borrowed) {
+                        diagnostic(c, expr->token, "error", "E2197",
+                                   "Shared borrow conflicts with an active mutable borrow.",
+                                   "End the mutable borrow before creating a shared '&' reference.");
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
+                    }
+                    owner->shared_borrows++;
+                }
+                expr->type = ylang_type_make_reference(c, place_type,
+                                                       expr->is_mutable_borrow);
+                return expr->type;
+            }
             YType right = check_expr(checker, operand);
+            if (op == TOKEN_STAR) {
+                YType referent = ylang_type_reference_element(c, right);
+                if (referent == TYPE_ERROR) {
+                    diagnostic(c, expr->token, "error", "E2198",
+                               "Safe dereference requires a YLang reference.",
+                               "Use '*' only with '&T' or '&mut T'; raw pointers require ptr.deref inside unsafe.");
+                    expr->type = TYPE_ERROR;
+                } else {
+                    expr->type = referent;
+                }
+                return expr->type;
+            }
             if (op == TOKEN_AWAIT) {
                 if (right != TYPE_HTTP_TASK && right != TYPE_ERROR) {
                     diagnostic(c, expr->token, "error", "E2123",
@@ -1485,6 +1582,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                     diagnostic(c, argument->token, "error", "E2113",
                                "move() cannot transfer a global or a borrowed string parameter.",
                                "Use move() on a local owned value, or on an owned function parameter.");
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                if (source->shared_borrows > 0U || source->mutably_borrowed) {
+                    diagnostic(c, argument->token, "error", "E2199",
+                               "Cannot move a value while it is borrowed.",
+                               "End every reference binding that borrows this owner before moving it.");
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
@@ -2473,6 +2577,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             checker->scope = scope_new(c, outer);
             for (size_t i = 0; i < stmt->as.block.count; i++)
                 check_stmt(checker, stmt->as.block.items[i]);
+            scope_release_borrows(checker->scope);
             checker->scope = outer;
             break;
         }
@@ -2501,7 +2606,9 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                            "Use a value type such as int, float, bool, char, or string.");
             }
             if (var->initializer) {
+                checker->allow_borrow_initializer = true;
                 YType init_type = check_expr(checker, var->initializer);
+                checker->allow_borrow_initializer = false;
                 if (is_fixed_integer_type(var->type) &&
                     var->initializer->kind == EXPR_INT) {
                     if (!fit_fixed_integer_literal(c, var->initializer, var->type)) {
@@ -2570,6 +2677,20 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                                "Use a literal or another expression supported by compile-time evaluation.");
                 }
                 var->initialized = true;
+                if (ylang_type_is_composite(c, var->type) &&
+                    ylang_type_reference_element(c, var->type) != TYPE_ERROR) {
+                    Expr *initializer = var->initializer;
+                    if (initializer && initializer->kind == EXPR_UNARY &&
+                        initializer->as.unary.op.type == TOKEN_AMPERSAND &&
+                        initializer->as.unary.right &&
+                        initializer->as.unary.right->kind == EXPR_NAME) {
+                        VarDecl *owner = initializer->as.unary.right->as.name.variable;
+                        var->borrowed_from = owner;
+                        var->is_reference_binding = true;
+                        var->is_mutable_reference =
+                            ylang_type_reference_is_mutable(c, var->type);
+                    }
+                }
             }
             (void)scope_add(checker, checker->scope, var);
             break;
