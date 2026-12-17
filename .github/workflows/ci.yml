@@ -34,7 +34,7 @@ jobs:
           brew list curl >/dev/null 2>&1 || brew install curl
           brew list pkg-config >/dev/null 2>&1 || brew install pkg-config
           brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
-          echo "PKG_CONFIG_PATH=$(brew --prefix curl)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$(brew --prefix sdl2_mixer)/lib/pkgconfig:$(brew --prefix sdl2)/lib/pkgconfig:$(brew --prefix curl)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
       - name: Select compiler
         id: compiler
         shell: bash
@@ -95,11 +95,14 @@ jobs:
           install: >-
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-SDL2_mixer
             mingw-w64-x86_64-curl
             mingw-w64-x86_64-pkgconf
             make
             python
+      - name: Install SDL2_mixer after repository refresh
+        run: |
+          pacman -Syy --noconfirm
+          pacman -S --needed --noconfirm mingw-w64-x86_64-SDL2_mixer
       - name: Verify generated runtime template
         run: make check-runtime-template PYTHON=python
       - name: Build compiler
