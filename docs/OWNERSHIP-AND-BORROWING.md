@@ -69,6 +69,8 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 - Copyable scalar values remain copied by value.
 - Owned strings and dynamic arrays remain move-only.
 - Moving an owner while it is borrowed is rejected.
+- Replacing an `owned_string` through `&mut owned_string` releases the previous value before storing the new owner; copying a borrowed view into an owner is rejected.
+- Replacing a dynamic-array owner through a reference remains restricted until its handle has dedicated replacement semantics.
 - Mutating or freeing an `Array<int>` while any reference to its owner is live is rejected.
 - Reinitializing a moved binding restores its initialized/owned state.
 - Owners are destroyed exactly once on normal scope exit, return, break, and continue.
