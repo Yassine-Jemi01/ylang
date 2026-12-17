@@ -994,11 +994,13 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
         int next_min = prec + ((op.type == TOKEN_EQUAL || op.type == TOKEN_PLUS_EQUAL) ? 0 : 1);
         Expr *right = parse_precedence(p, next_min);
         if (op.type == TOKEN_EQUAL || op.type == TOKEN_PLUS_EQUAL) {
+            bool reference_dereference = left->kind == EXPR_UNARY &&
+                left->as.unary.op.type == TOKEN_STAR;
             if (left->kind != EXPR_NAME && left->kind != EXPR_INDEX &&
-                left->kind != EXPR_MEMBER) {
+                left->kind != EXPR_MEMBER && !reference_dereference) {
                 diagnostic(p->compiler, op, "error", "E1004",
-                           "The left side of an assignment must be a variable, array element, or struct field.",
-                           "Write an assignment such as 'count = count + 1;', 'values[0] = 1;', or 'point.x = 10;'.");
+                           "The left side of an assignment must be a variable, field, array element, or dereferenced mutable reference.",
+                           "Write an assignment such as 'count = count + 1;', 'values[0] = 1;', 'point.x = 10;', or '*reference = 10;'.");
                 left = new_expr(p->compiler, EXPR_ERROR, op);
             } else {
                 Expr *assign = new_expr(p->compiler, EXPR_ASSIGN, op);
