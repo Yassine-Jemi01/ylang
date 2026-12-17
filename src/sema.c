@@ -2296,7 +2296,6 @@ static YType check_expr(Checker *checker, Expr *expr)
                     VarDecl *current_owner = current_binding && current_binding->borrowed_from ?
                         current_binding->borrowed_from : current_binding;
                     bool current_exclusive =
-                        ylang_type_reference_is_mutable(c, arg_type) ||
                         ylang_type_reference_is_mutable(c, param->type);
                     for (size_t previous = 0; previous < i; previous++) {
                         Expr *previous_arg = expr->as.call.args[previous];
@@ -2309,7 +2308,6 @@ static YType check_expr(Checker *checker, Expr *expr)
                         VarDecl *previous_owner = previous_binding && previous_binding->borrowed_from ?
                             previous_binding->borrowed_from : previous_binding;
                         bool previous_exclusive =
-                            ylang_type_reference_is_mutable(c, previous_type) ||
                             ylang_type_reference_is_mutable(c,
                                 function->params[previous]->type);
                         if (current_owner && current_owner == previous_owner &&
