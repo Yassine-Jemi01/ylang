@@ -267,7 +267,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yassine-Jemi01/yspm
-          ref: ba2c2c31b864ca85333fa625b437b3c6b9452e96
+          ref: bf99d69aaad9afba8b25b7d83148f804b5576764
           path: tools/yspm-source
       - name: Build YSPM
         working-directory: tools/yspm-source
@@ -292,6 +292,7 @@ jobs:
             "root/usr/share/doc/ylang/ROADMAP-2.3.0.md" \
             "root/usr/share/doc/ylang/RELEASE-CHECKLIST-2.3.0.md" \
             "root/usr/share/doc/ylang/POST-RELEASE-CHECKLIST-2.3.0.md" \
+            "root/usr/share/doc/ylang/RELEASE-CHECKLIST-$VERSION.md" \
             "root/usr/share/doc/ylang/JSON.md" \
             "root/usr/share/doc/ylang/HTTP-STREAMING.md" \
             "root/usr/share/doc/ylang/CLI.md" \
