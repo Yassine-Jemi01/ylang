@@ -45,15 +45,15 @@ This checklist governs the first stable YLang 2.4.0 release. It does not authori
 
 ## Current evidence snapshot (not a completed release gate)
 
-The current integration candidate is tracked in [draft PR #154](https://github.com/Yassine-Jemi01/ylang/pull/154), targeting `main`. The branch is `release/2.4-integration-candidate`; its current source head before this checklist update is `97919b720a575595f4243f8871d3a18885147a65`. This checklist update itself must be included in the next candidate SHA and all required workflows must be rerun for that exact SHA.
+The current integration candidate is tracked in [draft PR #154](https://github.com/Yassine-Jemi01/ylang/pull/154), targeting `main`. The branch is `release/2.4-integration-candidate`; its current head before this evidence update is `66ef79e3038985a632964366c68ec6c42afbd81e`. This checklist update and the YSPM pin update must be included in the next candidate SHA, and all required workflows must pass on that exact SHA.
 
-Evidence from the preceding source snapshot `f8dcc0af39b6dba2ac9f11d68d84bee52eb5e0a2` (not the current candidate):
-- GitHub Actions Nix Flake run [50141411512](https://github.com/Yassine-Jemi01/ylang/actions/runs/50141411512) succeeded, including the flake build/tests, packaged CLI, Nix profile entry point, and optional runtime checks.
-- CircleCI `build-and-test` and `sanitizer-tests` commit statuses were successful.
-- GitHub Actions CI run [50141411474](https://github.com/Yassine-Jemi01/ylang/actions/runs/50141411474) was still running when superseded. Zed Tree-sitter, website integrity, editor diagnostics, and YSPM package-artifact jobs had succeeded; Linux GCC/Clang, macOS, Windows, and FreeBSD validation had not all completed on that snapshot.
-- YSPM draft PR #11 head `bf99d69aaad9afba8b25b7d83148f804b5576764` passed its Go 1.23, Go 1.25, and staticcheck workflows. It remains unmerged and still requires clean-system installation/upgrade smoke testing.
+Evidence from the preceding source snapshot `66ef79e3038985a632964366c68ec6c42afbd81e` (not the next candidate):
+- GitHub Actions CI run [50144537786](https://github.com/Yassine-Jemi01/ylang/actions/runs/50144537786) was still running. Website integrity, Zed Tree-sitter, editor diagnostics, and the YSPM package build/install/remove smoke job had succeeded; Linux GCC/Clang sanitizers, macOS, Windows, and FreeBSD were still running.
+- GitHub Actions Nix Flake run [50144538041](https://github.com/Yassine-Jemi01/ylang/actions/runs/50144538041) was still running.
+- CircleCI `build-and-test` had succeeded; `sanitizer-tests` was still running.
+- YSPM draft PR #11 head `cc2b6d6aa61b37269d040ef6be0a4c7f80a09926` passed Go 1.23, Go 1.25, and Staticcheck on both push and pull-request workflows ([50144685090](https://github.com/Yassine-Jemi01/yspm/actions/runs/50144685090), [50144697596](https://github.com/Yassine-Jemi01/yspm/actions/runs/50144697596)). The YLang package CI is now pinned to this exact YSPM head. PR #11 remains unmerged and still requires clean-system install/upgrade smoke testing and independent review.
 
-The integration candidate now pins the YLang package smoke workflow to that hardened YSPM PR head and includes the version-matched release checklist in the YSPM package. The candidate's latest GitHub Actions CI and Nix Flake runs are [50143129245](https://github.com/Yassine-Jemi01/ylang/actions/runs/50143129245) and [50143129222](https://github.com/Yassine-Jemi01/ylang/actions/runs/50143129222); both are pending/running and are not evidence of success yet.
+The YLang package workflow also checks that the built archive contains the version-matched release checklist and roadmap, plus the ownership, pointer, FFI, struct, enum, and ANSI references. Its package install smoke test verifies the version-matched checklist after installation.
 
 The older [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149) is a stale draft integration attempt based on an older development head and has merge conflicts. PR #154 is the current integration candidate; neither PR is authorized to merge or publish.
 
