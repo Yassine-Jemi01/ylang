@@ -2831,6 +2831,19 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                         var->is_mutable_reference =
                             initializer->is_mutable_borrow;
                     }
+                    else if (initializer && initializer->kind == EXPR_NAME &&
+                             ylang_type_reference_element(c, initializer->type) != TYPE_ERROR &&
+                             !ylang_type_reference_is_mutable(c, var->type) &&
+                             !ylang_type_reference_is_mutable(c, initializer->type) &&
+                             ylang_type_reference_element(c, var->type) ==
+                                 ylang_type_reference_element(c, initializer->type)) {
+                        VarDecl *source = initializer->as.name.variable;
+                        VarDecl *owner = source ? source->borrowed_from : NULL;
+                        if (owner) owner->shared_borrows++;
+                        var->borrowed_from = owner;
+                        var->is_reference_binding = true;
+                        var->is_mutable_reference = false;
+                    }
                 }
             }
             (void)scope_add(checker, checker->scope, var);
