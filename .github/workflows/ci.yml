@@ -267,7 +267,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yassine-Jemi01/yspm
-          ref: 8ccc55013122d12b9f1d9176e7b9a62a93d7d06d
+          ref: 42b4ab9f1806623945f090beaa2e09b0c894d7b4
           path: tools/yspm-source
       - name: Build YSPM
         working-directory: tools/yspm-source
