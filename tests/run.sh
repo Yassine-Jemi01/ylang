@@ -4950,19 +4950,25 @@ diff -u build/owned-string-forward-return.expected build/owned-string-forward-re
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-forward-return.err
 
 
-# Dynamic-array replacement through a reference stays rejected until its
-# handle replacement path can release the previous allocation safely.
+# A mutable reference can replace an Array<int> owner by moving another array.
+# The old allocation is released before the new handle is installed.
 cat > build/replace-array-through-reference.yl <<'EOF'
 fn int main() {
     mut values: Array<int> = array.new(2);
-    let reference: &mut Array<int> = &mut values;
-    *reference = array.new(4);
+    array.push(values, 10);
+    mut replacement: Array<int> = array.new(1);
+    array.push(replacement, 42);
+    {
+        let reference: &mut Array<int> = &mut values;
+        *reference = move(replacement);
+    }
+    print(array.length(values), array.get(values, 0));
     return 0;
 }
 EOF
-if ./build/ylang check build/replace-array-through-reference.yl > build/replace-array-through-reference.out 2>&1; then
-    echo "FAIL: dynamic-array replacement through a reference was accepted" >&2
-    exit 1
-fi
-grep -Fq "Array<int> bindings cannot be reassigned." build/replace-array-through-reference.out
+./build/ylang build build/replace-array-through-reference.yl -o build/replace-array-through-reference >/dev/null
+YLANG_MEMORY_STATS=1 ./build/replace-array-through-reference > build/replace-array-through-reference.out 2> build/replace-array-through-reference.err
+printf '1 42\n' > build/replace-array-through-reference.expected
+diff -u build/replace-array-through-reference.expected build/replace-array-through-reference.out
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/replace-array-through-reference.err
 
