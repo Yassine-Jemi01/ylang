@@ -317,6 +317,20 @@ static YType parse_type_impl(Parser *p)
         }
         return ylang_type_make_tuple(p->compiler, elements, count);
     }
+    if (match(p, TOKEN_AMPERSAND)) {
+        Token reference_token = p->previous;
+        bool mutable_reference = match(p, TOKEN_MUT);
+        YType referent = parse_type(p);
+        if (referent == TYPE_ERROR) return TYPE_ERROR;
+        if (referent == TYPE_VOID || referent == TYPE_NULL) {
+            diagnostic(p->compiler, reference_token, "error", "E2190",
+                       "A reference must point to a concrete value type.",
+                       "Use a reference such as &int, &mut Point, or a reference to another storable type.");
+            return TYPE_ERROR;
+        }
+        return ylang_type_make_reference(p->compiler, referent,
+                                         mutable_reference);
+    }
     if (match(p, TOKEN_STAR)) {
         Token pointer_token = p->previous;
         bool mutable_pointer = match(p, TOKEN_MUT);
