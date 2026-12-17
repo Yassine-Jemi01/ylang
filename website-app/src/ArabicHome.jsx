@@ -175,9 +175,9 @@ function ArabicHome() {
                 <a className="button button-secondary" href={REPO} target="_blank" rel="noreferrer">المصدر <FiGithub aria-hidden="true" /></a>
               </div>
               <p className="hero-footnote"><FiCode aria-hidden="true" /> نواة صغيرة. مترجم حقيقي. مشروع مفتوح المصدر.</p>
-              <a className="hero-dev-link" href="../learn/reference/CHANGELOG-2.3.0.html">
+              <a className="hero-dev-link" href="../learn/reference/CHANGELOG-2.4.0.html">
                 <span className="hero-dev-dot" aria-hidden="true" />
-                ملاحظات إصدار YLang 2.3.0
+                YLang 2.4 — مرحلة الاستقرار
                 <FiArrowUpRight aria-hidden="true" />
               </a>
             </div>
@@ -209,6 +209,23 @@ function ArabicHome() {
               <FeatureCard number="01" icon={<FiCode />} title="أنواع صريحة" description="تعلن نوع القيمة بوضوح، ويفحص المترجم الأنواع والتهيئة قبل بناء البرنامج." meta="EXPLICIT TYPES" />
               <FeatureCard number="02" icon={<FiCheck />} title="تشخيصات مفيدة" description="تكشف الأخطاء الشائعة مبكرًا وتوجّهك إلى موضع المشكلة في المصدر." meta="DIAGNOSTICS" />
               <FeatureCard number="03" icon={<FiTerminal />} title="برامج أصلية" description="يولّد المسار الافتراضي شيفرة C ويستخدم GCC أو Clang لإنتاج ملف تنفيذي." meta="C BACKEND" />
+            </div>
+          </div>
+        </section>
+        </ScrollReveal>
+
+        <ScrollReveal>
+        <section className="section preview-section" id="release">
+          <div className="container">
+            <div className="section-heading">
+              <p className="eyebrow"><span className="eyebrow-mark" /> 2.4 / مرحلة الاستقرار</p>
+              <h2>نطاق الميزات اكتمل، والتركيز الآن على الجودة.</h2>
+              <p>تم تثبيت نطاق YLang 2.4. نركز الآن على إصلاح الأخطاء، واختبار الحالات الطرفية، وتحسين دعم المنصات، والعمل على YSPM وYLanglings. الإصدار المستقر المنشور حاليًا هو 2.3.0 إلى حين اجتياز 2.4 لاختبارات الإصدار.</p>
+              <div className="preview-links">
+                <a className="text-link" href="../learn/reference/ROADMAP-2.4.0.html">خارطة طريق 2.4 <FiArrowUpRight aria-hidden="true" /></a>
+                <a className="text-link" href="../learn/reference/YSPM.html">دليل YSPM <FiArrowUpRight aria-hidden="true" /></a>
+                <a className="text-link" href="../learn/ylanglings.html">تمارين YLanglings <FiArrowUpRight aria-hidden="true" /></a>
+              </div>
             </div>
           </div>
         </section>
