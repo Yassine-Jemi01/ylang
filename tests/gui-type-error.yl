@@ -1,4 +1,5 @@
 function main() -> int {
     gui.draw_rect(0, 0, 20, 20, 255, 0, "blue");
+    gui.draw_line(0, 0, "right", 20, 255, 255, 255);
     return 0;
 }
