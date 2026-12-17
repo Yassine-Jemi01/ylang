@@ -38,7 +38,7 @@ fn int main() {
     let start: int = 40;
     mut answer: int = start + 2;
 
-    if answer < LIMIT {
+    if (answer < LIMIT) {
         print("Hello from YLang:", answer);
     }
 
