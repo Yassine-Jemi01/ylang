@@ -2724,6 +2724,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                            "Arrays of owned_string are not supported yet.",
                            "Use individual owned_string locals until element cleanup is implemented.");
             }
+            if (ylang_type_contains_reference(c, var->type) &&
+                !ylang_type_is_reference(c, var->type)) {
+                diagnostic(c, var->token, "error", "E2209",
+                           "Nested reference storage is not supported.",
+                           "Store a direct '&T' or '&mut T' local reference; do not hide references inside containers or aggregates.");
+            }
             if (var->is_array &&
                 (!var->initializer || var->initializer->kind != EXPR_ARRAY)) {
                 diagnostic(c, var->token, "error", "E2038",
@@ -3321,7 +3327,7 @@ bool check_program(Compiler *c)
 
         for (size_t i = 0; i < module->program->global_count; i++) {
             VarDecl *var = module->program->globals[i];
-            if (ylang_type_reference_element(c, var->type) != TYPE_ERROR) {
+            if (ylang_type_contains_reference(c, var->type)) {
                 diagnostic(c, var->token, "error", "E2202",
                            "References cannot be stored in global bindings.",
                            "Keep references local to a function and store an owned value globally.");
@@ -3456,7 +3462,7 @@ bool check_program(Compiler *c)
         if (function->is_extern) continue;
         checker.module = function->module;
         checker.function = function;
-        if (ylang_type_reference_element(c, function->return_type) != TYPE_ERROR) {
+        if (ylang_type_contains_reference(c, function->return_type)) {
             diagnostic(c, function->token, "error", "E2203",
                        "Functions cannot return safe references in this stage.",
                        "Return an owned value, or let the caller create a borrow from its own local value.");
@@ -3478,6 +3484,12 @@ bool check_program(Compiler *c)
                 diagnostic(c, function->params[j]->token, "error", "E2120",
                            "Arrays of borrowed_string parameters are not supported.",
                            "Use one borrowed_string parameter per function argument.");
+            }
+            if (ylang_type_contains_reference(c, function->params[j]->type) &&
+                !ylang_type_is_reference(c, function->params[j]->type)) {
+                diagnostic(c, function->params[j]->token, "error", "E2209",
+                           "Nested reference parameters are not supported.",
+                           "Use a direct '&T' or '&mut T' parameter instead of wrapping references in aggregates.");
             }
             if (function->params[j]->type == TYPE_VOID) {
                 diagnostic(c, function->params[j]->token, "error", "E2005",
