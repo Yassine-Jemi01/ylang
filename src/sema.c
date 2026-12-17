@@ -314,6 +314,16 @@ static bool is_pointer_compatible(Compiler *compiler, YType target, YType source
     return ylang_type_pointer_compatible(compiler, target, source);
 }
 
+static bool is_reference_compatible(Compiler *compiler, YType target,
+                                    YType source)
+{
+    YType target_element = ylang_type_reference_element(compiler, target);
+    YType source_element = ylang_type_reference_element(compiler, source);
+    return target_element != TYPE_ERROR && target_element == source_element &&
+           !ylang_type_reference_is_mutable(compiler, target) &&
+           ylang_type_reference_is_mutable(compiler, source);
+}
+
 static bool is_string_type(YType type)
 {
     return type == TYPE_STRING || type == TYPE_BORROWED_STRING ||
@@ -2310,7 +2320,12 @@ static YType check_expr(Checker *checker, Expr *expr)
                         }
                     }
                 }
-                if (arg_type == TYPE_NULL && is_raw_pointer_type(c, param->type)) {
+                if (is_reference_compatible(c, param->type, arg_type)) {
+                    /* A synchronous call may temporarily view an exclusive
+                       reference as shared; the caller retains its binding. */
+                    arg_type = param->type;
+                    arg->type = param->type;
+                } else if (arg_type == TYPE_NULL && is_raw_pointer_type(c, param->type)) {
                     arg_type = param->type;
                     arg->type = param->type;
                 } else if (is_pointer_compatible(c, param->type, arg_type) &&
