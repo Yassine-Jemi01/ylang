@@ -894,6 +894,15 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
+            if (ylang_type_reference_element(c, var->type) != TYPE_ERROR &&
+                ylang_type_reference_is_mutable(c, var->type) &&
+                var->shared_borrows > 0U) {
+                diagnostic(c, expr->token, "error", "E2212",
+                           "Cannot use a mutable reference while it is reborrowed as shared.",
+                           "Use the shared reborrow inside its scope, then use the original mutable reference after that scope ends.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (var->moved) {
                 diagnostic(c, expr->token, "error", "E2110",
                            "This value was already moved and cannot be used again.",
@@ -3012,6 +3021,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                            var->type != init_type) {
                     init_type = var->type;
                     var->initializer->type = var->type;
+                } else if (is_reference_compatible(c, var->type, init_type)) {
+                    /* A mutable reference can be reborrowed as shared access. */
+                    init_type = var->type;
+                    var->initializer->type = var->type;
                 }
                 if (var->is_array && var->type == TYPE_OWNED_STRING &&
                     var->initializer->kind == EXPR_ARRAY) {
@@ -3049,13 +3062,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                                "Initializing an owning struct from another variable copies ownership.",
                                "Use move(name) to transfer the entire struct, or construct a fresh value.");
                 }
-                if (ylang_type_reference_element(c, var->type) != TYPE_ERROR &&
-                    ylang_type_reference_is_mutable(c, var->type) &&
-                    var->initializer->kind == EXPR_NAME) {
-                    diagnostic(c, var->initializer->token, "error", "E2205",
-                               "Mutable references cannot be copied into another binding.",
-                               "Use the original '&mut' binding, or wait for explicit reborrowing support.");
-                }
+
                 if (ylang_type_is_dynamic_array(c, var->type)) {
                     c->uses_dynamic_array = true;
                     if (var->initializer->kind == EXPR_NAME) {
@@ -3083,18 +3090,32 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                         var->is_mutable_reference =
                             initializer->is_mutable_borrow;
                     }
-                    else if (initializer && initializer->kind == EXPR_NAME &&
-                             ylang_type_reference_element(c, initializer->type) != TYPE_ERROR &&
-                             !ylang_type_reference_is_mutable(c, var->type) &&
-                             !ylang_type_reference_is_mutable(c, initializer->type) &&
-                             ylang_type_reference_element(c, var->type) ==
-                                 ylang_type_reference_element(c, initializer->type)) {
+                    else if (initializer && initializer->kind == EXPR_NAME) {
                         VarDecl *source = initializer->as.name.variable;
-                        VarDecl *owner = source ? source->borrowed_from : NULL;
-                        if (owner) owner->shared_borrows++;
-                        var->borrowed_from = owner;
-                        var->is_reference_binding = true;
-                        var->is_mutable_reference = false;
+                        YType source_referent = source ?
+                            ylang_type_reference_element(c, source->type) : TYPE_ERROR;
+                        YType target_referent =
+                            ylang_type_reference_element(c, var->type);
+                        bool source_mutable = source &&
+                            ylang_type_reference_is_mutable(c, source->type);
+                        bool target_mutable =
+                            ylang_type_reference_is_mutable(c, var->type);
+                        bool valid_reborrow = source &&
+                            source_referent != TYPE_ERROR &&
+                            source_referent == target_referent &&
+                            (!target_mutable || source_mutable);
+                        if (valid_reborrow) {
+                            /* Track the parent reference, not only its root owner.
+                               This lets a child borrow temporarily suspend its parent. */
+                            if (target_mutable) {
+                                source->mutably_borrowed = true;
+                            } else {
+                                source->shared_borrows++;
+                            }
+                            var->borrowed_from = source;
+                            var->is_reference_binding = true;
+                            var->is_mutable_reference = target_mutable;
+                        }
                     }
                 }
             }

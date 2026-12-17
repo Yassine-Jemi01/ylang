@@ -1279,21 +1279,76 @@ if ./build/ylang check build/write-through-shared-reference.yl > build/write-thr
 fi
 grep -Fq "Cannot write through a shared reference." build/write-through-shared-reference.out
 
-# Exclusive references are not copyable into another local binding.
-cat > build/copy-mutable-reference.yl <<'EOF'
+# An exclusive reference can be reborrowed mutably for a child lexical scope.
+cat > build/mutable-reference-reborrow.yl <<'EOF'
 fn int main() {
     let mut value: int = 10;
     let first: &mut int = &mut value;
-    let second: &mut int = first;
-    print(*first, *second);
+    {
+        let second: &mut int = first;
+        *second = 11;
+    }
+    *first = 12;
+    print(value);
     return 0;
 }
 EOF
-if ./build/ylang check build/copy-mutable-reference.yl > build/copy-mutable-reference.out 2>&1; then
-    echo "FAIL: mutable reference copy was accepted" >&2
+./build/ylang build build/mutable-reference-reborrow.yl -o build/mutable-reference-reborrow >/dev/null
+[ "$(./build/mutable-reference-reborrow)" = "12" ]
+
+# An exclusive reference may be reborrowed as shared, and shared children may coexist.
+cat > build/shared-reborrow-from-mutable.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let writer: &mut int = &mut value;
+    {
+        let first: &int = writer;
+        let second: &int = first;
+        print(*first, *second);
+    }
+    *writer = 12;
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/shared-reborrow-from-mutable.yl -o build/shared-reborrow-from-mutable >/dev/null
+[ "$(./build/shared-reborrow-from-mutable)" = "10 10
+12" ]
+
+# The original mutable reference is unavailable while its shared reborrow lives.
+cat > build/use-mutable-during-shared-reborrow.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let writer: &mut int = &mut value;
+    {
+        let reader: &int = writer;
+        *writer = 11;
+        print(*reader);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/use-mutable-during-shared-reborrow.yl > build/use-mutable-during-shared-reborrow.out 2>&1; then
+    echo "FAIL: mutable reference use during a shared reborrow was accepted" >&2
     exit 1
 fi
-grep -Fq "Mutable references cannot be copied into another binding." build/copy-mutable-reference.out
+grep -Fq "Cannot use a mutable reference while it is reborrowed as shared." build/use-mutable-during-shared-reborrow.out
+
+# A shared reference cannot be reborrowed mutably.
+cat > build/mutable-reborrow-from-shared.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reader: &int = &value;
+    let writer: &mut int = reader;
+    *writer = 11;
+    return 0;
+}
+EOF
+if ./build/ylang check build/mutable-reborrow-from-shared.yl > build/mutable-reborrow-from-shared.out 2>&1; then
+    echo "FAIL: mutable reborrow from a shared reference was accepted" >&2
+    exit 1
+fi
+grep -Fq "Variable initializer type mismatch." build/mutable-reborrow-from-shared.out
 
 # Moving an owned resource is forbidden while a shared reference is live.
 cat > build/move-while-borrowed.yl <<'EOF'
