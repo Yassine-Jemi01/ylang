@@ -1415,6 +1415,22 @@ if ./build/ylang check build/direct-exclusive-borrow-alias.yl > build/direct-exc
 fi
 grep -Fq "Cannot access an owner while it is mutably borrowed." build/direct-exclusive-borrow-alias.out
 
+# A direct mutable place borrow is downgraded when the callee only accepts shared access.
+cat > build/direct-mutable-to-shared-call.yl <<'EOF'
+fn int sum(first: &int, second: &int) {
+    return *first + *second;
+}
+fn int main() {
+    let mut value: int = 21;
+    print(sum(&mut value, &value));
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/direct-mutable-to-shared-call.yl -o build/direct-mutable-to-shared-call >/dev/null
+[ "$(./build/direct-mutable-to-shared-call)" = "42
+21" ]
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
