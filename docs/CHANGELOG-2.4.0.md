@@ -85,7 +85,7 @@
 
 ## Deferred / not claimed complete
 
-- General lexical references, mutable references, alias analysis, and lifetime checking are deferred from the frozen 2.4 scope ([#138](https://github.com/Yassine-Jemi01/ylang/issues/138)).
+- Promoted a conservative local lexical `&T` / `&mut T` reference subset with shared/exclusive borrow checks, reborrowing, synchronous reference parameters, and branch/loop/early-exit scope handling. Returned/stored/global/aggregate references, non-lexical lifetimes, disjoint-field analysis, and FFI references remain deferred ([#138](https://github.com/Yassine-Jemi01/ylang/issues/138)).
 - Full Windows platform parity and MSVC support ([#139](https://github.com/Yassine-Jemi01/ylang/issues/139)).
 - Verified Nix/NixOS build, install, and runtime behavior ([#140](https://github.com/Yassine-Jemi01/ylang/issues/140)).
 - Full YSPM dependency-resolution, repository, and upgrade lifecycle, including signing and rollback verification ([#141](https://github.com/Yassine-Jemi01/ylang/issues/141)).
