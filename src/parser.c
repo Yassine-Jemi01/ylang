@@ -278,7 +278,7 @@ static YType parse_type_impl(Parser *p)
             YType element = parse_type(p);
             if (element == TYPE_VOID || element == TYPE_BORROWED_STRING ||
                 element == TYPE_OWNED_STRING ||
-                ylang_type_reference_element(p->compiler, element) != TYPE_ERROR) {
+                ylang_type_contains_reference(p->compiler, element)) {
                 diagnostic(p->compiler, element_token, "error", "E2171",
                            "This type cannot currently be stored in a tuple.",
                            "Tuple elements must be scalar, struct, enum, pointer, or nested tuple values.");
@@ -1765,7 +1765,7 @@ static StructDecl *parse_struct(Parser *p, Token struct_token)
         if (field_type == TYPE_VOID || field_type == TYPE_ERROR ||
             field_type == TYPE_BORROWED_STRING ||
             field_type == TYPE_OWNED_STRING ||
-            ylang_type_reference_element(p->compiler, field_type) != TYPE_ERROR ||
+            ylang_type_contains_reference(p->compiler, field_type) ||
             recursive_field) {
             diagnostic(p->compiler, field_type_token, "error",
                        (field_type == TYPE_OWNED_STRING ||
