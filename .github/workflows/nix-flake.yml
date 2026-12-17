@@ -18,7 +18,7 @@ on:
       - "docs/**"
       - ".github/workflows/nix-flake.yml"
   push:
-    branches: [main]
+    branches: [main, ylang-2.4-dev]
     paths:
       - "flake.nix"
       - "flake.lock"
