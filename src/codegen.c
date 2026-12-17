@@ -2378,6 +2378,27 @@ static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
                 }
                 fputs("};\n\n", out);
                 break;
+            case COMPOSITE_REFERENCE: {
+                emit_type_definition_dfs(c, out, composite->element,
+                                         struct_state, composite_state);
+                if (composite->element == TYPE_STRING ||
+                    composite->element == TYPE_BORROWED_STRING ||
+                    composite->element == TYPE_OWNED_STRING) {
+                    if (composite->is_mutable)
+                        fprintf(out, "typedef const char **%s;\\n\\n",
+                                composite->c_name);
+                    else
+                        fprintf(out, "typedef const char * const *%s;\\n\\n",
+                                composite->c_name);
+                } else if (composite->is_mutable) {
+                    fprintf(out, "typedef %s *%s;\\n\\n",
+                            c_base_type(c, composite->element), composite->c_name);
+                } else {
+                    fprintf(out, "typedef const %s *%s;\\n\\n",
+                            c_base_type(c, composite->element), composite->c_name);
+                }
+                break;
+            }
             case COMPOSITE_RAW_POINTER: {
                 emit_type_definition_dfs(c, out, composite->element,
                                          struct_state, composite_state);
@@ -2477,7 +2498,8 @@ bool generate_c(Compiler *c, const char *path)
     for (size_t i = 0; i < c->composite_count; i++) {
         CompositeType *composite = c->composites[i];
         if (composite->kind == COMPOSITE_TUPLE ||
-            composite->kind == COMPOSITE_RAW_POINTER) continue;
+            composite->kind == COMPOSITE_RAW_POINTER ||
+            composite->kind == COMPOSITE_REFERENCE) continue;
         if (composite->kind == COMPOSITE_DYNAMIC_ARRAY &&
             composite->element == TYPE_INT) continue;
         fprintf(stderr,
