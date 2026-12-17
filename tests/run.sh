@@ -4053,6 +4053,14 @@ if ./build/ylang check tests/owned-string-continue-unreachable.yl > build/owned-
 fi
 grep -q 'E2110' build/owned-string-continue-unreachable.out
 
+# A conditional continue path must contribute its moved state to the loop exit,
+# even when the other branch returns.
+if ./build/ylang check tests/owned-string-continue-branch.yl > build/owned-string-continue-branch.out 2>&1; then
+    echo "FAIL: conditional continue path lost its moved owned_string state" >&2
+    exit 1
+fi
+grep -q 'E2110' build/owned-string-continue-branch.out
+
 # Opt-in runtime allocation diagnostics: the default program output must stay unchanged.
 ./build/ylang build tests/memory-stats.yl -o build/test-memory-stats >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-memory-stats > build/memory-stats.stdout 2> build/memory-stats.stderr
