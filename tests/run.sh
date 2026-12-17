@@ -1431,6 +1431,23 @@ EOF
 [ "$(./build/direct-mutable-to-shared-call)" = "42
 21" ]
 
+# A mutable borrow expression does not become valid on an immutable owner just because the callee wants shared access.
+cat > build/mut-borrow-immutable-shared-parameter.yl <<'EOF'
+fn int inspect(value: &int) {
+    return *value;
+}
+fn int main() {
+    let value: int = 10;
+    print(inspect(&mut value));
+    return 0;
+}
+EOF
+if ./build/ylang check build/mut-borrow-immutable-shared-parameter.yl > build/mut-borrow-immutable-shared-parameter.out 2>&1; then
+    echo "FAIL: mutable borrow of immutable owner was downgraded and accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot mutably borrow an immutable binding." build/mut-borrow-immutable-shared-parameter.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
