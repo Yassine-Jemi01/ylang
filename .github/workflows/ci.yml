@@ -99,10 +99,9 @@ jobs:
             mingw-w64-x86_64-pkgconf
             make
             python
-      - name: Install SDL2_mixer after repository refresh
+      - name: Install SDL2_mixer for the Windows voice smoke test
         run: |
-          pacman -Syy --noconfirm
-          pacman -S --needed --noconfirm mingw-w64-x86_64-SDL2_mixer
+          pacman -U --needed --noconfirm https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-SDL2_mixer-2.8.2-1-any.pkg.tar.zst
       - name: Verify generated runtime template
         run: make check-runtime-template PYTHON=python
       - name: Build compiler
