@@ -2705,7 +2705,12 @@ static bool stmt_guarantees_return(Stmt *stmt)
     if (stmt->kind == STMT_RETURN) return true;
     if (stmt->kind == STMT_BLOCK) {
         for (size_t i = 0; i < stmt->as.block.count; i++) {
-            if (stmt_guarantees_return(stmt->as.block.items[i])) return true;
+            Stmt *item = stmt->as.block.items[i];
+            if (stmt_guarantees_return(item)) return true;
+            /* Do not count returns after break/continue or another
+               terminating statement: those statements are unreachable. */
+            if (stmt_ends_current_block(item) || !stmt_can_fallthrough(item))
+                return false;
         }
     }
     if (stmt->kind == STMT_IF) {
