@@ -1258,6 +1258,39 @@ if ./build/ylang check build/copy-mutable-reference.yl > build/copy-mutable-refe
 fi
 grep -Fq "Mutable references cannot be copied into another binding." build/copy-mutable-reference.out
 
+# Moving an owned resource is forbidden while a shared reference is live.
+cat > build/move-while-borrowed.yl <<'EOF'
+fn int main() {
+    let first: owned_string = string.own("owned");
+    let reference: &owned_string = &first;
+    let second: owned_string = move(first);
+    print(*reference, second);
+    return 0;
+}
+EOF
+if ./build/ylang check build/move-while-borrowed.yl > build/move-while-borrowed.out 2>&1; then
+    echo "FAIL: move while borrowed was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot move a value while it is borrowed." build/move-while-borrowed.out
+
+# Once the lexical borrow scope ends, ownership can be transferred normally.
+cat > build/move-after-borrow-scope.yl <<'EOF'
+fn int main() {
+    let first: owned_string = string.own("owned");
+    {
+        let reference: &owned_string = &first;
+        print(*reference);
+    }
+    let second: owned_string = move(first);
+    print(second);
+    return 0;
+}
+EOF
+./build/ylang build build/move-after-borrow-scope.yl -o build/move-after-borrow-scope >/dev/null
+[ "$(./build/move-after-borrow-scope)" = "owned
+owned" ]
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
