@@ -147,6 +147,50 @@ bool ylang_type_contains_owned_storage(Compiler *c, YType type)
     return type_contains_owned_storage_inner(c, type, 0U);
 }
 
+static bool type_contains_reference_inner(Compiler *c, YType type,
+                                          unsigned depth)
+{
+    if (depth > 64U) return true;
+    CompositeType *composite = ylang_type_composite(c, type);
+    if (composite) {
+        if (composite->kind == COMPOSITE_REFERENCE) return true;
+        switch (composite->kind) {
+            case COMPOSITE_TUPLE:
+                for (size_t i = 0; i < composite->element_count; i++) {
+                    if (type_contains_reference_inner(
+                            c, composite->elements[i], depth + 1U)) return true;
+                }
+                return false;
+            case COMPOSITE_DYNAMIC_ARRAY:
+            case COMPOSITE_SLICE:
+            case COMPOSITE_OPTION:
+                return type_contains_reference_inner(
+                    c, composite->element, depth + 1U);
+            case COMPOSITE_RESULT:
+                return type_contains_reference_inner(
+                           c, composite->element, depth + 1U) ||
+                       type_contains_reference_inner(
+                           c, composite->second, depth + 1U);
+            case COMPOSITE_RAW_POINTER:
+            case COMPOSITE_REFERENCE:
+                return false;
+        }
+    }
+    StructDecl *structure = find_struct_for_type(c, type);
+    if (structure) {
+        for (size_t i = 0; i < structure->field_count; i++) {
+            if (type_contains_reference_inner(
+                    c, structure->fields[i]->type, depth + 1U)) return true;
+        }
+    }
+    return false;
+}
+
+bool ylang_type_contains_reference(Compiler *c, YType type)
+{
+    return type_contains_reference_inner(c, type, 0U);
+}
+
 YType ylang_type_make_raw_pointer(Compiler *compiler, YType pointee,
                                   bool is_mutable)
 {
