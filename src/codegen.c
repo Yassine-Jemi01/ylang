@@ -746,6 +746,9 @@ static const char *builtin_c_name(const char *name)
     if (strcmp(name, "gui.ticks_ms") == 0) return "ylgui_api_ticks_ms";
     if (strcmp(name, "gui.clear") == 0) return "ylgui_api_clear";
     if (strcmp(name, "gui.draw_rect") == 0) return "ylgui_api_draw_rect";
+    if (strcmp(name, "gui.draw_line") == 0) return "ylgui_api_draw_line";
+    if (strcmp(name, "gui.draw_outline_rect") == 0) return "ylgui_api_draw_outline_rect";
+    if (strcmp(name, "gui.draw_point") == 0) return "ylgui_api_draw_point";
     if (strcmp(name, "gui.present") == 0) return "ylgui_api_present";
     if (strcmp(name, "gui.last_error") == 0) return "ylgui_api_last_error";
     if (strcmp(name, "gui.close") == 0) return "ylgui_api_close";
