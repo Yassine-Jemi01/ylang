@@ -1635,9 +1635,33 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         case STMT_BLOCK: {
             Scope *outer = checker->scope;
             checker->scope = scope_new(c, outer);
+            bool unreachable = false;
+            bool *reachable_initialized = NULL;
+            bool *reachable_moved = NULL;
+            size_t reachable_var_count = 0;
             for (size_t i = 0; i < stmt->as.block.count; i++) {
                 check_stmt(checker, stmt->as.block.items[i]);
-                if (stmt_ends_current_block(stmt->as.block.items[i])) break;
+                if (!unreachable &&
+                    stmt_ends_current_block(stmt->as.block.items[i])) {
+                    /* Keep checking unreachable source for useful diagnostics,
+                       but prevent it from changing the state at the exit. */
+                    reachable_var_count = c->all_var_count;
+                    reachable_initialized =
+                        arena_alloc(&c->arena, reachable_var_count * sizeof(bool));
+                    reachable_moved =
+                        arena_alloc(&c->arena, reachable_var_count * sizeof(bool));
+                    for (size_t j = 0; j < reachable_var_count; j++) {
+                        reachable_initialized[j] = c->all_vars[j]->initialized;
+                        reachable_moved[j] = c->all_vars[j]->moved;
+                    }
+                    unreachable = true;
+                }
+            }
+            if (unreachable) {
+                for (size_t i = 0; i < reachable_var_count; i++) {
+                    c->all_vars[i]->initialized = reachable_initialized[i];
+                    c->all_vars[i]->moved = reachable_moved[i];
+                }
             }
             checker->scope = outer;
             break;
