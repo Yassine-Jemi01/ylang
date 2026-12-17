@@ -2584,6 +2584,9 @@ static bool stmt_can_fallthrough(Stmt *stmt)
     if (!stmt) return true;
     switch (stmt->kind) {
         case STMT_RETURN:
+        case STMT_CONTINUE:
+            /* continue leaves the switch arm toward the enclosing loop; it
+               cannot reach the statement immediately after the switch. */
             return false;
         case STMT_BLOCK:
             for (size_t i = 0; i < stmt->as.block.count; i++) {
