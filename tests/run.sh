@@ -1013,7 +1013,7 @@ diff -u build/raw-pointer-nested-qualification.expected build/raw-pointer-nested
 # Nonzero pointer arithmetic may reach one-past an object and return within it.
 cat > build/raw-pointer-offset-roundtrip.yl <<'EOF'
 struct PointerOffsetCell {
-    value: int,
+    int value;
 }
 fn int main() {
     mut cell: PointerOffsetCell = PointerOffsetCell { value: 73 };
