@@ -19,7 +19,7 @@ function inspect_envelope(Envelope envelope) -> int {
     return 0;
 }
 
-function cleanup_on_void_return() {
+fn void cleanup_on_void_return() {
     let Envelope local = Envelope(
         Owner(8, string.own("void-inner")),
         string.own("void-label")
@@ -27,12 +27,12 @@ function cleanup_on_void_return() {
     return;
 }
 
-function cleanup_on_value_return() -> int {
+fn int cleanup_on_value_return() {
     let Owner local = Owner(9, string.own("return-value"));
     return 0;
 }
 
-function cleanup_on_loop_exits() -> int {
+fn int cleanup_on_loop_exits() {
     let mut int step = 0;
     loop() {
         let Owner local = Owner(step, string.own("loop-exit"));
