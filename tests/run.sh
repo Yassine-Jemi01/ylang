@@ -655,6 +655,37 @@ if ./build/ylang check build/raw-pointer-owned-target-reject.yl > build/raw-poin
 fi
 grep -Fq "E2163" build/raw-pointer-owned-target-reject.out
 
+# A struct that contains owned storage is not a valid raw-pointer target either.
+cat > build/raw-pointer-owned-struct-reject.yl <<'EOF'
+struct OwnedBox {
+    owned_string content;
+}
+fn void invalid_box(value: *OwnedBox) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-struct-reject.yl > build/raw-pointer-owned-struct-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted a struct containing owned storage" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-owned-struct-reject.out
+
+# Address creation rejects temporaries rather than returning dangling pointers.
+cat > build/raw-pointer-temporary-address-reject.yl <<'EOF'
+fn int make_value() {
+    return 7;
+}
+fn int main() {
+    let pointer: *int = ptr.address_of(make_value());
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-temporary-address-reject.yl > build/raw-pointer-temporary-address-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted the address of a temporary" >&2
+    exit 1
+fi
+grep -Fq "E2164" build/raw-pointer-temporary-address-reject.out
+
 cat > build/raw-pointer-mismatched-pointee.yl <<'EOF'
 fn int main() {
     mut small: i32 = 4;
