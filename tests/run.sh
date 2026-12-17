@@ -1016,7 +1016,7 @@ struct PointerOffsetCell {
     int value;
 }
 fn int main() {
-    mut cell: PointerOffsetCell = PointerOffsetCell { value: 73 };
+    let mut cell: PointerOffsetCell = PointerOffsetCell { value: 73 };
     let pointer: *mut PointerOffsetCell = ptr.address_of_mut(cell);
     unsafe {
         let one_past: *mut PointerOffsetCell = ptr.offset(pointer, 1);
