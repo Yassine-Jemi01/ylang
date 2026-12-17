@@ -104,8 +104,8 @@ def main():
         if values[-3:] != ["80", "24", "1001"]:
             raise SystemExit(f"TUI dimensions/key mismatch: {text!r}")
         expected_sequences = (
-            b"\\x1b[38;5;196m", b"\\x1b[48;5;17m", b"\\x1b[0m",
-            b"\\x1b[2K", b"\\x1b[2S", b"\\x1b[1T", b"\\x07",
+            b"\x1b[38;5;196m", b"\x1b[48;5;17m", b"\x1b[0m",
+            b"\x1b[2K", b"\x1b[2S", b"\x1b[1T", b"\x07",
         )
         if not all(sequence in output for sequence in expected_sequences):
             raise SystemExit(f"TUI style/scroll output mismatch: {output!r}")
