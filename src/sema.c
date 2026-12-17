@@ -894,6 +894,18 @@ static YType check_expr(Checker *checker, Expr *expr)
                 (void)check_expr(checker, target);
                 var = target->as.index.variable;
                 target_type = target->type;
+            } else if (target && target->kind == EXPR_UNARY &&
+                       target->as.unary.op.type == TOKEN_STAR) {
+                target_type = check_expr(checker, target);
+                Expr *reference_expr = target->as.unary.right;
+                YType reference_type = reference_expr ? reference_expr->type : TYPE_ERROR;
+                if (!ylang_type_reference_is_mutable(c, reference_type)) {
+                    diagnostic(c, target->token, "error", "E2201",
+                               "Cannot write through a shared reference.",
+                               "Use an '&mut T' reference to modify the referenced value.");
+                }
+                if (reference_expr && reference_expr->kind == EXPR_NAME)
+                    var = reference_expr->as.name.variable;
             } else if (target && target->kind == EXPR_MEMBER) {
                 target_type = check_expr(checker, target);
                 var = sema_member_root_variable(target);
@@ -955,12 +967,16 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
-            if (var->shared_borrows > 0U || var->mutably_borrowed) {
+            bool assignment_through_reference = target &&
+                target->kind == EXPR_UNARY &&
+                target->as.unary.op.type == TOKEN_STAR;
+            if (!assignment_through_reference &&
+                (var->shared_borrows > 0U || var->mutably_borrowed)) {
                 diagnostic(c, expr->token, "error", "E2200",
                            "Cannot assign to a value while it is borrowed.",
                            "End every reference binding that borrows this owner before assigning to it.");
             }
-            if (var->is_const) {
+            if (!assignment_through_reference && var->is_const) {
                 if (var->is_compile_time_const) {
                     diagnostic(c, expr->token, "error", "E2022",
                                "Cannot assign to an immutable binding.",
