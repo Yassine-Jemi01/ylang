@@ -3430,8 +3430,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 check_stmt(checker, arm->body);
                 scope_release_borrows(arm_scope);
                 checker->scope = outer_scope;
-                if (!stmt_can_fallthrough(arm->body) &&
-                    !stmt_contains_loop_continue(arm->body)) continue;
+                if (!stmt_can_fallthrough(arm->body)) continue;
                 for (size_t j = 0; j < variable_count; j++) {
                     if (!has_fallthrough_arm) {
                         initialized_in_all_arms[j] = c->all_vars[j]->initialized;
@@ -3569,8 +3568,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 /* Returning arms cannot affect ownership or initialization
                    after the switch. A nested switch whose every path returns
                    is non-fallthrough for the same reason. */
-                if (!stmt_can_fallthrough(arm->body) &&
-                    !stmt_contains_loop_continue(arm->body)) continue;
+                if (!stmt_can_fallthrough(arm->body)) continue;
                 for (size_t j = 0; j < variable_count; j++) {
                     if (!has_fallthrough_arm) {
                         initialized_in_all_arms[j] = c->all_vars[j]->initialized;
