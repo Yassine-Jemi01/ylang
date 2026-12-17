@@ -961,6 +961,15 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             expr->as.assign.variable = var;
+            if (target && target->kind == EXPR_INDEX &&
+                ylang_type_contains_owned_storage(c, target_type)) {
+                diagnostic(c, target->token, "error", "E2118",
+                           "Owning array elements cannot be replaced in this ownership stage.",
+                           "Initialize each owned_string element once; reassignment and element-level moves require dedicated array drop glue.");
+                (void)check_expr(checker, expr->as.assign.right);
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (ylang_type_reference_element(c, target_type) != TYPE_ERROR) {
                 diagnostic(c, expr->token, "error", "E2204",
                            "Reference bindings cannot be reassigned in this stage.",
@@ -1136,6 +1145,14 @@ static YType check_expr(Checker *checker, Expr *expr)
                     return expr->type;
                 }
                 if (expr->is_mutable_borrow) {
+                    if (place->kind == EXPR_INDEX && owner->is_array &&
+                        ylang_type_contains_owned_storage(c, place_type)) {
+                        diagnostic(c, expr->token, "error", "E2211",
+                                   "Mutable element borrows are not supported for owning arrays yet.",
+                                   "Read an owned array element through a shared borrow, or wait for element-level replacement and drop tracking.");
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
+                    }
                     if (owner->is_const) {
                         diagnostic(c, expr->token, "error", "E2195",
                                    "Cannot mutably borrow an immutable binding.",
@@ -1499,6 +1516,8 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
             } else {
                 expr->type = var->type;
+                expr->is_borrowed_value =
+                    ylang_type_contains_owned_storage(c, var->type);
             }
             return expr->type;
         }
@@ -2870,10 +2889,11 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         case STMT_VAR: {
             VarDecl *var = stmt->as.variable;
             if (ylang_type_is_dynamic_array(c, var->type)) c->uses_dynamic_array = true;
-            if (var->type == TYPE_OWNED_STRING && var->is_array) {
+            if (var->is_global &&
+                ylang_type_contains_owned_storage(c, var->type)) {
                 diagnostic(c, var->token, "error", "E2118",
-                           "Arrays of owned_string are not supported yet.",
-                           "Use individual owned_string locals until element cleanup is implemented.");
+                           "Global bindings cannot own heap-managed values yet.",
+                           "Keep owned strings and owning containers local until module initialization and shutdown cleanup are implemented.");
             }
             if (ylang_type_contains_reference(c, var->type) &&
                 !ylang_type_is_reference(c, var->type)) {
@@ -2953,6 +2973,22 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                            var->type != init_type) {
                     init_type = var->type;
                     var->initializer->type = var->type;
+                }
+                if (var->is_array && var->type == TYPE_OWNED_STRING &&
+                    var->initializer->kind == EXPR_ARRAY) {
+                    for (size_t i = 0; i < var->initializer->as.array.count; i++) {
+                        Expr *item = var->initializer->as.array.items[i];
+                        if (item->is_borrowed_value) {
+                            diagnostic(c, item->token, "error", "E2210",
+                                       "Cannot initialize an owning array element from a borrowed value.",
+                                       "Use string.own(...) to clone text, or move a named owned_string into the array.");
+                        } else if (item->type == TYPE_OWNED_STRING &&
+                                   item->kind == EXPR_NAME) {
+                            diagnostic(c, item->token, "error", "E2115",
+                                       "Initializing an owned array element from another variable copies ownership.",
+                                       "Use move(name) to transfer the value into the array.");
+                        }
+                    }
                 }
                 if (init_type != TYPE_ERROR && init_type != var->type) {
                     char suggestion[256];

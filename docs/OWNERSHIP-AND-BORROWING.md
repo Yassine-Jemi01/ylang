@@ -67,7 +67,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 ## Ownership and destruction
 
 - Copyable scalar values remain copied by value.
-- Owned strings and dynamic arrays remain move-only.
+- Owned strings and dynamic arrays remain move-only. Fixed-size local arrays of `owned_string` may own fresh values and explicit `move(name)` transfers; reading an element is a borrow, elements cannot be reassigned or moved out, and array parameters remain unsupported.
 - Moving an owner while it is borrowed is rejected.
 - Replacing an `owned_string` through `&mut owned_string` releases the previous value before storing the new owner; copying a borrowed view into an owner is rejected.
 - Replacing an `Array<int>` through `&mut Array<int>` releases the previous handle before installing the replacement. The replacement must be a fresh array or an explicit `move(name)`; copying another array binding is rejected.
@@ -76,7 +76,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 - Owners are destroyed exactly once on normal scope exit, return, break, and continue.
 - Return-value transfer happens before cleanup of the returning function's other locals.
 - Cleanup order is reverse declaration order.
-- Aggregate ownership (struct fields, tuples, arrays of owners) is enabled only after recursive drop glue and partial-initialization rules are implemented and tested.
+- Struct fields, tuples, and nested owning aggregates remain unsupported until recursive drop glue and partial-initialization rules are implemented and tested. Globals and owned-string array parameters remain rejected. Fixed-size local `owned_string` arrays use zero-initialized slots and reverse-order cleanup on every scope exit.
 - If a path may leave a value partially initialized, code generation must not run a destructor over uninitialized storage.
 
 ## Compiler architecture

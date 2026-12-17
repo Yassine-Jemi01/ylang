@@ -1,4 +1,10 @@
-function main() -> int {
-    let owned_string values[] = [string.own("value")];
+fn int main() {
+    let owned_string transferred = string.own("moved");
+    let owned_string values[] = [
+        string.own("first"),
+        move(transferred),
+        owned_string.concat("third", "-item")
+    ];
+    print(values[0], values[1], values[2]);
     return 0;
 }

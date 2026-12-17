@@ -3706,14 +3706,35 @@ if ./build/ylang check tests/owned-string-return-copy.yl > build/owned-string-re
 fi
 grep -q 'E2116' build/owned-string-return-copy.out
 
-# Ownership in structs, globals and arrays is rejected until their cleanup rules exist.
-for fixture in owned-string-struct-field owned-string-global owned-string-array; do
+# Global and struct-field ownership remains rejected until their full drop glue exists.
+for fixture in owned-string-struct-field owned-string-global; do
     if ./build/ylang check "tests/$fixture.yl" > "build/$fixture.out" 2>&1; then
         echo "FAIL: YLang accepted unsupported owned_string storage in $fixture" >&2
         exit 1
     fi
     grep -q 'E2118' "build/$fixture.out"
 done
+
+# Fixed-size local arrays may own fresh values and explicit moves; reads are borrowed.
+./build/ylang build tests/owned-string-array.yl -o build/test-owned-string-array >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-array > build/owned-string-array.stdout 2> build/owned-string-array.stderr
+printf 'first moved third-item\\n' > build/owned-string-array.expected
+diff -u build/owned-string-array.expected build/owned-string-array.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-array.stderr
+
+for fixture in owned-string-array-copy owned-string-array-owning-argument; do
+    if ./build/ylang check "tests/$fixture.yl" > "build/$fixture.out" 2>&1; then
+        echo "FAIL: YLang accepted borrowed owned-array data in $fixture" >&2
+        exit 1
+    fi
+    grep -q 'E2210' "build/$fixture.out"
+done
+
+if ./build/ylang check tests/owned-string-array-overwrite.yl > build/owned-string-array-overwrite.out 2>&1; then
+    echo "FAIL: YLang accepted replacement of an owning array element" >&2
+    exit 1
+fi
+grep -q 'E2118' build/owned-string-array-overwrite.out
 
 # Owned locals and owned parameters must be released on a value-less return.
 ./build/ylang build tests/owned-string-void-return.yl -o build/test-owned-string-void-return >/dev/null

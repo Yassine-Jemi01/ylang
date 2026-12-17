@@ -434,8 +434,14 @@ static void emit_temp_declarations_stmt(Compiler *compiler, FILE *out,
             VarDecl *var = stmt->as.variable;
             if (var->type == TYPE_OWNED_STRING) {
                 emit_indent(out, indent);
-                fprintf(out, "%s %s = NULL;\n",
-                        c_base_type(compiler, var->type), var->c_name);
+                if (var->is_array) {
+                    fprintf(out, "%s %s[%zu] = {0};\n",
+                            c_base_type(compiler, var->type), var->c_name,
+                            var->array_length);
+                } else {
+                    fprintf(out, "%s %s = NULL;\n",
+                            c_base_type(compiler, var->type), var->c_name);
+                }
             } else if (ylang_type_is_dynamic_array(compiler, var->type)) {
                 emit_indent(out, indent);
                 fprintf(out, "int64_t %s = 0;\n", var->c_name);
@@ -1965,7 +1971,16 @@ static void emit_cleanup_scope_frame(CodegenContext *ctx,
     for (size_t i = frame->count; i > 0U; i--) {
         VarDecl *var = frame->vars[i - 1U];
         emit_indent(ctx->out, indent);
-        if (ylang_type_is_dynamic_array(ctx->compiler, var->type)) {
+        if (var->type == TYPE_OWNED_STRING && var->is_array) {
+            for (size_t element = var->array_length; element > 0U; element--) {
+                emit_indent(ctx->out, indent);
+                fprintf(ctx->out, "yl_release(%s[%zu]);\n",
+                        var->c_name, element - 1U);
+                emit_indent(ctx->out, indent);
+                fprintf(ctx->out, "%s[%zu] = NULL;\n",
+                        var->c_name, element - 1U);
+            }
+        } else if (ylang_type_is_dynamic_array(ctx->compiler, var->type)) {
             fprintf(ctx->out, "(void)yl_array_release(&%s);\n", var->c_name);
         } else {
             fprintf(ctx->out, "yl_release(%s);\n", var->c_name);
@@ -2130,6 +2145,33 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
             break;
         case STMT_VAR: {
             VarDecl *var = stmt->as.variable;
+            if (var->type == TYPE_OWNED_STRING && var->is_array) {
+                if (var->initializer && var->initializer->kind == EXPR_ARRAY) {
+                    Expr *array = var->initializer;
+                    bool sequence = array_init_needs_sequence(array);
+                    if (sequence) {
+                        for (size_t i = 0; i < array->as.array.count; i++) {
+                            emit_indent(out, indent);
+                            fprintf(out, "yl_codegen_tmp_%zu_element%zu = ",
+                                    array->codegen_id, i);
+                            emit_expr_to_file(out, array->as.array.items[i]);
+                            fputs(";\n", out);
+                        }
+                    }
+                    for (size_t i = 0; i < array->as.array.count; i++) {
+                        emit_indent(out, indent);
+                        fprintf(out, "%s[%zu] = ", var->c_name, i);
+                        if (sequence) {
+                            fprintf(out, "yl_codegen_tmp_%zu_element%zu",
+                                    array->codegen_id, i);
+                        } else {
+                            emit_expr_to_file(out, array->as.array.items[i]);
+                        }
+                        fputs(";\n", out);
+                    }
+                }
+                break;
+            }
             if (var->type == TYPE_OWNED_STRING ||
                 ylang_type_is_dynamic_array(c, var->type)) {
                 if (var->initializer) {

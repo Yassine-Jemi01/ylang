@@ -1,0 +1,5 @@
+fn int main() {
+    let mut owned_string values[] = [string.own("first")];
+    values[0] = string.own("replacement");
+    return 0;
+}
