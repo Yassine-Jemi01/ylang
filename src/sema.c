@@ -462,7 +462,13 @@ static const TuiBuiltin tui_builtins[] = {
     {"tui.hide_cursor", 0, TYPE_BOOL, {TYPE_VOID}},
     {"tui.show_cursor", 0, TYPE_BOOL, {TYPE_VOID}},
     {"tui.sleep_ms", 1, TYPE_BOOL, {TYPE_INT}},
-    {"tui.last_error", 0, TYPE_STRING, {TYPE_VOID}}
+    {"tui.last_error", 0, TYPE_STRING, {TYPE_VOID}},
+    {"tui.set_fg", 1, TYPE_BOOL, {TYPE_INT}},
+    {"tui.set_bg", 1, TYPE_BOOL, {TYPE_INT}},
+    {"tui.reset_style", 0, TYPE_BOOL, {TYPE_VOID}},
+    {"tui.clear_line", 0, TYPE_BOOL, {TYPE_VOID}},
+    {"tui.scroll", 1, TYPE_BOOL, {TYPE_INT}},
+    {"tui.bell", 0, TYPE_BOOL, {TYPE_VOID}}
 };
 
 static const TuiBuiltin *find_tui_builtin(const char *name)
