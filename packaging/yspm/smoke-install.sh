@@ -63,6 +63,12 @@ required_docs=(
     NIX.md
     WINDOWS.md
     GUI-API-SPEC.md
+    OWNERSHIP-AND-BORROWING.md
+    POINTERS-AND-COMPOSITION.md
+    FFI-SPEC.md
+    STRUCTS.md
+    ENUMS.md
+    ANSI.md
 )
 required_docs+=("ROADMAP-$VERSION.md")
 if [[ "$VERSION" != "2.3.0" ]]; then
