@@ -45,16 +45,17 @@ This checklist governs the first stable YLang 2.4.0 release. It does not authori
 
 ## Current evidence snapshot (not a completed release gate)
 
-The current integration candidate is tracked in [draft PR #154](https://github.com/Yassine-Jemi01/ylang/pull/154), targeting `main`. The branch is `release/2.4-integration-candidate`; its current head before this evidence update is `66ef79e3038985a632964366c68ec6c42afbd81e`. This checklist update and the YSPM pin update must be included in the next candidate SHA, and all required workflows must pass on that exact SHA.
+The current integration candidate is tracked in [draft PR #154](https://github.com/Yassine-Jemi01/ylang/pull/154), targeting `main`. The branch is `release/2.4-integration-candidate`; its current head before this evidence refresh is `cbc29d1817b2ea5c4bb948545bd885b36703c52b`. All required workflows must pass on the exact final candidate SHA; evidence from superseded commits is not a release gate.
 
-Evidence from the preceding source snapshot `66ef79e3038985a632964366c68ec6c42afbd81e` (not the next candidate):
-- GitHub Actions CI run [50144537786](https://github.com/Yassine-Jemi01/ylang/actions/runs/50144537786) was still running. Website integrity, Zed Tree-sitter, editor diagnostics, and the YSPM package build/install/remove smoke job had succeeded; Linux GCC/Clang sanitizers, macOS, Windows, and FreeBSD were still running.
-- GitHub Actions Nix Flake run [50144538041](https://github.com/Yassine-Jemi01/ylang/actions/runs/50144538041) was still running.
-- CircleCI `build-and-test` had succeeded; `sanitizer-tests` was still running.
-- YSPM draft PR #11 head `cc2b6d6aa61b37269d040ef6be0a4c7f80a09926` passed Go 1.23, Go 1.25, and Staticcheck on both push and pull-request workflows ([50144685090](https://github.com/Yassine-Jemi01/yspm/actions/runs/50144685090), [50144697596](https://github.com/Yassine-Jemi01/yspm/actions/runs/50144697596)). The YLang package CI is now pinned to this exact YSPM head. PR #11 remains unmerged and still requires clean-system install/upgrade smoke testing and independent review.
+Evidence from the immediately preceding candidate `515153c861dcb774d6afc75ccb14dbf2bcb42784` (superseded):
+- GitHub Actions CI run [50145124409](https://github.com/Yassine-Jemi01/ylang/actions/runs/50145124409) had successful Zed Tree-sitter, editor diagnostics, website integrity, and YSPM package build/install/remove jobs. Linux GCC/Clang sanitizer suites and Windows native checks were still running; macOS and FreeBSD jobs were cancelled when the branch advanced. The run did not complete the full matrix.
+- GitHub Actions Nix Flake run [50145124433](https://github.com/Yassine-Jemi01/ylang/actions/runs/50145124433) had not completed.
+- CircleCI `build-and-test` succeeded; `sanitizer-tests` was still running.
+- YSPM draft PR #11 head `cc2b6d6aa61b37269d040ef6be0a4c7f80a09926` passed Go 1.23, Go 1.25, and Staticcheck on both push and pull-request workflows ([50144685090](https://github.com/Yassine-Jemi01/yspm/actions/runs/50144685090), [50144697596](https://github.com/Yassine-Jemi01/yspm/actions/runs/50144697596)). Its tests now include end-to-end release migration success and rollback. PR #11 remains unmerged and still requires clean-system install/upgrade smoke testing and independent review.
 
-The YLang package workflow also checks that the built archive contains the version-matched release checklist and roadmap, plus the ownership, pointer, FFI, struct, enum, and ANSI references. Its package install smoke test verifies the version-matched checklist after installation.
+The candidate package workflow is pinned to YSPM head `cc2b6d6aa61b37269f3fb3a28ad0191692780eb`? No: the exact tested YSPM head is `cc2b6d6aa61b37269d040ef6be0a4c7f80a09926`. The package workflow checks version-matched release notes and language reference documents. The language specification and release checklist were corrected to distinguish fixed-size indexed arrays from the separate dynamic `Array<int>` API, and to describe the promoted lexical `&T` / `&mut T` subset accurately.
 
-The older [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149) is a stale draft integration attempt based on an older development head and has merge conflicts. PR #154 is the current integration candidate; neither PR is authorized to merge or publish.
+The older [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149) is superseded by PR #154 and has been marked do-not-merge. [PR #152](https://github.com/Yassine-Jemi01/ylang/pull/152) is a separate draft for generalized composite raw pointers; it is not included in this 2.4 candidate and must remain outside the release scope unless the roadmap is explicitly revised.
 
 **Publication rule:** keep all validation boxes unchecked until every required gate passes on the exact final candidate SHA, the resulting diff has independent review, and the owner explicitly authorizes publication.
+
