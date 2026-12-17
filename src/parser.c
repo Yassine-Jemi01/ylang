@@ -914,10 +914,12 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
         match(p, TOKEN_AWAIT) || match(p, TOKEN_AMPERSAND) ||
         match(p, TOKEN_STAR)) {
         op = p->previous;
+        bool mutable_borrow = op.type == TOKEN_AMPERSAND && match(p, TOKEN_MUT);
         Expr *right = parse_precedence(p, 12);
         left = new_expr(p->compiler, EXPR_UNARY, op);
         left->as.unary.op = op;
         left->as.unary.right = right;
+        left->is_mutable_borrow = mutable_borrow;
     } else {
         left = parse_primary(p);
     }
