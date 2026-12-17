@@ -3194,11 +3194,6 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             break;
         case STMT_RETURN: {
             YType expected = checker->function->return_type;
-            if (ylang_type_reference_element(c, expected) != TYPE_ERROR) {
-                diagnostic(c, stmt->token, "error", "E2203",
-                           "Functions cannot return safe references in this stage.",
-                           "Return an owned value, or let the caller create a borrow from its own local value.");
-            }
             if (!stmt->as.return_value) {
                 if (expected != TYPE_VOID) {
                     char suggestion[192];
@@ -3318,6 +3313,11 @@ bool check_program(Compiler *c)
 
         for (size_t i = 0; i < module->program->global_count; i++) {
             VarDecl *var = module->program->globals[i];
+            if (ylang_type_reference_element(c, var->type) != TYPE_ERROR) {
+                diagnostic(c, var->token, "error", "E2202",
+                           "References cannot be stored in global bindings.",
+                           "Keep references local to a function and store an owned value globally.");
+            }
             if (var->type == TYPE_OWNED_STRING) {
                 diagnostic(c, var->token, "error", "E2118",
                            "Global owned_string values are not supported yet.",
@@ -3448,6 +3448,11 @@ bool check_program(Compiler *c)
         if (function->is_extern) continue;
         checker.module = function->module;
         checker.function = function;
+        if (ylang_type_reference_element(c, function->return_type) != TYPE_ERROR) {
+            diagnostic(c, function->token, "error", "E2203",
+                       "Functions cannot return safe references in this stage.",
+                       "Return an owned value, or let the caller create a borrow from its own local value.");
+        }
         checker.loop_depth = 0;
         Scope *global_scope = function->module ?
             function->module->global_scope : NULL;
