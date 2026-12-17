@@ -182,7 +182,8 @@ static bool tuple_init_needs_sequence(Expr *expr)
 static bool assignment_needs_sequence(Expr *expr)
 {
     return expr && expr->kind == EXPR_ASSIGN &&
-           (expr_has_side_effects(expr->as.assign.target) ||
+           (expr->as.assign.target->type == TYPE_OWNED_STRING ||
+            expr_has_side_effects(expr->as.assign.target) ||
             expr_has_side_effects(expr->as.assign.right));
 }
 
