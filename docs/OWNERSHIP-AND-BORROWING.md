@@ -41,13 +41,14 @@ The current foundation deliberately rejects cases that require interprocedural o
 - Returning a reference from a function.
 - Storing references in globals, structs, tuples, dynamic arrays, or heap-owned containers.
 - Borrowing temporaries, function-call results, or values whose place cannot be tracked.
+- Borrow expressions are currently supported for local variables, struct/tuple fields, and indexed elements. Field/index borrows conservatively lock the entire root binding; disjoint-field analysis is not implemented yet.
 - A reference escaping the lexical scope of its source.
 - Reassigning a reference binding while it is live.
 - Borrowing through raw pointers or FFI boundaries.
 - Creating borrow expressions except as the initializer of a local reference binding.
 - Reassigning or copying mutable reference bindings; explicit local reborrowing is a later milestone.
 
-Function parameters may use `&T` and `&mut T`. The call-site borrow must remain valid for the entire synchronous call. Extern-C signatures do not accept YLang reference types in the first milestone.
+Function parameters may use `&T` and `&mut T`. A mutable reference may be viewed as shared for a synchronous call expecting `&T`; the caller's exclusive binding remains live after the call. A call may not pass the same owner through overlapping exclusive reference parameters. Extern-C signatures do not accept YLang reference types in the first milestone.
 
 ## Borrow checking rules
 
@@ -59,7 +60,7 @@ For each tracked place:
 | shared borrow(s) | allow | reject | allow | reject |
 | mutable borrow | reject | reject | reject except through that borrow | reject except through that borrow |
 
-The checker must track the source place, not merely its base type. Distinct struct fields may be borrowed independently when the compiler can prove they do not overlap. Dynamic indices are conservatively treated as potentially aliasing.
+The checker tracks the root owner. It currently treats different fields and indices under that owner as overlapping, which is conservative but safe. A later place-sensitive pass may allow disjoint fields to be borrowed independently.
 
 Borrow lifetimes currently end at the lexical scope of the reference binding. The implementation must never shorten a lifetime based on an unsafe guess. Control-flow joins use the union of potentially-live borrows; branch-sensitive release is still to be implemented and must be covered before claiming full borrow-checker support.
 
@@ -90,7 +91,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 - Multiple shared borrows of one immutable or mutable owner.
 - One exclusive mutable borrow and writes through it.
 - Reborrow a mutable reference as a shared reference for a nested call.
-- Borrow a struct field and independently access a disjoint field.
+- Borrow a struct field and use the borrowed field; disjoint-field simultaneous access remains a future enhancement.
 - Borrowed function parameters with nested calls.
 - A borrow ends when its binding's lexical block ends.
 - A nested block releases its borrow and permits subsequent owner access.
