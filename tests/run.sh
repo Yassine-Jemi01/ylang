@@ -852,6 +852,8 @@ fn int main() {
 }
 EOF
 ./build/ylang check build/raw-pointer-nested-and-aggregate.yl >/dev/null
+./build/ylang emit-c build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate.c
+grep -n -C 2 'yl_tuple_eq_' build/raw-pointer-nested-and-aggregate.c
 ./build/ylang build build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate >/dev/null
 cat > build/raw-pointer-nested-and-aggregate.expected <<'EOF'
 9 10
