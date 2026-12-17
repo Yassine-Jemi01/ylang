@@ -126,19 +126,17 @@ jobs:
       - name: Set up MinGW-w64 toolchain
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
+          release: false
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-curl
-            mingw-w64-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-SDL2_mixer
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-pkgconf
             make
             python
-      - name: Install SDL2_mixer from the refreshed MINGW64 repository
-        run: |
-          pacman -Syy --noconfirm
-          pacman -S --noconfirm --needed mingw64/mingw-w64-x86_64-SDL2_mixer
       - name: Verify generated runtime template
         run: make check-runtime-template PYTHON=python
       - name: Build compiler
