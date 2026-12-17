@@ -703,8 +703,9 @@ struct Node {
     int value;
 }
 fn int main() {
-    mut first: Node = Node(null, 11);
-    mut second: Node = Node(null, 22);
+    let empty_next: *Node = null;
+    mut first: Node = Node(empty_next, 11);
+    mut second: Node = Node(empty_next, 22);
     let next_slot: *mut *Node = ptr.address_of_mut(first.next);
     let second_pointer: *Node = ptr.address_of(second);
     unsafe {
