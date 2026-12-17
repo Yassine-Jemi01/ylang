@@ -1,6 +1,6 @@
 # YLang Ownership and Borrowing — Implementation Contract
 
-Status on `ylang-2.4-dev`: conservative lexical ownership/borrowing implementation candidate. The compiler supports the documented local `&T` / `&mut T` subset and ownership checks, but this is not a complete borrow checker or full ownership/drop-glue implementation. Release promotion depends on same-head regression, sanitizer, and platform validation.
+Status on `ylang-2.4-dev`: promoted for YLang 2.4 as a bounded conservative lexical reference subset alongside the documented ownership/move checks. The compiler supports local `&T` / `&mut T` bindings, reference parameters, synchronous call-site borrows, reborrowing, and tracked field/index places. This is not a complete borrow checker or full ownership/drop-glue implementation: returned/stored/global/aggregate references, non-lexical lifetimes, disjoint-field analysis, and FFI references remain unsupported. Promotion is limited to the documented C-backend subset and the tested platform matrix.
 
 ## Goals
 
