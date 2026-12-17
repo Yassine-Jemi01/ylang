@@ -19,6 +19,14 @@ function main() -> int {
     }
     print(if_source);
 
+    let owned_string while_source = string.own("while");
+    while (false) {
+        let owned_string discarded_while = move(while_source);
+        print(discarded_while);
+        return 0;
+    }
+    print(while_source);
+
     let Choice choice = Choice.Second;
     let owned_string match_source = string.own("match");
     match (choice) {
