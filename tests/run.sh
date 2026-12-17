@@ -4964,5 +4964,5 @@ if ./build/ylang check build/replace-array-through-reference.yl > build/replace-
     echo "FAIL: dynamic-array replacement through a reference was accepted" >&2
     exit 1
 fi
-grep -Fq "Cannot replace this owning storage through a reference yet." build/replace-array-through-reference.out
+grep -Fq "Array<int> bindings cannot be reassigned." build/replace-array-through-reference.out
 
