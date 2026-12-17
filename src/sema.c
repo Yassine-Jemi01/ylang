@@ -3215,25 +3215,27 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 c->all_vars[i]->initialized = before[i];
                 c->all_vars[i]->moved = before_moved[i];
             }
-            bool then_falls_through =
-                stmt_can_fallthrough(stmt->as.if_stmt.then_branch);
+            bool then_reaches_loop_latch =
+                stmt_can_fallthrough(stmt->as.if_stmt.then_branch) ||
+                stmt_contains_loop_continue(stmt->as.if_stmt.then_branch);
             if (stmt->as.if_stmt.else_branch) {
                 check_stmt(checker, stmt->as.if_stmt.else_branch);
-                bool else_falls_through =
-                    stmt_can_fallthrough(stmt->as.if_stmt.else_branch);
-                if (then_falls_through && else_falls_through) {
+                bool else_reaches_loop_latch =
+                    stmt_can_fallthrough(stmt->as.if_stmt.else_branch) ||
+                    stmt_contains_loop_continue(stmt->as.if_stmt.else_branch);
+                if (then_reaches_loop_latch && else_reaches_loop_latch) {
                     for (size_t i = 0; i < n; i++) {
                         c->all_vars[i]->initialized =
                             after_then[i] && c->all_vars[i]->initialized;
                         c->all_vars[i]->moved =
                             after_then_moved[i] || c->all_vars[i]->moved;
                     }
-                } else if (then_falls_through) {
+                } else if (then_reaches_loop_latch) {
                     for (size_t i = 0; i < n; i++) {
                         c->all_vars[i]->initialized = after_then[i];
                         c->all_vars[i]->moved = after_then_moved[i];
                     }
-                } else if (!else_falls_through) {
+                } else if (!else_reaches_loop_latch) {
                     for (size_t i = 0; i < n; i++) {
                         c->all_vars[i]->initialized = before[i];
                         c->all_vars[i]->moved = before_moved[i];
@@ -3241,7 +3243,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 }
                 /* If only the else branch falls through, its current state is
                    already the complete state of all reachable paths. */
-            } else if (then_falls_through) {
+            } else if (then_reaches_loop_latch) {
                 for (size_t i = 0; i < n; i++) {
                     c->all_vars[i]->initialized =
                         before[i] && after_then[i];
@@ -3428,7 +3430,8 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 check_stmt(checker, arm->body);
                 scope_release_borrows(arm_scope);
                 checker->scope = outer_scope;
-                if (!stmt_can_fallthrough(arm->body)) continue;
+                if (!stmt_can_fallthrough(arm->body) &&
+                    !stmt_contains_loop_continue(arm->body)) continue;
                 for (size_t j = 0; j < variable_count; j++) {
                     if (!has_fallthrough_arm) {
                         initialized_in_all_arms[j] = c->all_vars[j]->initialized;
@@ -3566,7 +3569,8 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 /* Returning arms cannot affect ownership or initialization
                    after the switch. A nested switch whose every path returns
                    is non-fallthrough for the same reason. */
-                if (!stmt_can_fallthrough(arm->body)) continue;
+                if (!stmt_can_fallthrough(arm->body) &&
+                    !stmt_contains_loop_continue(arm->body)) continue;
                 for (size_t j = 0; j < variable_count; j++) {
                     if (!has_fallthrough_arm) {
                         initialized_in_all_arms[j] = c->all_vars[j]->initialized;
