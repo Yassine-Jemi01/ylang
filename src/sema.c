@@ -2549,7 +2549,8 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2079",
                                "print() does not format struct values directly.",
                                "Print individual fields or add an explicit formatting function.");
-                } else if (ylang_type_is_composite(c, type)) {
+                } else if (ylang_type_is_composite(c, type) &&
+                           !ylang_type_is_raw_pointer(c, type)) {
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2079",
                                "print() does not format composite values directly.",
                                "Print individual tuple elements or formatted values instead.");

@@ -553,6 +553,134 @@ if ./build/ylang check build/raw-pointer-offset-no-unsafe.yl > build/raw-pointer
 fi
 grep -Fq "E2170" build/raw-pointer-offset-no-unsafe.out
 
+# General raw pointers: fixed-width scalar, enum, struct, tuple, nested pointer and fields.
+cat > build/general-raw-pointers.yl <<'EOF'
+enum Direction { North, East, South, West }
+struct Point {
+    int x;
+    int y;
+}
+fn *Point point_identity(pointer: *Point) {
+    return pointer;
+}
+fn int main() {
+    mut small: i32 = 12;
+    let small_ptr: *mut i32 = ptr.address_of_mut(small);
+    unsafe {
+        ptr.write(small_ptr, i32(22));
+        let offset_ptr: *mut i32 = ptr.offset(small_ptr, 0);
+        print(ptr.deref(offset_ptr));
+    }
+
+    mut direction: Direction = Direction.North;
+    let direction_ptr: *mut Direction = ptr.address_of_mut(direction);
+    unsafe {
+        ptr.write(direction_ptr, Direction.East);
+        if (ptr.deref(direction_ptr) == Direction.East) {
+            print("enum-ok");
+        }
+    }
+
+    mut point: Point = Point(3, 4);
+    let point_ptr: *Point = point_identity(ptr.address_of(point));
+    let field_ptr: *mut int = ptr.address_of_mut(point.x);
+    unsafe {
+        let point_copy: Point = ptr.deref(point_ptr);
+        print(point_copy.x, point_copy.y);
+        ptr.write(field_ptr, 8);
+    }
+    print(point.x);
+
+    mut pair: (int, int) = (5, 9);
+    let pair_ptr: *mut (int, int) = ptr.address_of_mut(pair);
+    unsafe {
+        ptr.write(pair_ptr, (7, 11));
+        let pair_copy: (int, int) = ptr.deref(pair_ptr);
+        print(pair_copy.0, pair_copy.1);
+    }
+
+    mut integer: int = 31;
+    let inner: *mut int = ptr.address_of_mut(integer);
+    let outer: **mut int = ptr.address_of(inner);
+    mut nested_ok: bool = false;
+    unsafe {
+        nested_ok = ptr.deref(outer) == inner;
+    }
+    print(nested_ok);
+
+    let null_point: *Point = null;
+    if (null_point == null) {
+        print("typed-null-ok");
+    }
+
+    mut label: string = "before";
+    let label_ptr: *mut string = ptr.address_of_mut(label);
+    unsafe {
+        ptr.write(label_ptr, "after");
+    }
+    print(label);
+    return 0;
+}
+EOF
+./build/ylang check build/general-raw-pointers.yl >/dev/null
+./build/ylang build build/general-raw-pointers.yl -o build/general-raw-pointers >/dev/null
+cat > build/general-raw-pointers.expected <<'EOF'
+22
+enum-ok
+3 4
+8
+7 11
+true
+typed-null-ok
+after
+EOF
+./build/general-raw-pointers > build/general-raw-pointers.out
+diff -u build/general-raw-pointers.expected build/general-raw-pointers.out
+
+cat > build/raw-pointer-owned-target-reject.yl <<'EOF'
+struct OwnedRecord {
+    owned_string text;
+}
+fn void invalid_pointer(value: *OwnedRecord) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-target-reject.yl > build/raw-pointer-owned-target-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted a struct containing owned storage" >&2
+    exit 1
+fi
+grep -Fq "A raw pointer cannot target void, null, owned values, or types containing owned storage." build/raw-pointer-owned-target-reject.out
+
+cat > build/raw-pointer-mismatched-pointee.yl <<'EOF'
+fn int main() {
+    mut small: i32 = 4;
+    let pointer: *mut i32 = ptr.address_of_mut(small);
+    let incompatible: *int = pointer;
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-mismatched-pointee.yl > build/raw-pointer-mismatched-pointee.out 2>&1; then
+    echo "FAIL: raw pointer conversion accepted different pointee types" >&2
+    exit 1
+fi
+grep -Fq "Variable initializer type mismatch" build/raw-pointer-mismatched-pointee.out
+
+cat > build/raw-pointer-write-mismatched-value.yl <<'EOF'
+fn int main() {
+    mut small: i32 = 4;
+    let pointer: *mut i32 = ptr.address_of_mut(small);
+    unsafe {
+        ptr.write(pointer, 4);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-write-mismatched-value.yl > build/raw-pointer-write-mismatched-value.out 2>&1; then
+    echo "FAIL: ptr.write accepted a value with a different pointee type" >&2
+    exit 1
+fi
+grep -Fq "ptr.write value type must exactly match the pointer's pointee type." build/raw-pointer-write-mismatched-value.out
+
 # Fixed-width integer types use exact C representations and reject implicit narrowing.
 ./build/ylang check tests/fixed-width.yl >/dev/null
 ./build/ylang build tests/fixed-width.yl -o build/test-fixed-width >/dev/null

@@ -63,7 +63,8 @@ typedef enum {
     COMPOSITE_SLICE,
     COMPOSITE_REFERENCE,
     COMPOSITE_OPTION,
-    COMPOSITE_RESULT
+    COMPOSITE_RESULT,
+    COMPOSITE_RAW_POINTER
 } CompositeKind;
 
 struct CompositeType {

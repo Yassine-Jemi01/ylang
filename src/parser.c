@@ -318,15 +318,17 @@ static YType parse_type_impl(Parser *p)
         return ylang_type_make_tuple(p->compiler, elements, count);
     }
     if (match(p, TOKEN_STAR)) {
+        Token pointer_token = p->previous;
         bool mutable_pointer = match(p, TOKEN_MUT);
         YType pointee = parse_type(p);
-        if (pointee != TYPE_INT) {
-            diagnostic(p->compiler, p->previous, "error", "E2163",
-                       "Raw pointers are currently supported only for int.",
-                       "Use *int or *mut int.");
+        if (pointee == TYPE_ERROR) return TYPE_ERROR;
+        if (!ylang_type_is_valid_raw_pointer_target(p->compiler, pointee)) {
+            diagnostic(p->compiler, pointer_token, "error", "E2163",
+                       "A raw pointer cannot target void, null, owned values, or types containing owned storage.",
+                       "Point to a storable scalar, enum, struct, tuple, or another raw pointer.");
             return TYPE_ERROR;
         }
-        return mutable_pointer ? TYPE_MUT_RAW_PTR_INT : TYPE_RAW_PTR_INT;
+        return ylang_type_make_raw_pointer(p->compiler, pointee, mutable_pointer);
     }
     Token token = consume(p, TOKEN_IDENTIFIER,
         "Expected a type name such as 'int', 'fixed-width integer', 'float', 'bool', 'char', 'chr', 'byte', 'string', or 'void'.",
