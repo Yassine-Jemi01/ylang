@@ -835,17 +835,14 @@ fn int main() {
 
     mut value: int = 41;
     mut inner: *mut int = ptr.address_of_mut(value);
+    let original_inner: *mut int = inner;
     let outer: *mut *mut int = ptr.address_of_mut(inner);
     unsafe {
-        print("stage-nested-before-null-write");
         ptr.write(outer, null);
-        print("stage-nested-before-outer-deref");
         if (ptr.deref(outer) == null) {
             print("nested-null-ok");
         }
-        print("stage-nested-before-restore");
-        ptr.write(outer, inner);
-        print("stage-nested-before-double-deref");
+        ptr.write(outer, original_inner);
         print(ptr.deref(ptr.deref(outer)));
     }
 
@@ -858,9 +855,6 @@ fn int main() {
 }
 EOF
 ./build/ylang check build/raw-pointer-nested-and-aggregate.yl >/dev/null
-./build/ylang emit-c build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate.c
-grep -n -C 2 'yl_tuple_eq_' build/raw-pointer-nested-and-aggregate.c
-grep -n -C 2 'null pointer dereference\|null pointer write' build/raw-pointer-nested-and-aggregate.c
 ./build/ylang build build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate >/dev/null
 cat > build/raw-pointer-nested-and-aggregate.expected <<'EOF'
 9 10
@@ -868,12 +862,8 @@ nested-null-ok
 41
 tuple-pointer-equality-ok
 EOF
-if ./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out 2>&1; then
-    diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
-else
-    cat build/raw-pointer-nested-and-aggregate.out
-    exit 1
-fi
+./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out
+diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
 
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
