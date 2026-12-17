@@ -1538,6 +1538,14 @@ static YType check_expr(Checker *checker, Expr *expr)
                     strcmp(name, "array.push") == 0 ||
                     strcmp(name, "array.set") == 0 ||
                     strcmp(name, "array.resize") == 0;
+                bool freeing_operation = strcmp(name, "array.free") == 0;
+                if ((mutating_operation || freeing_operation) &&
+                    (owner_var->shared_borrows > 0U || owner_var->mutably_borrowed)) {
+                    diagnostic(c, owner_expr->token, "error", "E2207",
+                               "Cannot mutate or free an Array<int> while it is borrowed.",
+                               "End every reference binding to the array before mutating or freeing its storage.");
+                    valid = false;
+                }
                 if (mutating_operation && owner_var->is_const) {
                     diagnostic(c, owner_expr->token, "error", "E2179",
                                "Mutating an Array<int> requires a mutable binding.",
