@@ -1220,6 +1220,11 @@ EOF
 [ "$(./build/borrow-control-flow-scope)" = "10
 13" ]
 
+# Borrow bindings must be released on break, continue, and early return paths.
+./build/ylang build tests/borrow-loop-exits.yl -o build/borrow-loop-exits >/dev/null
+[ "$(./build/borrow-loop-exits)" = "10
+13 20" ]
+
 
 # A borrow created in the for initializer is released when the for scope ends.
 cat > build/for-initializer-borrow-release.yl <<'EOF'
