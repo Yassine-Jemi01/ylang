@@ -4857,3 +4857,20 @@ EOF
 ./build/unicode-chr-nul > build/unicode-chr-nul.out
 printf '\000\n' > build/unicode-chr-nul.expected
 cmp build/unicode-chr-nul.expected build/unicode-chr-nul.out
+
+# Mutable reference parameters are writable, including compound assignments.
+cat > build/write-through-reference-parameter.yl <<'EOF'
+fn void update(&mut int value) {
+    *value = 40;
+    *value += 2;
+}
+fn int main() {
+    let mut value: int = 10;
+    update(&mut value);
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/write-through-reference-parameter.yl -o build/write-through-reference-parameter >/dev/null
+[ "$(./build/write-through-reference-parameter)" = "42" ]
+
