@@ -76,7 +76,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 - Owners are destroyed exactly once on normal scope exit, return, break, and continue.
 - Return-value transfer happens before cleanup of the returning function's other locals.
 - Cleanup order is reverse declaration order.
-- Ownership is supported in direct `owned_string` struct fields and recursively nested structs through generated move/drop helpers. Whole owning-struct reassignment, moving fields out, arrays of owning structs, tuples containing owners, global owners, and owning-struct array parameters remain rejected until dedicated transactional and element-level drop glue is implemented. Globals and owned-string array parameters remain rejected. Fixed-size local `owned_string` arrays use zero-initialized slots and reverse-order cleanup on every scope exit.
+- Ownership is supported in direct `owned_string` struct fields and recursively nested structs through generated move/drop helpers. Fixed-size local arrays of `owned_string` use zero-initialized slots and reverse-order cleanup. Whole owning-struct reassignment, moving fields out, arrays of owning structs, tuples containing owners, global owners, dynamic-array fields, and owning-struct array parameters remain rejected until dedicated transactional, partial-move, and element-level drop glue is implemented.
 - If a path may leave a value partially initialized, code generation must not run a destructor over uninitialized storage.
 
 ## Compiler architecture
@@ -87,7 +87,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 4. Add conflict checks for shared/exclusive access, assignment, mutation, and moves.
 5. Validate function signatures and call-site borrow contracts; reject borrowed returns in the initial release.
 6. Generate portable C pointer representations and ensure references never enter owning cleanup lists.
-7. Expand drop glue to aggregates only after definite-initialization and partial-move analysis exists.
+7. Extend the current recursive struct and fixed-array drop glue to tuples and general containers only after definite-initialization and partial-move analysis exists.
 
 ## Required compile-pass tests
 

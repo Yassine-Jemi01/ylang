@@ -44,7 +44,7 @@ The implemented reference syntax is `&T` and `&mut T`; the supported subset and 
 
 ## YLang 2.4 ownership subset and remaining borrowing work
 
-### Promoted for 2.4: `owned_string` and explicit moves
+### Promoted for 2.4: `owned_string`, owning structs, and local fixed arrays
 
 The C backend and semantic checker support:
 
@@ -59,7 +59,7 @@ print(source, destination);
 
 Generated C keeps owned slots initialized to null and emits `yl_release` calls on ordinary scope exit and before `return`, `break`, or `continue`. Transferred values are nulled at the source, so cleanup is safe to run on every path. Assigning a new owned value releases the previous value. The runtime release helper only frees pointers registered by YLang's allocation tracker, so string literals and other untracked pointers are not freed accidentally.
 
-The existing `string` type remains a legacy C-string representation; runtime-created legacy strings can still be retained until process exit. `owned_string` is supported only by the C backend for now. Global owning storage and arrays of owning structs or owning-struct parameters remain rejected (`E2118`). Direct `owned_string` fields and nested owning structs are supported with generated recursive move/drop helpers. Field reads are borrowed views; direct `owned_string` field replacement releases the prior owner before installing the new one. Whole owning-struct reassignment and moving fields out are rejected until transactional and partial-move analysis exists. Fixed-size local arrays of `owned_string` are supported when initialized with fresh owned expressions or explicit `move(name)` transfers; element reads are borrowed, while element replacement and move-out are rejected until element-level ownership tracking is implemented. User functions that accept `owned_string` take ownership of that argument; call them with `move(name)` or a fresh owned expression.
+The existing `string` type remains a legacy C-string representation; runtime-created legacy strings can still be retained until process exit. `owned_string`, owning structs with direct/nested `owned_string` fields, and fixed-size local `owned_string` arrays are supported by the C backend only. Global owning storage and arrays of owning structs or owning-struct parameters remain rejected (`E2118`). Direct `owned_string` fields and nested owning structs are supported with generated recursive move/drop helpers. Field reads are borrowed views; direct `owned_string` field replacement releases the prior owner before installing the new one. Whole owning-struct reassignment and moving fields out are rejected until transactional and partial-move analysis exists. Fixed-size local arrays of `owned_string` are supported when initialized with fresh owned expressions or explicit `move(name)` transfers; element reads are borrowed, while element replacement and move-out are rejected until element-level ownership tracking is implemented. User functions that accept `owned_string` take ownership of that argument; call them with `move(name)` or a fresh owned expression.
 
 `borrowed_string` remains a separate legacy string-view parameter type with its own restrictions; it is not the general reference type. General `&T` / `&mut T` references are implemented separately with conservative lexical tracking. References can be local bindings or direct synchronous function-call arguments, and function parameters may declare reference types. They cannot be returned, stored globally or in aggregates, rebound, or used to borrow temporaries. Field/index borrows lock the whole root binding rather than tracking disjoint places. See `docs/OWNERSHIP-AND-BORROWING.md` for the current implementation contract and explicit unsupported cases.
 
@@ -96,7 +96,7 @@ The current reference implementation is a conservative lexical foundation, not a
 2. **Reference ergonomics**: explicit reborrowing and safe reference-binding reassignment require a defined lifetime model before implementation.
 3. **Place-sensitive analysis**: field/index borrows currently lock the whole root binding; disjoint-field and disjoint-index analysis is not implemented.
 4. **Escaping references**: returned references, references in globals/aggregates/containers, and interprocedural lifetime relationships remain rejected until lifetime tracking can prove safety.
-5. **Drop glue**: extend cleanup to arrays/structs/tuples containing owned storage only after recursive destruction and partial-initialization rules are implemented.
+5. **Drop glue**: extend the current recursive struct and fixed-array cleanup to tuples and general containers only after partial-initialization and partial-move rules are implemented.
 6. **Runtime verification**: test allocation/free behavior under AddressSanitizer and LeakSanitizer where available, including loop-exit and repeated-request stress tests.
 
 ## Required compile-pass tests

@@ -19,7 +19,36 @@ function inspect_envelope(Envelope envelope) -> int {
     return 0;
 }
 
+function cleanup_on_void_return() {
+    let Envelope local = Envelope(
+        Owner(8, string.own("void-inner")),
+        string.own("void-label")
+    );
+    return;
+}
+
+function cleanup_on_value_return() -> int {
+    let Owner local = Owner(9, string.own("return-value"));
+    return 0;
+}
+
+function cleanup_on_loop_exits() -> int {
+    let mut int step = 0;
+    loop() {
+        let Owner local = Owner(step, string.own("loop-exit"));
+        step += 1;
+        if (step < 2) {
+            continue;
+        }
+        break;
+    }
+    return 0;
+}
+
 function main() -> int {
+    cleanup_on_void_return();
+    cleanup_on_value_return();
+    cleanup_on_loop_exits();
     let mut Envelope envelope = make_envelope();
     envelope.inner.value = owned_string.upper(envelope.inner.value);
     print(envelope.inner.id, string.length(envelope.inner.value), string.length(envelope.label));
