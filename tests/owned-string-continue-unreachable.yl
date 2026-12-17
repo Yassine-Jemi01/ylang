@@ -1,0 +1,13 @@
+function main() -> int {
+    let owned_string source = string.own("before");
+    let int count = 0;
+    while (count < 1) {
+        let owned_string owner = move(source);
+        print(owner);
+        count += 1;
+        continue;
+        source = string.own("unreachable");
+    }
+    print(source);
+    return 0;
+}
