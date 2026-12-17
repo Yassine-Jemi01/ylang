@@ -1,6 +1,6 @@
-# YLang GUI API Contract (Proposal)
+# YLang GUI API Contract
 
-Status: implemented on `main` as an optional SDL2-backed binding surface. The API below describes the current first milestone; native GUI builds require SDL2 development files, while `check` and ordinary non-GUI builds do not.
+Status: implemented as an optional SDL2-backed API for the C backend. Native GUI builds require SDL2 development files; `check` and ordinary non-GUI builds do not.
 
 This document defines a deliberately small first binding milestone. The contract must be agreed before changing the parser, semantic checker, C generator, and native build driver together.
 
@@ -28,6 +28,9 @@ The first milestone intentionally supports one active window per process. It doe
 | `gui.ticks_ms()` | `int` | Read SDL's monotonic timer in milliseconds after initialization. |
 | `gui.clear(red, green, blue)` | `bool` | Clear the current frame using RGB channels in the range 0–255. |
 | `gui.draw_rect(x, y, width, height, red, green, blue)` | `bool` | Draw a filled rectangle; dimensions must be positive and color channels 0–255. |
+| `gui.draw_line(x1, y1, x2, y2, red, green, blue)` | `bool` | Draw a one-pixel line; coordinates must fit in the native integer range and color channels 0–255. |
+| `gui.draw_outline_rect(x, y, width, height, red, green, blue)` | `bool` | Draw a rectangle outline; dimensions must be positive and color channels 0–255. |
+| `gui.draw_point(x, y, red, green, blue)` | `bool` | Draw one pixel at the given coordinates. |
 | `gui.present()` | `bool` | Present the current frame. |
 | `gui.last_error()` | `string` | Return a readable description of the latest GUI runtime error. |
 | `gui.close()` | `void` | Destroy the active window and release its resources. Safe to call after failed creation. |
