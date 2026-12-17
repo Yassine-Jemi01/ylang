@@ -1,4 +1,4 @@
-# YLang 2.4.0 — Unreleased
+# YLang 2.4 Mango (2.4.0) — Unreleased
 
 > Development changelog. YLang 2.3.0 remains the latest stable release.
 > This document records the intended 2.4 scope; entries are not release claims
@@ -22,6 +22,10 @@
   shift counts.
 - Expand struct, unit-enum, exhaustive-match, and `owned_string` regression
   coverage and document their exact limitations.
+- Add a C-like `switch` statement for supported integer and unit-enum selectors,
+  compile-time case labels, duplicate/default diagnostics, exactly-once selector
+  evaluation, independent non-fallthrough arms, and nearest-switch `break` semantics.
+  This entry remains unreleased until the switch acceptance tests pass on the final head.
 - Improve source fixtures and diagnostics for uninitialized values, ownership
   moves, branch/loop flow, and fixed-width values.
 - Add partial C ABI FFI import support: `extern "C"` declarations, ABI-type
@@ -37,12 +41,21 @@
 - Add a limited C-backend raw-pointer subset: `*int` / `*mut int` types,
   `ptr.address_of`, `ptr.address_of_mut`, `ptr.deref`, `ptr.write`, and
   `ptr.offset`, with `unsafe { ... }` required for dereference/write/offset.
+- Extend the raw-pointer subset with contextual `null`, null-operation runtime traps,
+  function parameter/return support, and safe `*mut int` to `*int` coercion.
   The subset is non-owning and performs no automatic null, bounds, provenance,
   aliasing, or lifetime analysis; it is not a general borrow checker.
 - Add macOS SDL2_mixer pkg-config fallback coverage for both `SDL2_mixer` and
   `sdl2_mixer` names and broaden Homebrew pkg-config search paths.
 
 ## Runtime and standard library
+
+- Add the `chr` Unicode scalar type and checked `std::chr(int)` / `std::ord(chr)` conversions; `char` remains a one-byte ASCII-oriented type. Printing and string conversion encode `chr` values as UTF-8.
+- Add fixed-width `\uNNNN` and `\UNNNNNNNN` Unicode escapes for quoted text and f-string literal segments, with scalar validation and UTF-8 encoding.
+
+- Migrate all source modules under `stdlib/` to the 2.4 return-type-first `fn` syntax and name-first parameter annotations; retain the existing runtime builtin contracts.
+- Migrate the 16 core and 11 optional YLanglings exercises, starters, and reference solutions to 2.4 declaration/function syntax; keep starter/reset pairs byte-identical. Add an optional raw-pointer exercise covering the current `*int` / `*mut int` subset and `unsafe` operations.
+- Document the 2.4 standard-library source syntax in the English and Arabic online-book chapters.
 
 - Add the dependency-free `std.random` source module with inclusive integer ranges, `[0.0, 1.0)` floats, booleans, and deterministic seeding. The xorshift64* generator is not cryptographically secure.
 
@@ -59,6 +72,7 @@
 
 ## Developer tooling
 
+- Promote the source-aware native debugger CLI wrapper for Linux GDB and macOS LLDB. The command builds with `-O0`, debug symbols, frame pointers, and YLang source-line directives; the VS Code **YLang: Debug Current File** command launches the same workflow in the integrated terminal. This is not a Debug Adapter Protocol implementation, and Windows interactive debugging remains unsupported.
 - Extend the Zed language server's lightweight current-file scanner to
   recognize 2.4 declarations, keywords, and fixed-width types.
 - Add focused Python tests for Zed symbols and wire them into the native CI
@@ -71,13 +85,13 @@
 
 ## Deferred / not claimed complete
 
-- General borrowing, mutable references, alias analysis, and lifetime checking ([#138](https://github.com/Yassine-Jemi01/ylang/issues/138)).
+- General lexical references, mutable references, alias analysis, and lifetime checking are deferred from the frozen 2.4 scope ([#138](https://github.com/Yassine-Jemi01/ylang/issues/138)).
 - Full Windows platform parity and MSVC support ([#139](https://github.com/Yassine-Jemi01/ylang/issues/139)).
 - Verified Nix/NixOS build, install, and runtime behavior ([#140](https://github.com/Yassine-Jemi01/ylang/issues/140)).
 - Full YSPM dependency-resolution, repository, and upgrade lifecycle, including signing and rollback verification ([#141](https://github.com/Yassine-Jemi01/ylang/issues/141)).
 - Zed extension packaging, installation, and full runtime integration ([#142](https://github.com/Yassine-Jemi01/ylang/issues/142)).
 - Alternate native backends; the C17 backend with GCC/Clang is the only supported code-generation path.
-- Full C ABI FFI export/header/security work ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), raw pointers and unsafe blocks ([#145](https://github.com/Yassine-Jemi01/ylang/issues/145)), generic types/traits and Option/Result ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), general Array<T>/slices/nested arrays and aggregate storage ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)).
+- Full C ABI FFI export/header/security work ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), Option/Result and `?` ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), general Array<T>/slices/nested arrays and aggregate storage ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)). Generalized composite raw pointers (`*T` / `*mut T`) and generic functions/types, traits, and `impl` are deferred from the frozen 2.4 scope. The 2.4 raw-pointer claim is limited to the documented `*int` / `*mut int` subset.
 - Physical SDL display/audio, HTTPS/codec streaming verification ([#143](https://github.com/Yassine-Jemi01/ylang/issues/143)).
 - Stable 2.4 release readiness until the release checklist and all CI gates pass.
 
