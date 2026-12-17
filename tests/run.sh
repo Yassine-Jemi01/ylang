@@ -4875,3 +4875,23 @@ EOF
 ./build/ylang build build/write-through-reference-parameter.yl -o build/write-through-reference-parameter >/dev/null
 [ "$(./build/write-through-reference-parameter)" = "42" ]
 
+
+# A mutable reference can replace a non-owning aggregate value as a whole.
+cat > build/write-through-struct-reference.yl <<'EOF'
+struct ReferenceWritePoint {
+    int x;
+    int y;
+}
+fn int main() {
+    let mut point: ReferenceWritePoint = ReferenceWritePoint(1, 2);
+    {
+        let reference: &mut ReferenceWritePoint = &mut point;
+        *reference = ReferenceWritePoint(8, 9);
+    }
+    print(point.x, point.y);
+    return 0;
+}
+EOF
+./build/ylang build build/write-through-struct-reference.yl -o build/write-through-struct-reference >/dev/null
+[ "$(./build/write-through-struct-reference)" = "8 9" ]
+
