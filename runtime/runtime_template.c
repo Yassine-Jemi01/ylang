@@ -2300,6 +2300,60 @@ static bool yl_tui_show_cursor(void) {
     return okay;
 }
 
+static bool yl_tui_set_fg(int64_t color) {
+    if (color < 0 || color > 255) {
+        yl_tui_set_error("foreground color must be between 0 and 255");
+        return false;
+    }
+    bool okay = fprintf(stdout, "\033[38;5;%lldm", (long long)color) >= 0 &&
+                fflush(stdout) == 0;
+    if (!okay) yl_tui_set_error("could not set terminal foreground color");
+    return okay;
+}
+
+static bool yl_tui_set_bg(int64_t color) {
+    if (color < 0 || color > 255) {
+        yl_tui_set_error("background color must be between 0 and 255");
+        return false;
+    }
+    bool okay = fprintf(stdout, "\033[48;5;%lldm", (long long)color) >= 0 &&
+                fflush(stdout) == 0;
+    if (!okay) yl_tui_set_error("could not set terminal background color");
+    return okay;
+}
+
+static bool yl_tui_reset_style(void) {
+    bool okay = fputs("\033[0m", stdout) != EOF && fflush(stdout) == 0;
+    if (!okay) yl_tui_set_error("could not reset terminal style");
+    return okay;
+}
+
+static bool yl_tui_clear_line(void) {
+    bool okay = fputs("\033[2K", stdout) != EOF && fflush(stdout) == 0;
+    if (!okay) yl_tui_set_error("could not clear terminal line");
+    return okay;
+}
+
+/* Positive values scroll up; negative values scroll down. */
+static bool yl_tui_scroll(int64_t lines) {
+    if (lines < -32767 || lines > 32767) {
+        yl_tui_set_error("scroll distance must be between -32767 and 32767");
+        return false;
+    }
+    if (lines == 0) return true;
+    int64_t distance = lines < 0 ? -lines : lines;
+    bool okay = fprintf(stdout, lines > 0 ? "\033[%lldS" : "\033[%lldT",
+                        (long long)distance) >= 0 && fflush(stdout) == 0;
+    if (!okay) yl_tui_set_error("could not scroll terminal");
+    return okay;
+}
+
+static bool yl_tui_bell(void) {
+    bool okay = fputc('\a', stdout) != EOF && fflush(stdout) == 0;
+    if (!okay) yl_tui_set_error("could not ring terminal bell");
+    return okay;
+}
+
 static bool yl_tui_sleep_ms(int64_t milliseconds) {
     if (milliseconds < 0 || (uint64_t)milliseconds > (uint64_t)UINT32_MAX) {
         yl_tui_set_error("sleep duration is outside the supported range");
