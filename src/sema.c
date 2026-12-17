@@ -1144,6 +1144,8 @@ static YType check_expr(Checker *checker, Expr *expr)
                     expr->type = TYPE_ERROR;
                 } else {
                     expr->type = referent;
+                    expr->is_borrowed_value =
+                        ylang_type_contains_owned_storage(c, referent);
                 }
                 return expr->type;
             }
