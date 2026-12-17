@@ -1028,7 +1028,7 @@ fn int main() {
 EOF
 ./build/ylang check build/raw-pointer-offset-roundtrip.yl >/dev/null
 ./build/ylang build build/raw-pointer-offset-roundtrip.yl -o build/raw-pointer-offset-roundtrip >/dev/null
-printf '73\\n' > build/raw-pointer-offset-roundtrip.expected
+printf '73\n' > build/raw-pointer-offset-roundtrip.expected
 ./build/raw-pointer-offset-roundtrip > build/raw-pointer-offset-roundtrip.out
 diff -u build/raw-pointer-offset-roundtrip.expected build/raw-pointer-offset-roundtrip.out
 
