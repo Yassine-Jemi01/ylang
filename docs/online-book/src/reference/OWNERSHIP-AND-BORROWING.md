@@ -41,7 +41,7 @@ The current foundation deliberately rejects cases that require interprocedural o
 - Returning a reference from a function.
 - Storing references in globals, structs, tuples, dynamic arrays, or heap-owned containers.
 - Borrowing temporaries, function-call results, or values whose place cannot be tracked.
-- Borrow expressions are currently supported for local variables, struct/tuple fields, and indexed elements. Field/index borrows conservatively lock the entire root binding; disjoint-field analysis is not implemented yet.
+- Borrow expressions are currently supported for local variables, struct/tuple fields, and indexed elements. Shared borrows may read owning array elements, but mutable borrows of owning array elements are rejected until element-level drop glue exists. Field/index borrows conservatively lock the entire root binding; disjoint-field analysis is not implemented yet.
 - A reference escaping the lexical scope of its source.
 - Reassigning a reference binding while it is live.
 - Borrowing through raw pointers or FFI boundaries.
