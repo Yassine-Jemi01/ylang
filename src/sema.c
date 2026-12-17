@@ -987,6 +987,14 @@ static YType check_expr(Checker *checker, Expr *expr)
                 strcmp(target->as.name.name,
                        right_expr->as.call.args[0]->as.name.name) == 0;
             YType right = check_expr(checker, right_expr);
+            if (right_expr && right_expr->is_borrowed_value &&
+                ylang_type_contains_owned_storage(c, target_type)) {
+                diagnostic(c, right_expr->token, "error", "E2210",
+                           "Cannot assign borrowed storage into an owning binding.",
+                           "Clone the value explicitly before assigning it to an owner.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (self_move) {
                 diagnostic(c, expr->token, "error", "E2114",
                            "A binding cannot be moved into itself.",
@@ -2335,6 +2343,12 @@ static YType check_expr(Checker *checker, Expr *expr)
                 YType arg_type = check_expr(checker, arg);
                 checker->allow_array_name = previous_allow_array;
                 checker->allow_borrow_expression = previous_allow_borrow;
+                if (i < shared && arg->is_borrowed_value &&
+                    ylang_type_contains_owned_storage(c, function->params[i]->type)) {
+                    diagnostic(c, arg->token, "error", "E2210",
+                               "Cannot pass a borrowed reference value to an owning parameter.",
+                               "Pass the reference to a '&T' parameter, or explicitly clone the value before transferring ownership.");
+                }
                 if (i >= shared || arg_type == TYPE_ERROR) continue;
                 VarDecl *param = function->params[i];
                 YType current_referent = ylang_type_reference_element(c, arg_type);
@@ -2760,6 +2774,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     var->initializer->as.unary.op.type == TOKEN_AMPERSAND;
                 YType init_type = check_expr(checker, var->initializer);
                 checker->allow_borrow_expression = false;
+                if (var->initializer->is_borrowed_value &&
+                    ylang_type_contains_owned_storage(c, var->type)) {
+                    diagnostic(c, var->initializer->token, "error", "E2210",
+                               "Cannot initialize an owner from a borrowed reference value.",
+                               "Use string.clone/string.own to create a new owned value, or keep using the reference.");
+                }
                 if (is_fixed_integer_type(var->type) &&
                     var->initializer->kind == EXPR_INT) {
                     if (!fit_fixed_integer_literal(c, var->initializer, var->type)) {
@@ -3220,6 +3240,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 }
             } else {
                 YType actual = check_expr(checker, stmt->as.return_value);
+                if (stmt->as.return_value->is_borrowed_value &&
+                    ylang_type_contains_owned_storage(c, expected)) {
+                    diagnostic(c, stmt->token, "error", "E2210",
+                               "Cannot return an owning value borrowed through a reference.",
+                               "Return a clone, or return an owned value whose lifetime is independent of the borrowed owner.");
+                }
                 if (is_fixed_integer_type(expected) &&
                     (stmt->as.return_value->kind == EXPR_INT ||
                      stmt->as.return_value->kind == EXPR_UNARY) &&
