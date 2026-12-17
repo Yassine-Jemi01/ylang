@@ -1764,9 +1764,18 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             checker->loop_depth++;
             check_stmt(checker, stmt->as.while_stmt.body);
             checker->loop_depth--;
-            for (size_t i = 0; i < n; i++) {
-                c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
-                c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
+            if (stmt_can_fallthrough(stmt->as.while_stmt.body)) {
+                for (size_t i = 0; i < n; i++) {
+                    c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
+                    c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
+                }
+            } else {
+                /* The body can only exit via return; only the zero-iteration
+                   condition path can reach the statement after this while. */
+                for (size_t i = 0; i < n; i++) {
+                    c->all_vars[i]->initialized = before[i];
+                    c->all_vars[i]->moved = before_moved[i];
+                }
             }
             break;
         }
