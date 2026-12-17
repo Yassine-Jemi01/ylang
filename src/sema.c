@@ -1799,9 +1799,18 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                                "Use a boolean comparison or omit the condition for an infinite loop.");
                 }
             }
+            bool *after_init = arena_alloc(&c->arena, n_before_init * sizeof(bool));
+            bool *after_init_moved =
+                arena_alloc(&c->arena, n_before_init * sizeof(bool));
+            for (size_t i = 0; i < n_before_init; i++) {
+                after_init[i] = c->all_vars[i]->initialized;
+                after_init_moved[i] = c->all_vars[i]->moved;
+            }
             checker->loop_depth++;
             check_stmt(checker, stmt->as.for_stmt.body);
-            if (stmt->as.for_stmt.increment) {
+            bool body_falls_through =
+                stmt_can_fallthrough(stmt->as.for_stmt.body);
+            if (body_falls_through && stmt->as.for_stmt.increment) {
                 Expr *previous_assignment = checker->allowed_assignment;
                 checker->allowed_assignment =
                     stmt->as.for_stmt.increment->kind == EXPR_ASSIGN ?
@@ -1811,8 +1820,17 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             }
             checker->loop_depth--;
             for (size_t i = 0; i < n_before_init; i++) {
-                c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
-                c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
+                if (body_falls_through) {
+                    c->all_vars[i]->moved =
+                        after_init_moved[i] || c->all_vars[i]->moved;
+                    c->all_vars[i]->initialized =
+                        after_init[i] && !c->all_vars[i]->moved;
+                } else {
+                    /* A return-only body cannot reach the loop exit. The
+                       condition-false path retains the post-initializer state. */
+                    c->all_vars[i]->initialized = after_init[i];
+                    c->all_vars[i]->moved = after_init_moved[i];
+                }
             }
             checker->scope = outer_scope;
             break;
