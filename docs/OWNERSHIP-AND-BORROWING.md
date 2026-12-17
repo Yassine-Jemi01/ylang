@@ -1,6 +1,6 @@
 # YLang Ownership and Borrowing — Implementation Contract
 
-Status: implementation plan for the 2.5 development line. This document does not claim that general references or a borrow checker are implemented.
+Status: conservative lexical ownership/borrowing foundation for the 2.5 development line. This is not yet a complete borrow checker or full ownership/drop-glue implementation.
 
 ## Goals
 
