@@ -1795,6 +1795,13 @@ if ./build/ylang check tests/owned-string-break-unreachable.yl > build/owned-str
 fi
 grep -q 'E2110' build/owned-string-break-unreachable.out
 
+# Statements after continue are unreachable and cannot revive a moved binding.
+if ./build/ylang check tests/owned-string-continue-unreachable.yl > build/owned-string-continue-unreachable.out 2>&1; then
+    echo "FAIL: unreachable code after continue revived a moved owned_string" >&2
+    exit 1
+fi
+grep -q 'E2110' build/owned-string-continue-unreachable.out
+
 # Opt-in runtime allocation diagnostics: the default program output must stay unchanged.
 ./build/ylang build tests/memory-stats.yl -o build/test-memory-stats >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-memory-stats > build/memory-stats.stdout 2> build/memory-stats.stderr
