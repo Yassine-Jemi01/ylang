@@ -2553,6 +2553,29 @@ EOF
 printf 'continue\nnested\n2\n' > build/switch-nested-control.expected
 diff -u build/switch-nested-control.expected build/switch-nested-control.out
 
+# A continue inside switch still targets the surrounding for loop.
+cat > build/switch-for-continue.yl <<'EOF'
+function main() -> int {
+    for (let int index = 0; index < 3; index = index + 1) {
+        switch (index) {
+            case 0:
+                print("skip");
+                continue;
+            default:
+                print(index);
+                break;
+        }
+        print("tail");
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/switch-for-continue.yl >/dev/null
+./build/ylang build build/switch-for-continue.yl -o build/test-switch-for-continue >/dev/null
+./build/test-switch-for-continue > build/switch-for-continue.out
+printf 'skip\n1\ntail\n2\ntail\n' > build/switch-for-continue.expected
+diff -u build/switch-for-continue.expected build/switch-for-continue.out
+
 # break in a switch outside a loop is valid and cleans arm-local owned values.
 cat > build/switch-owned-break.yl <<'EOF'
 function main() -> int {

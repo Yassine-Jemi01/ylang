@@ -399,7 +399,7 @@ class CliStateTests(unittest.TestCase):
             marker.write_text("keep", encoding="utf-8")
             result = subprocess.run(
                 [
-                    "make", "-C", str(TOOL_DIR), "uninstall",
+                    MAKE, "-C", str(TOOL_DIR), "uninstall",
                     f"BINDIR={Path(directory) / 'bin'}",
                     f"DATADIR={victim}",
                 ],
@@ -430,7 +430,7 @@ class CliStateTests(unittest.TestCase):
             )
             self.assertIn("27", listing.stdout)
             subprocess.run(
-                ["make", "-C", str(TOOL_DIR.parents[1]), "uninstall-ylanglings", f"PREFIX={prefix}"],
+                [MAKE, "-C", str(TOOL_DIR.parents[1]), "uninstall-ylanglings", f"PREFIX={prefix}"],
                 check=True, stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, text=True,
             )
