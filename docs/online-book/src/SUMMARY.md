@@ -38,6 +38,7 @@
 - [Structs](reference/STRUCTS.md)
 - [Enums and Matching](reference/ENUMS.md)
 - [Ownership and Borrowing Contract](reference/OWNERSHIP-AND-BORROWING.md)
+- [Typed Raw Pointers and Composition Design](reference/POINTERS-AND-COMPOSITION.md)
 - [Compiler Error Codes](reference/error-codes.md)
 - [GUI API Contract](reference/GUI-API-SPEC.md)
 
