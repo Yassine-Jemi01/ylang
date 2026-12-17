@@ -2423,7 +2423,6 @@ static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
                 /* Array<int> is represented by an owning int64_t handle. */
                 break;
             case COMPOSITE_SLICE:
-            case COMPOSITE_REFERENCE:
             case COMPOSITE_OPTION:
             case COMPOSITE_RESULT:
                 /* These kinds are rejected by generate_c() before emission. */
