@@ -2556,7 +2556,7 @@ diff -u build/switch-nested-control.expected build/switch-nested-control.out
 # A continue inside switch still targets the surrounding for loop.
 cat > build/switch-for-continue.yl <<'EOF'
 function main() -> int {
-    for (let int index = 0; index < 3; index = index + 1) {
+    for (let mut int index = 0; index < 3; index = index + 1) {
         switch (index) {
             case 0:
                 print("skip");
