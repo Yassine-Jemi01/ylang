@@ -1522,6 +1522,31 @@ static YType check_expr(Checker *checker, Expr *expr)
     return expr->type;
 }
 
+static bool stmt_can_fallthrough(Stmt *stmt)
+{
+    if (!stmt) return true;
+    switch (stmt->kind) {
+        case STMT_RETURN:
+            return false;
+        case STMT_BLOCK:
+            for (size_t i = 0; i < stmt->as.block.count; i++) {
+                if (!stmt_can_fallthrough(stmt->as.block.items[i])) return false;
+            }
+            return true;
+        case STMT_IF:
+            if (!stmt->as.if_stmt.else_branch) return true;
+            return stmt_can_fallthrough(stmt->as.if_stmt.then_branch) ||
+                   stmt_can_fallthrough(stmt->as.if_stmt.else_branch);
+        case STMT_MATCH:
+            for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++) {
+                if (stmt_can_fallthrough(stmt->as.match_stmt.arms[i]->body)) return true;
+            }
+            return stmt->as.match_stmt.arm_count == 0;
+        default:
+            return true;
+    }
+}
+
 static bool stmt_guarantees_return(Stmt *stmt)
 {
     if (!stmt) return false;
@@ -1573,8 +1598,10 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         case STMT_BLOCK: {
             Scope *outer = checker->scope;
             checker->scope = scope_new(c, outer);
-            for (size_t i = 0; i < stmt->as.block.count; i++)
+            for (size_t i = 0; i < stmt->as.block.count; i++) {
                 check_stmt(checker, stmt->as.block.items[i]);
+                if (!stmt_can_fallthrough(stmt->as.block.items[i])) break;
+            }
             checker->scope = outer;
             break;
         }
@@ -1660,17 +1687,36 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 c->all_vars[i]->initialized = before[i];
                 c->all_vars[i]->moved = before_moved[i];
             }
+            bool then_falls_through =
+                stmt_can_fallthrough(stmt->as.if_stmt.then_branch);
             if (stmt->as.if_stmt.else_branch) {
                 check_stmt(checker, stmt->as.if_stmt.else_branch);
-                for (size_t i = 0; i < n; i++) {
-                    c->all_vars[i]->initialized =
-                        after_then[i] && c->all_vars[i]->initialized;
-                    c->all_vars[i]->moved =
-                        after_then_moved[i] || c->all_vars[i]->moved;
+                bool else_falls_through =
+                    stmt_can_fallthrough(stmt->as.if_stmt.else_branch);
+                if (then_falls_through && else_falls_through) {
+                    for (size_t i = 0; i < n; i++) {
+                        c->all_vars[i]->initialized =
+                            after_then[i] && c->all_vars[i]->initialized;
+                        c->all_vars[i]->moved =
+                            after_then_moved[i] || c->all_vars[i]->moved;
+                    }
+                } else if (then_falls_through) {
+                    for (size_t i = 0; i < n; i++) {
+                        c->all_vars[i]->initialized = after_then[i];
+                        c->all_vars[i]->moved = after_then_moved[i];
+                    }
+                } else if (!else_falls_through) {
+                    for (size_t i = 0; i < n; i++) {
+                        c->all_vars[i]->initialized = before[i];
+                        c->all_vars[i]->moved = before_moved[i];
+                    }
                 }
+                /* If only the else branch falls through, its current state is
+                   already the complete state of all reachable paths. */
             } else {
                 for (size_t i = 0; i < n; i++) {
-                    c->all_vars[i]->initialized = before[i];
+                    c->all_vars[i]->initialized =
+                        before[i] && after_then[i];
                     c->all_vars[i]->moved =
                         before_moved[i] || after_then_moved[i];
                 }
@@ -1776,6 +1822,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 arena_alloc(&c->arena, variable_count * sizeof(bool));
             bool *moved_in_any_arm =
                 arena_alloc(&c->arena, variable_count * sizeof(bool));
+            bool has_fallthrough_arm = false;
             for (size_t i = 0; i < variable_count; i++) {
                 before[i] = c->all_vars[i]->initialized;
                 before_moved[i] = c->all_vars[i]->moved;
@@ -1803,12 +1850,19 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     c->all_vars[j]->moved = before_moved[j];
                 }
                 check_stmt(checker, arm->body);
+                if (!stmt_can_fallthrough(arm->body)) continue;
                 for (size_t j = 0; j < variable_count; j++) {
-                    initialized_in_all_arms[j] =
-                        initialized_in_all_arms[j] && c->all_vars[j]->initialized;
-                    moved_in_any_arm[j] =
-                        moved_in_any_arm[j] || c->all_vars[j]->moved;
+                    if (!has_fallthrough_arm) {
+                        initialized_in_all_arms[j] = c->all_vars[j]->initialized;
+                        moved_in_any_arm[j] = c->all_vars[j]->moved;
+                    } else {
+                        initialized_in_all_arms[j] =
+                            initialized_in_all_arms[j] && c->all_vars[j]->initialized;
+                        moved_in_any_arm[j] =
+                            moved_in_any_arm[j] || c->all_vars[j]->moved;
+                    }
                 }
+                has_fallthrough_arm = true;
             }
 
             if (enumeration) {
@@ -1830,11 +1884,13 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 }
             }
             for (size_t i = 0; i < variable_count; i++) {
-                /* A value is definitely initialized only if every match arm
-                   leaves it initialized. A move in any arm is remembered only
-                   when no later assignment on that arm restored the binding. */
-                c->all_vars[i]->moved = moved_in_any_arm[i];
-                c->all_vars[i]->initialized = initialized_in_all_arms[i];
+                /* Only arms that can reach the statement after match contribute
+                   to the ownership state. Returning arms cannot move a value
+                   along a path that continues after this match. */
+                c->all_vars[i]->moved =
+                    has_fallthrough_arm ? moved_in_any_arm[i] : before_moved[i];
+                c->all_vars[i]->initialized =
+                    has_fallthrough_arm ? initialized_in_all_arms[i] : before[i];
             }
             break;
         }
