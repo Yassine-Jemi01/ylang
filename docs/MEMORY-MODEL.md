@@ -1,6 +1,6 @@
 # YLang Memory Model — RFC
 
-Status: YLang 2.4 promotes the documented `owned_string` move/cleanup subset for the C backend. A separate, narrow immutable `borrowed_string` parameter view remains experimental and is not promoted as a general borrowing system. General `&T` / `&mut T` syntax, conflicting-borrow checks, escaping/returned borrows, and full lifetime/alias analysis remain unimplemented and are tracked in [issue #138](https://github.com/Yassine-Jemi01/ylang/issues/138). These facilities are outside the stable 2.3 compatibility contract.
+Status on `ylang-2.4-dev`: the C backend implements the `owned_string` move/cleanup subset and a conservative lexical reference/borrow-checking foundation (`&T` and `&mut T`). The reference implementation checks shared/exclusive conflicts, owner mutation and moves while borrowed, and local scope release. It is not a complete borrow checker: returned/escaping references, non-lexical lifetimes, disjoint-field analysis, aggregate/global reference storage, reborrowing, and full path-sensitive lifetime analysis remain unsupported. Do not describe these facilities as release-stable until the exact release candidate passes the ownership, sanitizer, GCC, Clang, and platform gates. The 2.3.0 compatibility contract remains unchanged.
 
 ## Goals
 
@@ -29,7 +29,7 @@ The compiler must classify values rather than relying on the C type alone:
 4. **Exclusive mutable borrows**: `&mut T`. Only one exclusive mutable borrow may be active, and no immutable borrow may overlap it.
 5. **Non-owning views**: any future slice/string-view type must carry a checked lifetime and may never outlive its backing owner.
 
-The precise surface syntax and which standard-library operations borrow or consume a value must be finalized before implementation. The notation above is a design direction, not currently compilable syntax.
+The implemented reference syntax is `&T` and `&mut T`; the supported subset and its restrictions are described in the implementation contract below. The categories above remain the intended model, not a claim that every category or lifetime operation is implemented.
 
 ## Lifetime and cleanup rules
 
@@ -61,7 +61,7 @@ Generated C keeps owned slots initialized to null and emits `yl_release` calls o
 
 The existing `string` type remains a legacy C-string representation; runtime-created legacy strings can still be retained until process exit. `owned_string` is supported only by the C backend for now. Global owned strings, arrays of owned strings, and owned-string struct fields are rejected (`E2118`) until global, array-element, and field cleanup are implemented. User functions that accept `owned_string` take ownership of that argument; call them with `move(name)` or a fresh owned expression.
 
-The separate, unpromoted `borrowed_string` view is permitted only for function parameters. Such parameters are immutable, are passed as non-owning pointers, and cannot be stored in a local/global variable, a struct field, or a return type. They may be forwarded only to other `borrowed_string` parameters or used immediately by non-retaining string helpers. An `owned_string` temporary is rejected when passed into a borrowed parameter because the temporary would have no named owner to keep it alive for the call. This provides a narrow immutable parameter view, not a general lifetime checker: the language still has no `&mut T`, no returned borrows, and no general alias analysis.
+`borrowed_string` remains a separate legacy string-view parameter type with its own restrictions; it is not the general reference type. General `&T` / `&mut T` references are implemented separately with conservative lexical tracking. References can be local bindings or direct synchronous function-call arguments, and function parameters may declare reference types. They cannot be returned, stored globally or in aggregates, rebound, or used to borrow temporaries. Field/index borrows lock the whole root binding rather than tracking disjoint places. See `docs/OWNERSHIP-AND-BORROWING.md` for the current implementation contract and explicit unsupported cases.
 
 The runtime also provides an opt-in diagnostic:
 
@@ -88,16 +88,16 @@ The current 2.4 development branch has a deliberately narrow raw-pointer subset.
 
 Prefer fixed arrays, checked buffer APIs, or `owned_string` where possible. Use this subset only when the program author can establish and maintain the pointer's validity manually. General references, borrow checking, and lifetime analysis remain deferred to [issue #138](https://github.com/Yassine-Jemi01/ylang/issues/138); the pointer subset remains partial and tracked in [issue #145](https://github.com/Yassine-Jemi01/ylang/issues/145).
 
-## Deferred borrowing and ownership expansion
+## Remaining borrowing and ownership work
 
-Implement this in small, reviewable steps:
+The current reference implementation is a conservative lexical foundation, not a complete lifetime system. Continue in small, reviewable steps:
 
-1. **Flow-sensitive ownership facts (in progress)**: current checks model explicit moves and merge them conservatively, but complex control-flow should continue to gain regression cases.
-2. **Borrow checker**: design explicit immutable and mutable borrow syntax, then reject dangling/conflicting borrows, borrowed moves, and returned local references.
-3. **Signature and inter-module ownership contracts**: make ownership transfer vs borrow behavior explicit for all functions and imported signatures.
-4. **Cleanup coverage**: expand and verify cleanup for all control-flow edges, then add arrays, structs, globals, and nested owners only when their drop semantics are defined.
-5. **Runtime verification**: test allocations/frees under AddressSanitizer and LeakSanitizer where available, plus repeated-request stress tests.
-6. **Expand only after parity**: add arrays and structs with owned fields once strings pass the full test matrix.
+1. **Control-flow precision**: verify branch joins, loop back-edges, `break`, `continue`, early returns, and unreachable paths so borrow states are neither accidentally released early nor kept alive incorrectly.
+2. **Reference ergonomics**: explicit reborrowing and safe reference-binding reassignment require a defined lifetime model before implementation.
+3. **Place-sensitive analysis**: field/index borrows currently lock the whole root binding; disjoint-field and disjoint-index analysis is not implemented.
+4. **Escaping references**: returned references, references in globals/aggregates/containers, and interprocedural lifetime relationships remain rejected until lifetime tracking can prove safety.
+5. **Drop glue**: extend cleanup to arrays/structs/tuples containing owned storage only after recursive destruction and partial-initialization rules are implemented.
+6. **Runtime verification**: test allocation/free behavior under AddressSanitizer and LeakSanitizer where available, including loop-exit and repeated-request stress tests.
 
 ## Required compile-pass tests
 
