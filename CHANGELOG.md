@@ -25,15 +25,15 @@ All notable changes to YLang are documented here. This project follows semantic 
 - Improved YLanglings editor-launch diagnostics for malformed `EDITOR` and `VISUAL` command strings.
 - Sized native compiler argument storage from the actual optional-library flag counts instead of a fixed stack array.
 
-- POSIX C and NASM builds now publish executables atomically from private staging directories, preserving existing outputs when compilation or linking fails.
+- Native C builds publish executables atomically from private staging directories, preserving existing outputs when compilation fails.
 - Improved YLanglings progress-save error handling when its configuration directory cannot be created.
-- Made `build-asm` publish linked executables atomically so linker failures preserve any existing output file.
+- Removed the experimental assembly build path in 2.4; the C backend remains the only supported backend.
 - Guarded YLanglings installation and removal with a private ownership marker; unmanaged or symlinked data directories are refused instead of recursively overwritten or deleted, with regression coverage.
 
 - Hardened the stable-publication CircleCI gate to require both configured job contexts and inspect each context's latest status.
 
 - Applied the 16 MiB generated-output limit to `json.escape`, including escaped-control expansion, with exact-boundary and overflow fixtures.
-- The experimental NASM backend removes partial assembly output after emission or file-write failures.
+- The historical experimental assembly backend was removed in 2.4.
 - Improved diagnostic rendering on large source files by locating source excerpts from token offsets, avoiding repeated full source-prefix scans.
 
 - Removed the YTilawa application and its dedicated fixtures/build steps while retaining shared TUI, Voice, HTTP streaming, and binary I/O libraries.
@@ -62,9 +62,9 @@ All notable changes to YLang are documented here. This project follows semantic 
 - Added 2.3-specific pre-publication and post-publication checklists, exposed them in the book/docs site, shipped them in YSPM packages, and added CI/release-workflow checks for their presence. Stable publication now waits for CircleCI success on the exact authorization SHA.
 - Expanded regression fixtures for resource limits, diagnostic sanitization, parser nesting, JSON builders, HTTP headers, and CLI aliases; successful `json.escape`, `json.object`, and `json.array` calls clear stale JSON diagnostics.
 
-All build, regression, sanitizer, fuzz, cross-platform, website/book, packaging, and benchmark gates remain pending until the validation phase. Do not change `VERSION` or publish `v2.3.0` before the acceptance checklist is complete.
+YLang 2.3.0 was published as a stable release on 2026-11-07. The `v2.3.0` tag points to release-authorization commit `31e30605a08b068cf4c3a81256464c3a72666112`; the stable publishing workflow and the CI run for that exact commit completed successfully. The post-release checklist tracks the remaining public-artifact and documentation follow-ups separately.
 
-See [the 2.3 development notes](docs/CHANGELOG-2.3.0.md) and [release roadmap](docs/ROADMAP-2.3.0.md).
+See [the 2.3.0 stable release notes](docs/CHANGELOG-2.3.0.md) and [post-release checklist](docs/POST-RELEASE-CHECKLIST-2.3.0.md).
 ## [2.2.0] — stable release
 
 - Added synchronous HTTP/API requests and the first asynchronous HTTP-task API, including request cancellation and response inspection.
@@ -101,12 +101,12 @@ This is a release-preparation entry, not a publication announcement. Publish `v2
 - Added the playable Game2D Dodge example, helper module installation, and usage documentation.
 - Expanded CI/release gates for the exact tested commit, the YSPM package artifact, website integrity, and editor diagnostics.
 - Corrected release documentation to distinguish the Linux system package manager from project-local `.yl` imports.
-- Kept the C backend as the default and NASM experimental with a restricted supported subset.
+- Kept the C backend as the only supported backend.
 - Kept object-oriented programming, `Option<T>`, `Result<T, E>`, and a complete LLVM/native backend out of scope for this beta.
 
 ## [2.0.0-beta.1] — previous source-only prerelease
 
-The earlier beta.1 prerelease was published without binary/package assets and remains unchanged. It introduced the initial multi-file imports, experimental typed structs and enums, GUI/Game2D helpers, compiler validation improvements, and the experimental NASM backend.
+The earlier beta.1 prerelease was published without binary/package assets and remains unchanged. It introduced the initial multi-file imports, experimental typed structs and enums, GUI/Game2D helpers, compiler validation improvements, and the experimental assembly backend, which was removed in 2.4.
 
 See [current beta release notes](docs/CHANGELOG-2.0-BETA.md) for limitations and upgrade guidance. Beta versions are for evaluation; do not treat them as a declaration of stable 2.0.0 compatibility.
 

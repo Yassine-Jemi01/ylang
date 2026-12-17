@@ -2,8 +2,16 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
@@ -22,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Install toolchain (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential clang libclang-rt-dev nasm gdb ffmpeg libsdl2-dev libsdl2-mixer-dev libcurl4-openssl-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y build-essential clang libclang-rt-dev gdb ffmpeg libsdl2-dev libsdl2-mixer-dev libcurl4-openssl-dev pkg-config rustc
       - name: Install toolchain (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -32,9 +40,10 @@ jobs:
           brew list sdl2 >/dev/null 2>&1 || brew install sdl2
           brew list sdl2_mixer >/dev/null 2>&1 || brew install sdl2_mixer
           brew list curl >/dev/null 2>&1 || brew install curl
+          brew list readline >/dev/null 2>&1 || brew install readline
           brew list pkg-config >/dev/null 2>&1 || brew install pkg-config
           brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
-          echo "PKG_CONFIG_PATH=$(brew --prefix)/lib/pkgconfig:$(brew --prefix sdl2_mixer)/lib/pkgconfig:$(brew --prefix sdl2)/lib/pkgconfig:$(brew --prefix curl)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$(brew --prefix)/lib/pkgconfig:$(brew --prefix sdl2_mixer)/lib/pkgconfig:$(brew --prefix sdl2_mixer)/share/pkgconfig:$(brew --prefix sdl2-compat)/lib/pkgconfig:$(brew --prefix sdl2-compat)/share/pkgconfig:$(brew --prefix sdl2)/lib/pkgconfig:$(brew --prefix curl)/lib/pkgconfig:$(brew --prefix readline)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
       - name: Select compiler
         id: compiler
         shell: bash
@@ -51,7 +60,7 @@ jobs:
       - name: Build compiler
         run: ${{ steps.compiler.outputs.make }} clean all CC="${{ steps.compiler.outputs.cc }}"
       - name: Build optional GUI runtime
-        run: ${{ steps.compiler.outputs.make }} gui gui-example game2d-example CC="${{ steps.compiler.outputs.cc }}"
+        run: ${{ steps.compiler.outputs.make }} gui gui-example game2d-example gui-test CC="${{ steps.compiler.outputs.cc }}"
       - name: Build responsive TUI example
         run: ${{ steps.compiler.outputs.make }} tui-example CC="${{ steps.compiler.outputs.cc }}"
       - name: Build optional Voice runtime and YLang example
@@ -62,6 +71,8 @@ jobs:
           ./build/ylang build tests/optional-feature-imports/main.yl -o build/optional-feature-imports
       - name: Run regression tests
         run: ${{ steps.compiler.outputs.make }} test CC="${{ steps.compiler.outputs.cc }}"
+      - name: Test Zed language server syntax support
+        run: python3 -m unittest discover -s editors/zed/tests -v
       - name: Record native benchmark against stable baseline
         if: runner.os == 'Linux' && matrix.compiler == 'gcc'
         run: python3 benchmarks/compare-release.py --baseline v2.2.0 --cc gcc --runs 30 --warmup 3
@@ -90,18 +101,17 @@ jobs:
       - name: Set up MinGW-w64 toolchain
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
+          release: false
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-curl
-            mingw-w64-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-SDL2_mixer
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-pkgconf
             make
             python
-      - name: Install SDL2_mixer for the Windows voice smoke test
-        run: |
-          pacman -U --needed --noconfirm https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-SDL2_mixer-2.8.2-1-any.pkg.tar.zst
       - name: Verify generated runtime template
         run: make check-runtime-template PYTHON=python
       - name: Build compiler
@@ -121,6 +131,8 @@ jobs:
           ./build/ylang.exe build tests/optional-feature-imports/main.yl -o build/windows-smoke/optional-feature-imports.exe
       - name: Verify YLanglings CLI, install lifecycle, and full curriculum
         run: make ylanglings-test ylanglings-verify PYTHON=python
+      - name: Test Zed language server syntax support
+        run: python -m unittest discover -s editors/zed/tests -v
       - name: Check, compile, and run a native Windows program
         run: |
           mkdir -p build/windows-smoke
@@ -134,6 +146,40 @@ jobs:
           ./build/ylang.exe build build/windows-smoke/hello.yl -o build/windows-smoke/hello.exe
           output="$(./build/windows-smoke/hello.exe)"
           test "$output" = "Windows smoke: 42"
+      - name: Verify YLang 2.4 syntax, mutability, and fixed-width operators
+        run: |
+          cat > build/windows-smoke/syntax-2.4.yl <<'EOF'
+          const LIMIT: int = 6;
+          fn int add(left: int, right: int) {
+              return left + right;
+          }
+          fn int main() {
+              let base: int = 10;
+              mut score: int = base;
+              score = add(score, 5);
+              let flags: i8 = 6;
+              let mask: i8 = flags & i8(3);
+              let shifted: i8 = flags << i8(1);
+              print(score, mask, shifted, LIMIT);
+              return 0;
+          }
+          EOF
+          ./build/ylang.exe check build/windows-smoke/syntax-2.4.yl
+          ./build/ylang.exe build build/windows-smoke/syntax-2.4.yl -o build/windows-smoke/syntax-2.4.exe
+          output="$(./build/windows-smoke/syntax-2.4.exe)"
+          test "$output" = "15 2 12 6"
+          cat > build/windows-smoke/immutable.yl <<'EOF'
+          fn int main() {
+              let immutable: int = 1;
+              immutable = 2;
+              return 0;
+          }
+          EOF
+          if ./build/ylang.exe check build/windows-smoke/immutable.yl > build/windows-smoke/immutable.out 2>&1; then
+            echo "FAIL: immutable let binding accepted reassignment" >&2
+            exit 1
+          fi
+          grep -Fq "Cannot assign to an immutable binding." build/windows-smoke/immutable.out
       - name: Check multi-file imports with Windows paths
         run: |
           mkdir -p build/windows-imports
@@ -209,7 +255,7 @@ jobs:
     name: Build and inspect YLang .yspkg package
     runs-on: ubuntu-latest
     steps:
-      - name: Check out YLang
+      - name: Check out source
         uses: actions/checkout@v4
       - name: Install C build tools
         run: sudo apt-get update && sudo apt-get install -y build-essential binutils
@@ -271,8 +317,6 @@ jobs:
             test "$count" -eq 1
           done
           tar -xzOf "$package_path" metadata.json | python3 -c 'import json,sys; p=json.load(sys.stdin); version=open("VERSION", encoding="utf-8").read().strip(); assert p["name"] == "ylang"; assert p["version"] == version; assert p["architecture"] == "x86_64"; assert p["abi"] == "yspm-abi-1"'
-          # Compare the archived payload with the built compiler byte-for-byte.
-          # The following YSPM install/remove smoke test separately exercises package extraction and permissions.
           tar -xzOf "$package_path" root/usr/bin/ylang > build/ylang-packaged-binary
           if ! cmp -s build/ylang-packaged-binary build/ylang; then
             echo "FAIL: packaged compiler bytes differ from the build output." >&2
@@ -287,6 +331,8 @@ jobs:
         run: |
           package_path="$(find build/ylang-yspm -name '*.yspkg' -type f -print -quit)"
           YSPM_BIN="$GITHUB_WORKSPACE/tools/yspm-source/build/yspm" bash packaging/yspm/smoke-install.sh "$package_path"
+      - name: Exercise repository dependency and upgrade lifecycle
+        run: YSPM_BIN="$GITHUB_WORKSPACE/tools/yspm-source/build/yspm" bash packaging/yspm/smoke-lifecycle.sh
 
   editor-diagnostics:
     runs-on: ubuntu-latest
@@ -318,8 +364,6 @@ jobs:
       - name: Test Neovim syntax highlighting
         run: nvim --headless -u NONE +'luafile editors/nvim/tests/syntax.lua'
 
-
-
   zed-tree-sitter:
     name: Zed Tree-sitter grammar
     runs-on: ubuntu-latest
@@ -330,13 +374,32 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Tree-sitter CLI
-        run: npm install --global tree-sitter-cli
+      - name: Cache Tree-sitter Cargo dependencies and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/cargo-target
+          key: ${{ runner.os }}-${{ runner.arch }}-tree-sitter-cli-0.27.2-cargo-v1
+      - name: Install Tree-sitter CLI from crates.io
+        shell: bash
+        env:
+          CARGO_NET_RETRY: 5
+          CARGO_HTTP_TIMEOUT: 120
+          CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
+          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo-target
+        run: |
+          set -Eeuo pipefail
+          install_dir="$RUNNER_TEMP/tree-sitter"
+          cargo install --locked --version 0.27.2 --root "$install_dir" tree-sitter-cli
+          echo "$install_dir/bin" >> "$GITHUB_PATH"
+          "$install_dir/bin/tree-sitter" --version
       - name: Generate and test YLang parser in isolation
         run: python3 tools/check_tree_sitter.py
 
-  website-app-build:
-    name: Homepage build and asset checks
+  website-integrity:
+    name: Full bilingual website build and integrity
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -344,77 +407,37 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "22"
           cache: npm
           cache-dependency-path: website-app/package-lock.json
-      - name: Install locked homepage dependencies
+      - name: Build the official homepage
         working-directory: website-app
-        run: npm ci --no-audit --no-fund
-      - name: Build the React homepage
-        working-directory: website-app
-        run: npm run build
-      - name: Verify homepage and official logo are included
         run: |
-          test -s website-app/dist/index.html
-          test -s website-app/dist/ylang-mark.svg
-          grep -q "YLang" website-app/dist/index.html
-
-  website-integrity:
-    name: Online book and website integrity
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Set up mdBook
-        uses: peaceiris/actions-mdbook@v2
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Cache mdBook Cargo dependencies and build
+        uses: actions/cache@v4
         with:
-          mdbook-version: "0.5.4"
-      - name: Build and inspect the online book
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/cargo-target
+          key: ${{ runner.os }}-${{ runner.arch }}-mdbook-0.5.4-cargo-v1
+      - name: Install mdBook from crates.io
+        shell: bash
+        env:
+          CARGO_NET_RETRY: 5
+          CARGO_HTTP_TIMEOUT: 120
+          CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
+          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo-target
         run: |
-          python3 tools/build_docs_book.py
-          mdbook build docs/online-book
-          mkdir -p website/learn
-          cp -a docs/online-book/book/. website/learn/
-          test -s website/learn/index.html
-          test -s website/learn/ar/start-here.html
-          test -s website/learn/ar/introduction.html
-          test -s website/learn/ar/getting-started.html
-          test -s website/learn/ar/hello-world.html
-          test -s website/learn/ar/language-basics.html
-          test -s website/learn/ar/compiler-workflow.html
-          test -s website/learn/ar/types.html
-          test -s website/learn/ar/modules.html
-          test -s website/learn/ar/standard-library.html
-          test -s website/learn/ar/platform-support.html
-          test -s website/learn/ar/binary-io.html
-          test -s website/learn/ar/voice-audio.html
-          test -s website/learn/ar/tui.html
-          test -s website/learn/ar/gui-game2d.html
-          test -s website/learn/ar/cli.html
-          test -s website/learn/ar/json.html
-          test -s website/learn/ar/http.html
-          test -s website/learn/ar/diagnostics.html
-          test -s website/learn/ar/security.html
-          test -s website/learn/ar/windows.html
-          test -s website/learn/ylanglings.html
-          test -s website/docs-ar.html
-          test -s website/docs-ar.css
-          test -s website/learn/reference/language-spec.html
-          test -s website/learn/reference/MEMORY-MODEL.html
-          test -s website/learn/reference/CHANGELOG-2.1.0.html
-          test -s website/learn/reference/CHANGELOG-2.2.0.html
-          test -s website/learn/reference/CHANGELOG-2.3.0.html
-          test -s website/learn/reference/ROADMAP-2.3.0.html
-          test -s website/learn/reference/RELEASE-CHECKLIST-2.3.0.html
-          test -s website/learn/reference/POST-RELEASE-CHECKLIST-2.3.0.html
-          test -s website/learn/reference/JSON.html
-          test -s website/learn/reference/HTTP-STREAMING.html
-          test -s website/learn/reference/CLI.html
-          test -s website/learn/reference/ACCEPTANCE-2.2.0.html
-          test -s website/learn/reference/PERFORMANCE.html
-          test -s website/learn/reference/SECURITY.html
-      - name: Validate website
-        run: python3 tools/check_website.py
+          set -Eeuo pipefail
+          install_dir="$RUNNER_TEMP/mdbook"
+          cargo install mdbook --no-default-features --features search --version 0.5.4 --locked --root "$install_dir"
+          echo "$install_dir/bin" >> "$GITHUB_PATH"
+          "$install_dir/bin/mdbook" --version
+      - name: Build, assemble, and validate the complete website
+        run: python3 tools/build_website.py site-dist
 
 
   freebsd-native:
@@ -428,7 +451,7 @@ jobs:
         with:
           usesh: true
           prepare: |
-            pkg install -y gmake pkgconf sdl2 sdl2_mixer curl nasm python3
+            pkg install -y gmake pkgconf sdl2 sdl2_mixer curl python3
           run: |
             freebsd-version
             uname -m

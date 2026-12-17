@@ -16,7 +16,7 @@ YLang 2.0.0-beta.2 is an experimental prerelease, not a stable release. The prev
 ## Backend status
 
 - The **C backend remains the default** for `ylang build`.
-- The NASM backend is experimental and supports only a documented subset. Do not assume that every C-backend program can be compiled to NASM.
+- The historical experimental assembly backend supported only a documented subset and was removed from the toolchain in 2.4.
 - GUI/game programs require SDL2 development dependencies and a graphical display to run.
 - Native Windows x86-64 support through MinGW-w64 is experimental. A focused Windows CI smoke job covers build/run, imports, input, and SDL2 linking; this is not full feature parity. See `docs/WINDOWS.md`.
 

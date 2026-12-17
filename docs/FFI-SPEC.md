@@ -1,12 +1,12 @@
 # YLang Foreign Function Interface (FFI) — Design
 
-Status: proposed implementation contract for YLang 2.3 development. This document does not claim that external function declarations are implemented.
+Status: partial implementation for C ABI external-function imports. C-library imports, ABI checks, C emission, and `--link-dir/--link-lib` argument-vector linking have a passing static C fixture. The Rust `cdylib` proof in `tests/ffi/rust_add.rs` and the YLang caller in `tests/ffi-rust.yl` were built and executed successfully under both Linux GCC and Clang in CI run `49566621223` on commit `153ceb514b3239ef709543cd18f97c75c5d0c37c`; the program returned `42`. This verifies the current `int`/`i64` C ABI path on Linux, not a general Rust binding layer. Nix run `49566621095` also passed the compiler/test suite and optional-runtime development-shell build after `rustc` was added as a build-time tool. FFI remains partial and import-only: C function export, headers, C structs, callbacks, variadic functions, and project-level linker metadata are not implemented. macOS ABI/platform verification remains pending with the macOS CI job. Follow-up: [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144).
 
 ## 1. Purpose
 
 Provide a small, explicit C ABI boundary so YLang programs can call native libraries, including Rust libraries compiled with `extern "C"`. The first implementation must be sufficient for the Water terminal bridge without exposing arbitrary native memory to ordinary YLang code.
 
-The C backend remains the reference backend. The experimental NASM backend must reject external declarations with a stable diagnostic until it has an independently tested ABI implementation.
+The C backend is the only supported code-generation backend and is the reference path for FFI.
 
 ## 2. Design principles
 
@@ -63,7 +63,7 @@ All options are passed as individual process arguments. No shell interpolation o
 
 A normal program with no external declarations must build exactly as before and must not require any FFI library.
 
-The initial implementation should support the repository's existing GCC/Clang native driver. Platform-specific support must be tested rather than inferred. The NASM backend rejects FFI v1.
+The initial implementation should support the repository's existing GCC/Clang native driver. Platform-specific support must be tested rather than inferred.
 
 ## 6. C code generation
 
@@ -106,7 +106,6 @@ The implementation must add stable, source-located diagnostics for at least:
 - duplicate external declarations;
 - conflicting YLang and external function declarations;
 - invalid argument count or argument types;
-- external declarations used by the NASM backend;
 - invalid or missing linker configuration.
 
 ## 9. Required tests
@@ -116,7 +115,7 @@ The implementation must add stable, source-located diagnostics for at least:
 3. Build and run a tiny C shared/static library fixture from a YLang program.
 4. Verify that a non-FFI program builds without any extra library flags.
 5. Reject unsupported types and malformed declarations with stable diagnostic codes.
-6. Reject FFI programs on the NASM backend before assembly generation.
+6. Validate all FFI declarations and reject unsupported ABI types before C generation.
 7. Verify that linker arguments containing spaces are passed as single arguments and are never interpreted by a shell.
 8. Run the FFI fixture under ASan/UBSan where supported.
 
@@ -128,6 +127,6 @@ The implementation must add stable, source-located diagnostics for at least:
 - **YP-01d — C generation:** emit prototypes and direct calls.
 - **YP-01e — Native driver:** add safe, optional link configuration.
 - **YP-01f — Regression suite:** add C fixture, diagnostics, feature-gate, and sanitizer coverage.
-- **YP-01g — Rust proof:** compile a minimal Rust `cdylib`/static library and call it from YLang.
+- **YP-01g — Rust proof:** implemented and executed under Linux GCC and Clang in CI run `49566621223` on commit `153ceb514b3239ef709543cd18f97c75c5d0c37c`. Rust builds a `cdylib`; YLang calls the exported `extern "C"` function and the executable prints `42`. Keep this as a regression test. FFI remains import-only and partial until exports, aggregates, callbacks, variadics, generated headers, and project-level linker metadata are designed and tested.
 
-The FFI milestone is complete only when the C fixture and Rust proof both pass. Water-specific APIs must not be added to the compiler before this generic boundary is tested.
+The scalar import-proof gate is now covered by passing C and Rust fixtures on Linux. This does not complete the broader FFI milestone: keep the feature marked partial until its documented export, aggregate, callback, variadic, header, and linker scope is implemented or explicitly removed from the milestone. Water-specific APIs must not be added to the compiler before this generic boundary is tested.

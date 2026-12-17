@@ -134,12 +134,18 @@ static bool is_word(const Lexer *lexer, const char *word)
 static TokenType identifier_type(const Lexer *lexer)
 {
     if (is_word(lexer, "let")) return TOKEN_LET;
+    if (is_word(lexer, "mut")) return TOKEN_MUT;
     if (is_word(lexer, "const")) return TOKEN_CONST;
+    if (is_word(lexer, "fn")) return TOKEN_FN;
+    if (is_word(lexer, "async")) return TOKEN_ASYNC;
+    if (is_word(lexer, "unsafe")) return TOKEN_UNSAFE;
+    if (is_word(lexer, "move")) return TOKEN_MOVE;
     if (is_word(lexer, "print")) return TOKEN_PRINT;
     if (is_word(lexer, "if")) return TOKEN_IF;
     if (is_word(lexer, "else")) return TOKEN_ELSE;
     if (is_word(lexer, "true")) return TOKEN_TRUE;
     if (is_word(lexer, "false")) return TOKEN_FALSE;
+    if (is_word(lexer, "null")) return TOKEN_NULL;
     if (is_word(lexer, "function")) return TOKEN_FUNCTION;
     if (is_word(lexer, "loop")) return TOKEN_LOOP;
     if (is_word(lexer, "while")) return TOKEN_WHILE;
@@ -154,6 +160,9 @@ static TokenType identifier_type(const Lexer *lexer)
     if (is_word(lexer, "try")) return TOKEN_TRY;
     if (is_word(lexer, "catch")) return TOKEN_CATCH;
     if (is_word(lexer, "class")) return TOKEN_CLASS;
+    if (is_word(lexer, "switch")) return TOKEN_SWITCH;
+    if (is_word(lexer, "case")) return TOKEN_CASE;
+    if (is_word(lexer, "default")) return TOKEN_DEFAULT;
 
     return TOKEN_IDENTIFIER;
 }
@@ -269,6 +278,12 @@ Token lexer_next(Lexer *lexer)
         case '[' : return make_token(lexer, TOKEN_LEFT_BRACKET);
         case ']' : return make_token(lexer, TOKEN_RIGHT_BRACKET);
         case '.' : return make_token(lexer, TOKEN_DOT);
+        case ':' : return make_token(lexer, match_char(lexer, ':') ? TOKEN_DOUBLE_COLON : TOKEN_COLON);
+        case '&' : return make_token(lexer, match_char(lexer, '&') ? TOKEN_AND : TOKEN_AMPERSAND);
+        case '?' : return make_token(lexer, TOKEN_QUESTION);
+        case '|' : return make_token(lexer, match_char(lexer, '|') ? TOKEN_OR : TOKEN_PIPE);
+        case '^' : return make_token(lexer, TOKEN_CARET);
+        case '~' : return make_token(lexer, TOKEN_TILDE);
         case '+':
             if (match_char(lexer, '+')) return make_token(lexer, TOKEN_PLUS_PLUS);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_PLUS_EQUAL : TOKEN_PLUS);
@@ -288,9 +303,11 @@ Token lexer_next(Lexer *lexer)
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_BANG_EQUAL : TOKEN_BANG);
 
         case '<':
+            if (match_char(lexer, '<')) return make_token(lexer, TOKEN_SHIFT_LEFT);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_LESS_EQUAL : TOKEN_LESS);
 
         case '>':
+            if (match_char(lexer, '>')) return make_token(lexer, TOKEN_SHIFT_RIGHT);
             return make_token(lexer, match_char(lexer, '=') ? TOKEN_GREATER_EQUAL : TOKEN_GREATER);
 
         case '"':
@@ -308,6 +325,14 @@ Token lexer_next(Lexer *lexer)
                             if (peek(lexer) != '\0' && peek(lexer) != '\n' &&
                                 peek(lexer) != '\'') {
                                 advance_char(lexer);
+                            }
+                        }
+                    } else if (escaped >= '0' && escaped <= '7') {
+                        for (unsigned digit = 0; digit < 2U; digit++) {
+                            if (peek(lexer) >= '0' && peek(lexer) <= '7') {
+                                advance_char(lexer);
+                            } else {
+                                break;
                             }
                         }
                     }
@@ -339,12 +364,15 @@ const char *token_type_name(TokenType type)
         case TOKEN_FSTRING: return "FSTRING";
         case TOKEN_NEWLINE: return "NEWLINE";
         case TOKEN_LET: return "LET";
+        case TOKEN_MUT: return "MUT";
         case TOKEN_CONST: return "CONST";
+        case TOKEN_FN: return "FN";
         case TOKEN_PRINT: return "PRINT";
         case TOKEN_IF: return "IF";
         case TOKEN_ELSE: return "ELSE";
         case TOKEN_TRUE: return "TRUE";
         case TOKEN_FALSE: return "FALSE";
+        case TOKEN_NULL: return "NULL";
         case TOKEN_FUNCTION: return "FUNCTION";
         case TOKEN_LOOP: return "LOOP";
         case TOKEN_WHILE: return "WHILE";
@@ -366,6 +394,7 @@ const char *token_type_name(TokenType type)
         case TOKEN_LEFT_BRACKET: return "LEFT_BRACKET";
         case TOKEN_RIGHT_BRACKET: return "RIGHT_BRACKET";
         case TOKEN_DOT: return "DOT";
+        case TOKEN_COLON: return "COLON";
         case TOKEN_PLUS: return "PLUS";
         case TOKEN_PLUS_EQUAL: return "PLUS_EQUAL";
         case TOKEN_PLUS_PLUS: return "PLUS_PLUS";
@@ -384,6 +413,20 @@ const char *token_type_name(TokenType type)
         case TOKEN_GREATER_EQUAL: return "GREATER_EQUAL";
         case TOKEN_SEMICOLON: return "SEMICOLON";
         case TOKEN_COMMA: return "COMMA";
+        case TOKEN_ASYNC: return "ASYNC";
+        case TOKEN_UNSAFE: return "UNSAFE";
+        case TOKEN_MOVE: return "MOVE";
+        case TOKEN_AMPERSAND: return "AMPERSAND";
+        case TOKEN_QUESTION: return "QUESTION";
+        case TOKEN_PIPE: return "PIPE";
+        case TOKEN_DOUBLE_COLON: return "DOUBLE_COLON";
+        case TOKEN_CARET: return "CARET";
+        case TOKEN_TILDE: return "TILDE";
+        case TOKEN_SHIFT_LEFT: return "SHIFT_LEFT";
+        case TOKEN_SHIFT_RIGHT: return "SHIFT_RIGHT";
+        case TOKEN_SWITCH: return "SWITCH";
+        case TOKEN_CASE: return "CASE";
+        case TOKEN_DEFAULT: return "DEFAULT";
     }
 
     return "UNKNOWN_TOKEN";

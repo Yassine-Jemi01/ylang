@@ -1,5 +1,5 @@
 function main() -> int {
-    let int score;
+    let mut int score;
     if (true) {
         score = 10;
     } else {

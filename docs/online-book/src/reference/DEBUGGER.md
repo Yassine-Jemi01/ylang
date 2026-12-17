@@ -1,14 +1,14 @@
 # YLang Debugger
 
-**Status: experimental 2.2 development feature.** The CLI can create a debug build and launch the system-native debugger. This is not yet a complete YLang Debug Adapter Protocol implementation, and it does not claim full debugger support on Windows or across both code-generation backends.
+**Status: promoted for YLang 2.4 on Linux and macOS as a native CLI wrapper subset.** The command builds the C-backend program with source-line directives and debug symbols, then launches GDB on Linux or LLDB on macOS. The VS Code extension exposes the same workflow through **YLang: Debug Current File** in the integrated terminal. This is not a YLang Debug Adapter Protocol implementation.
 
 ## Requirements
 
-- Linux: GCC or Clang and GDB.
+- Linux: GCC or Clang, plus GDB (LLDB is accepted as a fallback).
 - macOS: Clang and LLDB from Xcode Command Line Tools.
-- Windows: the interactive `ylang debug` command is not implemented yet.
+- Windows: interactive debugging is not implemented; the CLI reports this explicitly.
 
-## Start a debug session
+## Command-line session
 
 From the repository root:
 
@@ -17,23 +17,29 @@ make
 ./build/ylang debug examples/hello.yl -o build/hello-debug
 ```
 
-The command performs the normal semantic checks, generates C with YLang source-line directives, compiles with `-O0`, full debug symbols, and frame pointers, then opens GDB (Linux) or LLDB (macOS). The ordinary `ylang build` optimization settings are unchanged.
+The command runs normal parsing and semantic checks, emits C with YLang source-line directives, compiles with `-O0`, full debug symbols (`-g3`), and frame pointers, then starts the native debugger. The normal `ylang build` optimization settings are unchanged. The optional `--cc gcc|clang` selects the C compiler.
+
+## VS Code workflow
+
+1. Open and save a `.yl` file.
+2. Open the Command Palette.
+3. Run **YLang: Debug Current File**.
+4. The extension invokes `ylang debug` and opens GDB/LLDB in the integrated terminal.
+
+The extension does not provide breakpoint-gutter integration or a custom Variables/Call Stack interface. Use the native debugger commands in that terminal.
 
 ## GDB commands
-
-At the GDB prompt, set a breakpoint in the YLang source, then run the program:
 
 ```text
 break examples/hello.yl:3
 run
 next
+step
 backtrace
 info locals
 continue
 quit
 ```
-
-Use a path matching the path shown in the build command. Imported-module statements carry their own source path when the compiler can identify the originating module.
 
 ## LLDB commands
 
@@ -41,21 +47,22 @@ Use a path matching the path shown in the build command. Imported-module stateme
 breakpoint set --file hello.yl --line 3
 run
 next
+step
 bt
 frame variable
 continue
 quit
 ```
 
-Adjust the source filename and line for the program being debugged.
+Use source paths matching those passed to the build command. Imported-module statements retain their source path when the compiler can identify the originating module.
 
 ## Current limitations
 
-- The native debugger is operating on the compiler's generated C program with YLang source line markers. This improves source locations and breakpoints, but it is not the same as a dedicated YLang debug adapter.
-- Locals may use generated C names; scope and optimized-out values may not always resemble a higher-level language debugger.
-- The generated program uses the C backend. The NASM backend has no matching source-level debug contract.
-- The VS Code command starts an interactive debugger in the integrated terminal. Breakpoint gutter integration, a dedicated Variables/Call Stack UI, and Debug Adapter Protocol support are future work.
-- The Windows interactive debugger path is not implemented. Do not infer macOS/Windows parity from Linux test results.
-- Debugging executes the target with the current user's privileges; it is not a sandbox.
+- The native debugger operates on generated C with YLang source-line markers; it is not a dedicated YLang debugger engine.
+- Local names and scopes may reflect generated C. Some values may be unavailable or optimized out.
+- The workflow uses the C backend only.
+- VS Code starts the native debugger in its integrated terminal. There is no Debug Adapter Protocol, breakpoint gutter integration, or custom Variables/Call Stack UI.
+- Windows interactive debugging is unsupported. Linux test results do not establish Windows support.
+- Debugging runs the target with the current user's permissions; it is not a sandbox.
 
 Report failures with the platform, GDB/LLDB version, exact command, a small `.yl` reproducer, and the output.

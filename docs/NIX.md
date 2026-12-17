@@ -43,11 +43,11 @@ nix run . -- build hello.yl -o hello
 ./hello
 ```
 
-The packaged compiler sets `YLANG_PATH` to its installed standard-library directory and adds GCC, Clang, NASM, and binutils to its runtime `PATH`. That allows the compiler to invoke a native C compiler for generated programs and provides the tools used by the experimental NASM backend. SDL2 is not bundled into the compiler package; use `nix develop` for GUI/Game2D builds, where SDL2 and pkg-config are available.
+The packaged compiler resolves `std.*` modules from its installed `share/ylang/stdlib` directory without relying on `YLANG_PATH`. The package adds GCC and Clang to its runtime `PATH` so it can compile generated C programs. Set `YLANG_PATH` yourself only when you need an additional project or third-party source-module search directory. SDL2 is not bundled into the compiler package; use `nix develop` for GUI/Game2D builds, where SDL2 and pkg-config are available.
 
 ## Development shell
 
-Enter a shell with the C toolchain, GNU Make, Python, SDL2, pkg-config, NASM, and binutils:
+Enter a shell with the C toolchain, GNU Make, Python, SDL2, SDL2_mixer, curl, pkg-config:
 
 ```sh
 nix develop
@@ -55,7 +55,7 @@ make
 make test
 ```
 
-The development shell sets `YLANG_PATH=./stdlib`, so named imports can find the source modules in this checkout. GUI/Game2D development dependencies are available in the shell; the corresponding YLang APIs remain experimental.
+The development shell sets `YLANG_PATH=./stdlib` as a search directory for local or legacy source-module imports. The modern `std.*` imports resolve directly from the checkout and do not need this variable. SDL2 and SDL2_mixer development dependencies are available for GUI/Game2D and Voice builds. In the 2.4 development branch, the documented SDL2 Linux headless lifecycle and mock/headless Voice lifecycle are promoted; physical display, real audio-device playback, and native macOS/Windows behavior remain platform-specific verification items. Run `make gui voice` to build the optional runtimes and `SDL_AUDIODRIVER=dummy make voice-test` for the headless Voice lifecycle test. Nix support remains deferred until the Nix workflow completes successfully.
 
 ## Install the package in a Nix profile
 

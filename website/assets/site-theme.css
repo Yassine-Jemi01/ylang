@@ -1,0 +1,211 @@
+/* YLang shared visual system used by the homepage, documentation, and book. */
+:root {
+  color-scheme: dark;
+  --ylang-bg: #0b1420;
+  --ylang-bg-soft: #101d2d;
+  --ylang-surface: #14243a;
+  --ylang-surface-raised: #1a2d46;
+  --ylang-surface-hover: #203752;
+  --ylang-text: #eaf2fb;
+  --ylang-muted: #a6b8ca;
+  --ylang-muted-soft: #7e96ad;
+  --ylang-border: #293f59;
+  --ylang-border-strong: #3b5878;
+  --ylang-blue: #168bd2;
+  --ylang-blue-soft: #80c8f0;
+  --ylang-orange: #f28a3d;
+  --ylang-orange-soft: #ffb27a;
+}
+.site-header {
+  position: sticky;
+  z-index: 120;
+  top: 0;
+  background: rgb(11 20 32 / 90%);
+  border-bottom: 1px solid rgb(128 200 240 / 10%);
+  backdrop-filter: blur(16px);
+}
+.nav-wrap {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  color: var(--ylang-text);
+  font-size: 1.14rem;
+  font-weight: 800;
+  letter-spacing: -.055em;
+}
+.brand img:not(.brand-wordmark) { width: 34px; height: 34px; object-fit: contain; }
+.footer-brand img { width: 30px; height: 30px; }
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3.1vw, 38px);
+  margin-left: auto;
+}
+.site-nav a {
+  color: var(--ylang-muted);
+  font-size: .86rem;
+  font-weight: 650;
+}
+.site-nav a:hover { color: var(--ylang-blue-soft); }
+html[dir="rtl"] .site-nav { margin-left: 0; margin-right: auto; }
+.nav-actions { display: flex; align-items: center; gap: 12px; }
+.language-switcher { position: relative; z-index: 150; }
+.language-switcher summary {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--ylang-border-strong);
+  border-radius: 7px;
+  color: var(--ylang-text);
+  background: rgb(20 36 58 / 82%);
+  font-family: inherit;
+  font-size: .82rem;
+  font-weight: 750;
+  line-height: 1;
+  cursor: pointer;
+  list-style: none;
+}
+.language-switcher summary::-webkit-details-marker { display: none; }
+.language-switcher summary:hover,
+.language-switcher[open] summary {
+  border-color: var(--ylang-blue-soft);
+  color: var(--ylang-blue-soft);
+}
+.language-menu {
+  position: absolute;
+  z-index: 300;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  display: grid;
+  min-width: 158px;
+  padding: 5px;
+  border: 1px solid var(--ylang-border-strong);
+  border-radius: 9px;
+  background: var(--ylang-surface);
+  box-shadow: 0 18px 42px rgb(0 0 0 / 35%);
+}
+.language-menu a {
+  display: block;
+  padding: 9px 10px;
+  border-radius: 5px;
+  color: var(--ylang-muted);
+  font-size: .83rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.language-menu a:hover,
+.language-menu a[aria-current="page"] {
+  color: var(--ylang-blue-soft);
+  background: var(--ylang-surface-hover);
+}
+.nav-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--ylang-border-strong);
+  border-radius: 7px;
+  color: var(--ylang-text);
+  background: rgb(20 36 58 / 70%);
+  font-size: .84rem;
+  font-weight: 700;
+}
+.nav-github:hover { border-color: var(--ylang-blue-soft); background: var(--ylang-surface); }
+@media (max-width: 760px) {
+  .nav-wrap { min-height: 68px; gap: 12px; }
+  .site-nav { background: var(--ylang-bg); border-bottom: 1px solid var(--ylang-border); }
+  .language-menu { max-width: calc(100vw - 28px); }
+}
+
+
+/* Language dropdown: closed by default, opens on hover, focus, or click without a pointer gap. */
+.language-switcher { position: relative; }
+.language-switcher:not([open]):not(:hover):not(:focus-within) > .language-menu { display: none; }
+.language-switcher > .language-menu { top: 100%; padding-top: 8px; background-clip: padding-box; }
+.language-switcher > .language-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+.language-switcher:hover > .language-menu,
+.language-switcher:focus-within > .language-menu,
+.language-switcher[open] > .language-menu { display: grid; }
+.language-switcher > summary { position: relative; z-index: 1; }
+
+
+/*
+ * Stable RTL list baseline.
+ * Reset physical user-agent/theme offsets before applying the logical start
+ * indent, so inherited left padding cannot leave a second, incorrect gutter.
+ */
+html[dir="rtl"] main ul,
+html[dir="rtl"] main ol,
+html[dir="rtl"] .content main ul,
+html[dir="rtl"] .content main ol {
+  direction: rtl;
+  margin: 1em 0;
+  margin-block: 1em;
+  margin-inline: 0;
+  padding: 0;
+  padding-inline-start: 1.75rem;
+  padding-inline-end: 0;
+  list-style-position: outside;
+  text-align: start;
+}
+
+html[dir="rtl"] main li,
+html[dir="rtl"] .content main li {
+  display: list-item;
+  direction: rtl;
+  margin: 0;
+  margin-block: .35em;
+  padding: 0;
+  text-align: start;
+}
+
+html[dir="rtl"] main li::marker,
+html[dir="rtl"] .content main li::marker {
+  unicode-bidi: isolate;
+}
+
+
+/* Scroll-triggered reveals for the English and Arabic documentation portals. */
+.docs-scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity 640ms ease, transform 640ms cubic-bezier(.2, .7, .2, 1);
+  will-change: opacity, transform;
+}
+.docs-scroll-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+.docs-scroll-reveal.is-visible .docs-card {
+  animation: docs-reveal-card 520ms both;
+}
+.docs-scroll-reveal.is-visible .docs-card:nth-child(2) { animation-delay: 70ms; }
+.docs-scroll-reveal.is-visible .docs-card:nth-child(3) { animation-delay: 140ms; }
+.docs-scroll-reveal.is-visible .docs-card:nth-child(4) { animation-delay: 210ms; }
+.docs-scroll-reveal.is-visible .docs-card:nth-child(5) { animation-delay: 280ms; }
+.docs-scroll-reveal.is-visible .docs-card:nth-child(6) { animation-delay: 350ms; }
+@keyframes docs-reveal-card {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-scroll-reveal,
+  .docs-scroll-reveal .docs-card {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+    will-change: auto;
+  }
+}

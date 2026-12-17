@@ -12,7 +12,7 @@ jobs:
           command: |
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends \
-              build-essential clang gdb make nasm pkg-config \
+              build-essential clang gdb make pkg-config rustc \
               python3 libcurl4-openssl-dev libsdl2-dev libsdl2-mixer-dev
       - run:
           name: Verify generated runtime template
@@ -37,7 +37,7 @@ jobs:
           command: |
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends \
-              build-essential clang gdb make nasm pkg-config \
+              build-essential clang gdb make pkg-config rustc \
               python3 libcurl4-openssl-dev libsdl2-dev libsdl2-mixer-dev
       - run:
           name: Run AddressSanitizer and UndefinedBehaviorSanitizer suite

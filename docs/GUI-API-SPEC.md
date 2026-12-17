@@ -1,8 +1,8 @@
-# YLang GUI API Contract
+# YLang GUI API Contract — 2.4
 
-Status: implemented as an optional SDL2-backed API for the C backend. Native GUI builds require SDL2 development files; `check` and ordinary non-GUI builds do not.
+Status: implemented as an optional SDL2-backed binding surface. The API below describes the current supported 2.4 milestone; native GUI builds require SDL2 development files, while `check` and ordinary non-GUI builds do not. Linux dummy-video lifecycle coverage is part of the 2.4 acceptance suite; physical display and native macOS/Windows behavior remain platform verification items.
 
-This document defines a deliberately small first binding milestone. The contract must be agreed before changing the parser, semantic checker, C generator, and native build driver together.
+This document records the deliberately small first binding milestone implemented across the parser, semantic checker, C generator, and native build driver.
 
 ## Goals
 
@@ -13,9 +13,9 @@ This document defines a deliberately small first binding milestone. The contract
 - Keep the API portable across the project's supported Linux and macOS targets.
 - Make unsupported calls fail with YLang diagnostics rather than producing broken C.
 
-## Proposed first API
+## Supported API
 
-The first milestone intentionally supports one active window per process. It does not expose raw pointers or arbitrary C interop.
+The 2.4 milestone intentionally supports one active window per process. It does not expose raw pointers or arbitrary C interop.
 
 | Call | Return type | Contract |
 | --- | --- | --- |
@@ -40,9 +40,9 @@ The first milestone intentionally supports one active window per process. It doe
 
 All calls except `gui.close()` and `gui.shutdown()` require successful initialization and, where applicable, a created window. Runtime failures are returned as `false`; the latest human-readable explanation is available through `gui.last_error()`. No implicit numeric conversions are allowed.
 
-## Example target syntax
+## YLang example
 
-This example shows the intended use of the API and is included in the implementation work.
+This example shows the supported API usage and is compiled by the regression suite.
 
 ```ylang
 function main() -> int {
@@ -70,7 +70,7 @@ function main() -> int {
 }
 ```
 
-The example is available as `examples/gui.yl`. The regression suite checks its types and generated C; an SDL2 runtime smoke test runs when the development package is available.
+The example is available as `examples/gui.yl`. The regression suite checks its types and generated C. `make gui-test` exercises initialization, window creation, clear/draw/present, event polling, and cleanup through both the C runtime and a compiled YLang fixture with SDL2's dummy video driver. This verifies the binding and headless lifecycle, not real desktop/display-driver behavior.
 
 ## Compiler and build requirements
 
@@ -79,10 +79,9 @@ The example is available as `examples/gui.yl`. The regression suite checks its t
 3. **C generation:** emit calls to a narrow adapter layer. Do not pass arbitrary user-selected C symbols through to generated code.
 4. **Native build driver:** detect whether the checked program uses GUI calls. Only then discover SDL2 compiler/linker flags and link the optional runtime. Use argument-vector process execution, not a shell command string.
 5. **Portability:** account for the repository-relative runtime source and headers, and report a clear build error if SDL2 development files are missing. The ordinary non-GUI build must continue working without SDL2.
-6. **Experimental NASM backend:** reject GUI calls with a clear unsupported-feature diagnostic; do not silently generate invalid assembly.
-7. **Documentation:** clearly label this as an optional SDL2 feature and distinguish compile-time checking from dependency-required native building.
+6. **Documentation:** clearly label this as an optional SDL2 feature and distinguish compile-time checking from dependency-required native building.
 
-## Acceptance tests
+## Acceptance requirements and evidence
 
 - `check` accepts a well-typed GUI program even on a machine without SDL2 installed.
 - `check` rejects incorrect arity, wrong argument types, unknown GUI names, and invalid types with source-located diagnostics.
@@ -91,7 +90,7 @@ The example is available as `examples/gui.yl`. The regression suite checks its t
 - A GUI build with missing SDL2 reports the required package/tooling and exits nonzero.
 - Runtime initialization/window-creation failure is reportable through `gui.last_error()`.
 - The existing C GUI example and all compiler regression tests remain passing.
-- The NASM backend rejects GUI programs before assembly generation.
+- The C17 backend remains the only supported code-generation backend; removed experimental backends are not accepted as an alternative.
 
 ## Deliberate non-goals for the first milestone
 

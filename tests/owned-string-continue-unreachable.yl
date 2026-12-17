@@ -1,6 +1,6 @@
 function main() -> int {
-    let owned_string source = string.own("before");
-    let int count = 0;
+    mut owned_string source = string.own("before");
+    mut int count = 0;
     while (count < 1) {
         let owned_string owner = move(source);
         print(owner);

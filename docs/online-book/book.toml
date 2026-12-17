@@ -2,6 +2,7 @@
 title = "The YLang Book"
 authors = ["YLang contributors"]
 language = "en"
+text-direction = "ltr"
 src = "src"
 description = "Learn YLang from your first program to its compiler, libraries, and platform guides."
 
@@ -10,10 +11,12 @@ build-dir = "book"
 create-missing = false
 
 [output.html]
+theme = "theme"
 default-theme = "navy"
 preferred-dark-theme = "navy"
 smart-punctuation = true
 git-repository-url = "https://github.com/Yassine-Jemi01/ylang"
+site-url = "/ylang/learn/"
 additional-css = ["theme/ylang-book.css"]
 additional-js = ["theme/ylang-nav.js"]
 

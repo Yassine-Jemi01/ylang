@@ -30,7 +30,7 @@ function main() -> int {
     print(else_return_source);
 
     let owned_string for_source = string.own("for");
-    for (let int i = 0; i < 1; i = i + 1) {
+    for (let mut int i = 0; i < 0; i = i + 1) {
         let owned_string discarded_for = move(for_source);
         print(discarded_for);
         return 0;

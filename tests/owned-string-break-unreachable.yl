@@ -1,5 +1,5 @@
 function main() -> int {
-    let owned_string source = string.own("before");
+    mut owned_string source = string.own("before");
     loop() {
         let owned_string owner = move(source);
         print(owner);

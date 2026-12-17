@@ -1,0 +1,25 @@
+fn float sqrt(value: float) { return math.sqrt(value); }
+fn float sin(value: float) { return math.sin(value); }
+fn float cos(value: float) { return math.cos(value); }
+fn float tan(value: float) { return math.tan(value); }
+fn float asin(value: float) { return math.asin(value); }
+fn float acos(value: float) { return math.acos(value); }
+fn float atan(value: float) { return math.atan(value); }
+fn float exp(value: float) { return math.exp(value); }
+fn float log(value: float) { return math.log(value); }
+fn float log10(value: float) { return math.log10(value); }
+fn float floor(value: float) { return math.floor(value); }
+fn float ceil(value: float) { return math.ceil(value); }
+fn float round(value: float) { return math.round(value); }
+fn float abs(value: float) { return math.abs(value); }
+fn float sinh(value: float) { return math.sinh(value); }
+fn float cosh(value: float) { return math.cosh(value); }
+fn float tanh(value: float) { return math.tanh(value); }
+fn float pow(base: float, exponent: float) { return math.pow(base, exponent); }
+fn float atan2(y: float, x: float) { return math.atan2(y, x); }
+fn float min(left: float, right: float) { return math.min(left, right); }
+fn float max(left: float, right: float) { return math.max(left, right); }
+fn float hypot(x: float, y: float) { return math.hypot(x, y); }
+fn float clamp(value: float, minimum: float, maximum: float) {
+    return math.clamp(value, minimum, maximum);
+}

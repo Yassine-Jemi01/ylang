@@ -1,5 +1,5 @@
 function main() -> int {
-    let owned_string source = string.own("old");
+    mut owned_string source = string.own("old");
     let owned_string destination = move(source);
 
     source = string.own("reinitialized");

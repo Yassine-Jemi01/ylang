@@ -1,0 +1,61 @@
+fn int size(path: string) { return io.binary_size(path); }
+fn int read_u8(path: string, offset: int) { return io.read_u8(path, offset); }
+fn bool write_u8(path: string, offset: int, value: int) {
+    return io.write_u8(path, offset, value);
+}
+fn owned_string read_hex(path: string, offset: int, count: int) {
+    return io.read_binary_hex(path, offset, count);
+}
+fn bool write_hex(path: string, offset: int, hex: string) {
+    return io.write_binary_hex(path, offset, hex);
+}
+fn int read_u16_le(path: string, offset: int) { return io.read_u16_le(path, offset); }
+fn int read_u16_be(path: string, offset: int) { return io.read_u16_be(path, offset); }
+fn int read_u32_le(path: string, offset: int) { return io.read_u32_le(path, offset); }
+fn int read_u32_be(path: string, offset: int) { return io.read_u32_be(path, offset); }
+fn int read_u64_le(path: string, offset: int) { return io.read_u64_le(path, offset); }
+fn int read_u64_be(path: string, offset: int) { return io.read_u64_be(path, offset); }
+fn bool write_u16_le(path: string, offset: int, value: int) {
+    return io.write_u16_le(path, offset, value);
+}
+fn bool write_u16_be(path: string, offset: int, value: int) {
+    return io.write_u16_be(path, offset, value);
+}
+fn bool write_u32_le(path: string, offset: int, value: int) {
+    return io.write_u32_le(path, offset, value);
+}
+fn bool write_u32_be(path: string, offset: int, value: int) {
+    return io.write_u32_be(path, offset, value);
+}
+fn bool write_u64_le(path: string, offset: int, value: int) {
+    return io.write_u64_le(path, offset, value);
+}
+fn bool write_u64_be(path: string, offset: int, value: int) {
+    return io.write_u64_be(path, offset, value);
+}
+fn int stream_open_read(path: string) { return io.stream_open_read(path); }
+fn int stream_open_write(path: string) { return io.stream_open_write(path); }
+fn bool stream_close(handle: int) { return io.stream_close(handle); }
+fn int buffer_slice(handle: int, offset: int, length: int) {
+    return io.buffer_slice(handle, offset, length);
+}
+fn int buffer_new(capacity: int) { return io.buffer_new(capacity); }
+fn int buffer_length(handle: int) { return io.buffer_length(handle); }
+fn int buffer_capacity(handle: int) { return io.buffer_capacity(handle); }
+fn int buffer_get(handle: int, index: int) { return io.buffer_get(handle, index); }
+fn bool buffer_set(handle: int, index: int, value: int) {
+    return io.buffer_set(handle, index, value);
+}
+fn bool buffer_push(handle: int, value: int) { return io.buffer_push(handle, value); }
+fn bool buffer_resize(handle: int, length: int) { return io.buffer_resize(handle, length); }
+fn bool buffer_clear(handle: int) { return io.buffer_clear(handle); }
+fn bool buffer_free(handle: int) { return io.buffer_free(handle); }
+fn int buffer_load(path: string, offset: int, count: int) {
+    return io.buffer_load(path, offset, count);
+}
+fn int buffer_save(path: string, handle: int, offset: int) {
+    return io.buffer_save(path, handle, offset);
+}
+fn int buffer_append_file(path: string, handle: int) {
+    return io.buffer_append_file(path, handle);
+}

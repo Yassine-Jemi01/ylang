@@ -1,0 +1,73 @@
+// std.ansi — composable ANSI/ECMA-48 escape sequences.
+// This module only returns strings. It does not initialize std.tui, change
+// terminal modes, detect a TTY, or write to stdout.
+fn string reset() { return "\e[0m"; }
+
+fn string bold() { return "\e[1m"; }
+fn string dim() { return "\e[2m"; }
+fn string italic() { return "\e[3m"; }
+fn string underline() { return "\e[4m"; }
+fn string blink() { return "\e[5m"; }
+fn string reverse() { return "\e[7m"; }
+fn string conceal() { return "\e[8m"; }
+fn string strikethrough() { return "\e[9m"; }
+
+fn string fg_black() { return "\e[30m"; }
+fn string fg_red() { return "\e[31m"; }
+fn string fg_green() { return "\e[32m"; }
+fn string fg_yellow() { return "\e[33m"; }
+fn string fg_blue() { return "\e[34m"; }
+fn string fg_magenta() { return "\e[35m"; }
+fn string fg_cyan() { return "\e[36m"; }
+fn string fg_white() { return "\e[37m"; }
+fn string fg_default() { return "\e[39m"; }
+
+fn string fg_bright_black() { return "\e[90m"; }
+fn string fg_bright_red() { return "\e[91m"; }
+fn string fg_bright_green() { return "\e[92m"; }
+fn string fg_bright_yellow() { return "\e[93m"; }
+fn string fg_bright_blue() { return "\e[94m"; }
+fn string fg_bright_magenta() { return "\e[95m"; }
+fn string fg_bright_cyan() { return "\e[96m"; }
+fn string fg_bright_white() { return "\e[97m"; }
+
+fn string bg_black() { return "\e[40m"; }
+fn string bg_red() { return "\e[41m"; }
+fn string bg_green() { return "\e[42m"; }
+fn string bg_yellow() { return "\e[43m"; }
+fn string bg_blue() { return "\e[44m"; }
+fn string bg_magenta() { return "\e[45m"; }
+fn string bg_cyan() { return "\e[46m"; }
+fn string bg_white() { return "\e[47m"; }
+fn string bg_default() { return "\e[49m"; }
+
+fn string bg_bright_black() { return "\e[100m"; }
+fn string bg_bright_red() { return "\e[101m"; }
+fn string bg_bright_green() { return "\e[102m"; }
+fn string bg_bright_yellow() { return "\e[103m"; }
+fn string bg_bright_blue() { return "\e[104m"; }
+fn string bg_bright_magenta() { return "\e[105m"; }
+fn string bg_bright_cyan() { return "\e[106m"; }
+fn string bg_bright_white() { return "\e[107m"; }
+
+fn string clear_screen() { return "\e[2J\e[H"; }
+fn string clear_to_end_of_screen() { return "\e[0J"; }
+fn string clear_to_start_of_screen() { return "\e[1J"; }
+fn string clear_line() { return "\e[2K"; }
+fn string clear_to_end_of_line() { return "\e[0K"; }
+fn string clear_to_start_of_line() { return "\e[1K"; }
+
+fn string cursor_home() { return "\e[H"; }
+fn string cursor_up() { return "\e[1A"; }
+fn string cursor_down() { return "\e[1B"; }
+fn string cursor_right() { return "\e[1C"; }
+fn string cursor_left() { return "\e[1D"; }
+fn string cursor_next_line() { return "\e[1E"; }
+fn string cursor_previous_line() { return "\e[1F"; }
+fn string cursor_hide() { return "\e[?25l"; }
+fn string cursor_show() { return "\e[?25h"; }
+fn string cursor_save() { return "\e[s"; }
+fn string cursor_restore() { return "\e[u"; }
+
+fn string alternate_screen_enter() { return "\e[?1049h"; }
+fn string alternate_screen_leave() { return "\e[?1049l"; }

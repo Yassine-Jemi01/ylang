@@ -1,0 +1,9 @@
+fn bool exists(path: string) { return io.file_exists(path); }
+fn string read_text(path: string) { return io.read_file(path); }
+fn owned_string read_text_owned(path: string) { return io.read_file_owned(path); }
+fn owned_string try_read_text(path: string) { return io.try_read_file(path); }
+fn bool write_text(path: string, content: string) { return io.write_file(path, content); }
+fn bool write_text_atomic(path: string, content: string) {
+    return io.write_file_atomic(path, content);
+}
+fn string last_error() { return io.last_error(); }

@@ -1,7 +1,7 @@
 enum Direction { North, East, South, West }
 
-function main() -> int {
-    let Direction facing = Direction.North;
+fn int main() {
+    let facing: Direction = Direction.North;
     if (facing == Direction.North) {
         print("north");
     }

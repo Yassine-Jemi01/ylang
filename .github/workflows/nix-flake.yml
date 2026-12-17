@@ -13,6 +13,9 @@ on:
       - "stdlib/**"
       - "tests/**"
       - "tools/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
       - ".github/workflows/nix-flake.yml"
   push:
     branches: [main]
@@ -27,6 +30,9 @@ on:
       - "stdlib/**"
       - "tests/**"
       - "tools/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
       - ".github/workflows/nix-flake.yml"
 
 permissions:
@@ -55,3 +61,14 @@ jobs:
 
       - name: Build YLang and run its test suite
         run: nix build --print-build-logs .#default
+      - name: Run packaged compiler and CLI
+        run: |
+          ./result/bin/ylang --version
+          nix run .#default -- --version
+      - name: Verify the installed Nix profile entry point
+        run: |
+          profile="$RUNNER_TEMP/ylang-profile"
+          nix profile install .#default --profile "$profile"
+          "$profile/bin/ylang" --version
+      - name: Build optional runtimes in the development shell
+        run: nix develop --command bash -c 'export YLANG_PATH="$PWD/stdlib"; make clean all && make test && make gui voice gui-test voice-test'

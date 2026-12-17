@@ -14,7 +14,9 @@ typedef enum {
     TOKEN_NEWLINE,
 
     TOKEN_LET,
+    TOKEN_MUT,
     TOKEN_CONST,
+    TOKEN_FN,
     TOKEN_PRINT,
     TOKEN_IF,
     TOKEN_ELSE,
@@ -42,6 +44,7 @@ typedef enum {
     TOKEN_LEFT_BRACKET,
     TOKEN_RIGHT_BRACKET,
     TOKEN_DOT,
+    TOKEN_COLON,
 
     TOKEN_PLUS,
     TOKEN_PLUS_EQUAL,
@@ -62,7 +65,24 @@ typedef enum {
     TOKEN_GREATER_EQUAL,
 
     TOKEN_SEMICOLON,
-    TOKEN_COMMA
+    TOKEN_COMMA,
+
+    /* YLang 2.4 language-construction tokens. Appended to preserve old values. */
+    TOKEN_ASYNC,
+    TOKEN_UNSAFE,
+    TOKEN_MOVE,
+    TOKEN_AMPERSAND,
+    TOKEN_QUESTION,
+    TOKEN_PIPE,
+    TOKEN_DOUBLE_COLON,
+    TOKEN_CARET,
+    TOKEN_TILDE,
+    TOKEN_SHIFT_LEFT,
+    TOKEN_SHIFT_RIGHT,
+    TOKEN_NULL,
+    TOKEN_SWITCH,
+    TOKEN_CASE,
+    TOKEN_DEFAULT
 } TokenType;
 
 typedef struct {

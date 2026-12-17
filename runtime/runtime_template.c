@@ -3,6 +3,7 @@
 #endif
 #include <stdbool.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -10,6 +11,7 @@
 #include <ctype.h>
 #include <limits.h>
 #include <stddef.h>
+#include <time.h>
 #include <math.h>
 #include <errno.h>
 #include <sys/stat.h>
@@ -58,6 +60,11 @@ bool ylgui_api_mouse_button_down(int64_t);
 int64_t ylgui_api_ticks_ms(void);
 bool ylgui_api_clear(int64_t, int64_t, int64_t);
 bool ylgui_api_draw_rect(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+bool ylgui_api_draw_line(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+bool ylgui_api_draw_outline_rect(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+bool ylgui_api_draw_point(int64_t, int64_t, int64_t, int64_t, int64_t);
+bool ylgui_api_draw_circle(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
+bool ylgui_api_fill_circle(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t);
 bool ylgui_api_present(void);
 const char *ylgui_api_last_error(void);
 void ylgui_api_close(void);
@@ -67,6 +74,188 @@ static void yl_runtime_error(const char *message) {
     fprintf(stderr, "YLang runtime error: %s\n", message);
     exit(70);
 }
+
+static inline const int64_t *yl_ptr_require_nonnull(const int64_t *pointer) {
+    if (!pointer) yl_runtime_error("null pointer dereference");
+    return pointer;
+}
+
+static inline int64_t *yl_mut_ptr_require_nonnull(int64_t *pointer) {
+    if (!pointer) yl_runtime_error("null pointer write");
+    return pointer;
+}
+
+static inline const int64_t *yl_ptr_require_nonnull_for_offset(const int64_t *pointer) {
+    if (!pointer) yl_runtime_error("null pointer arithmetic");
+    return pointer;
+}
+
+static inline int64_t *yl_mut_ptr_require_nonnull_for_offset(int64_t *pointer) {
+    if (!pointer) yl_runtime_error("null pointer arithmetic");
+    return pointer;
+}
+
+#ifdef YLANG_USE_DYNAMIC_ARRAY
+#define YL_DYNAMIC_ARRAY_SLOTS 64U
+#define YL_DYNAMIC_ARRAY_MAX_ITEMS (16U * 1024U * 1024U)
+typedef struct {
+    int64_t id;
+    int64_t *data;
+    size_t length;
+    size_t capacity;
+} YLDynamicIntArray;
+
+static YLDynamicIntArray yl_dynamic_arrays[YL_DYNAMIC_ARRAY_SLOTS];
+static int64_t yl_dynamic_array_next_id = 1;
+
+static YLDynamicIntArray *yl_dynamic_array_find(int64_t id)
+{
+    if (id <= 0) return NULL;
+    for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
+        if (yl_dynamic_arrays[i].id == id) return &yl_dynamic_arrays[i];
+    }
+    return NULL;
+}
+
+static bool yl_dynamic_array_reserve(YLDynamicIntArray *array, size_t needed)
+{
+    if (!array || needed > YL_DYNAMIC_ARRAY_MAX_ITEMS) return false;
+    if (needed <= array->capacity) return true;
+    size_t capacity = array->capacity ? array->capacity : 4U;
+    while (capacity < needed) {
+        if (capacity > YL_DYNAMIC_ARRAY_MAX_ITEMS / 2U) {
+            capacity = YL_DYNAMIC_ARRAY_MAX_ITEMS;
+            break;
+        }
+        capacity *= 2U;
+    }
+    if (capacity < needed || capacity > SIZE_MAX / sizeof(*array->data)) return false;
+    int64_t *grown = realloc(array->data, capacity * sizeof(*array->data));
+    if (!grown) return false;
+    array->data = grown;
+    array->capacity = capacity;
+    return true;
+}
+
+static int64_t yl_array_new_checked(int64_t initial_capacity)
+{
+    if (initial_capacity < 0 ||
+        (uint64_t)initial_capacity > YL_DYNAMIC_ARRAY_MAX_ITEMS)
+        yl_runtime_error("array.new capacity is outside the supported range");
+    if (yl_dynamic_array_next_id <= 0 || yl_dynamic_array_next_id == INT64_MAX)
+        yl_runtime_error("dynamic array handle space is exhausted");
+    size_t slot = YL_DYNAMIC_ARRAY_SLOTS;
+    for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
+        if (yl_dynamic_arrays[i].id == 0) { slot = i; break; }
+    }
+    if (slot == YL_DYNAMIC_ARRAY_SLOTS)
+        yl_runtime_error("too many live dynamic arrays");
+    size_t capacity = (size_t)initial_capacity;
+    int64_t *data = capacity ? calloc(capacity, sizeof(*data)) : NULL;
+    if (capacity && !data)
+        yl_runtime_error("could not allocate dynamic array storage");
+    int64_t id = yl_dynamic_array_next_id++;
+    yl_dynamic_arrays[slot] = (YLDynamicIntArray){
+        .id = id, .data = data, .length = 0U, .capacity = capacity
+    };
+    return id;
+}
+
+static bool yl_array_push(int64_t id, int64_t value)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array || array->length >= YL_DYNAMIC_ARRAY_MAX_ITEMS ||
+        !yl_dynamic_array_reserve(array, array->length + 1U)) return false;
+    array->data[array->length++] = value;
+    return true;
+}
+
+static int64_t yl_array_get(int64_t id, int64_t index)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array) yl_runtime_error("array.get used an invalid or freed Array<int>");
+    if (index < 0 || (uint64_t)index >= array->length)
+        yl_runtime_error("array.get index is out of bounds");
+    return array->data[(size_t)index];
+}
+
+static bool yl_array_set(int64_t id, int64_t index, int64_t value)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array) yl_runtime_error("array.set used an invalid or freed Array<int>");
+    if (index < 0 || (uint64_t)index >= array->length)
+        yl_runtime_error("array.set index is out of bounds");
+    array->data[(size_t)index] = value;
+    return true;
+}
+
+static bool yl_array_resize(int64_t id, int64_t new_length)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array || new_length < 0 ||
+        (uint64_t)new_length > YL_DYNAMIC_ARRAY_MAX_ITEMS) return false;
+    size_t length = (size_t)new_length;
+    if (!yl_dynamic_array_reserve(array, length)) return false;
+    if (length > array->length)
+        memset(array->data + array->length, 0,
+               (length - array->length) * sizeof(*array->data));
+    array->length = length;
+    return true;
+}
+
+static int64_t yl_array_length(int64_t id)
+{
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array) yl_runtime_error("array.length used an invalid or freed Array<int>");
+    return (int64_t)array->length;
+}
+
+static bool yl_array_free(int64_t id)
+{
+    if (id == 0) return true;
+    YLDynamicIntArray *array = yl_dynamic_array_find(id);
+    if (!array) return false;
+    free(array->data);
+    memset(array, 0, sizeof(*array));
+    return true;
+}
+
+static bool yl_array_release(int64_t *owner)
+{
+    if (!owner) return false;
+    int64_t id = *owner;
+    *owner = 0;
+    return yl_array_free(id);
+}
+
+static int64_t yl_array_move(int64_t *source)
+{
+    if (!source) return 0;
+    int64_t id = *source;
+    *source = 0;
+    return id;
+}
+
+static size_t yl_dynamic_array_live_count(void)
+{
+    size_t count = 0U;
+    for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
+        if (yl_dynamic_arrays[i].id != 0) count++;
+    }
+    return count;
+}
+
+static void yl_dynamic_array_shutdown(void)
+{
+    for (size_t i = 0; i < YL_DYNAMIC_ARRAY_SLOTS; i++) {
+        if (yl_dynamic_arrays[i].id == 0) continue;
+        free(yl_dynamic_arrays[i].data);
+        memset(&yl_dynamic_arrays[i], 0, sizeof(yl_dynamic_arrays[i]));
+    }
+}
+#endif
+
+
 typedef struct YLTracked {
     void *ptr;
     size_t size;
@@ -110,7 +299,14 @@ static void yl_cleanup(void) {
         fprintf(stderr,
                 "YLang memory stats: tracked_allocations=%zu tracked_bytes=%zu\n",
                 yl_tracked_allocations, yl_tracked_bytes);
+#ifdef YLANG_USE_DYNAMIC_ARRAY
+        fprintf(stderr, "YLang dynamic array stats: live_arrays=%zu\n",
+                yl_dynamic_array_live_count());
+#endif
     }
+#ifdef YLANG_USE_DYNAMIC_ARRAY
+    yl_dynamic_array_shutdown();
+#endif
     while (yl_tracked) {
         YLTracked *next = yl_tracked->next;
         free(yl_tracked->ptr);
@@ -156,6 +352,79 @@ static const char *yl_move(const char **slot) {
     const char *value = *slot;
     *slot = NULL;
     return value;
+}
+
+static uint32_t yl_chr(int64_t codepoint)
+{
+    if (codepoint < 0 || codepoint > INT64_C(0x10FFFF) ||
+        (codepoint >= INT64_C(0xD800) && codepoint <= INT64_C(0xDFFF))) {
+        yl_runtime_error("std::chr expects a valid Unicode scalar value");
+    }
+    return (uint32_t)codepoint;
+}
+
+static int64_t yl_ord(uint32_t character)
+{
+    if (character > UINT32_C(0x10FFFF) ||
+        (character >= UINT32_C(0xD800) && character <= UINT32_C(0xDFFF))) {
+        yl_runtime_error("std::ord received an invalid Unicode scalar value");
+    }
+    return (int64_t)character;
+}
+
+static const char *yl_chr_to_utf8(uint32_t character)
+{
+    char encoded[5];
+    size_t length = 0U;
+    if (character <= 0x7FU) {
+        encoded[length++] = (char)character;
+    } else if (character <= 0x7FFU) {
+        encoded[length++] = (char)(0xC0U | (character >> 6));
+        encoded[length++] = (char)(0x80U | (character & 0x3FU));
+    } else if (character <= 0xFFFFU &&
+               !(character >= 0xD800U && character <= 0xDFFFU)) {
+        encoded[length++] = (char)(0xE0U | (character >> 12));
+        encoded[length++] = (char)(0x80U | ((character >> 6) & 0x3FU));
+        encoded[length++] = (char)(0x80U | (character & 0x3FU));
+    } else if (character <= 0x10FFFFU) {
+        encoded[length++] = (char)(0xF0U | (character >> 18));
+        encoded[length++] = (char)(0x80U | ((character >> 12) & 0x3FU));
+        encoded[length++] = (char)(0x80U | ((character >> 6) & 0x3FU));
+        encoded[length++] = (char)(0x80U | (character & 0x3FU));
+    } else {
+        yl_runtime_error("cannot encode an invalid Unicode scalar value");
+    }
+    encoded[length] = '\0';
+    char *result = malloc(length + 1U);
+    if (!result) yl_runtime_error("out of memory");
+    memcpy(result, encoded, length + 1U);
+    return (const char *)yl_track(result, length + 1U);
+}
+
+static void yl_chr_write(uint32_t character)
+{
+    unsigned char encoded[4];
+    size_t length = 0U;
+    if (character <= 0x7FU) {
+        encoded[length++] = (unsigned char)character;
+    } else if (character <= 0x7FFU) {
+        encoded[length++] = (unsigned char)(0xC0U | (character >> 6));
+        encoded[length++] = (unsigned char)(0x80U | (character & 0x3FU));
+    } else if (character <= 0xFFFFU &&
+               !(character >= 0xD800U && character <= 0xDFFFU)) {
+        encoded[length++] = (unsigned char)(0xE0U | (character >> 12));
+        encoded[length++] = (unsigned char)(0x80U | ((character >> 6) & 0x3FU));
+        encoded[length++] = (unsigned char)(0x80U | (character & 0x3FU));
+    } else if (character <= 0x10FFFFU) {
+        encoded[length++] = (unsigned char)(0xF0U | (character >> 18));
+        encoded[length++] = (unsigned char)(0x80U | ((character >> 12) & 0x3FU));
+        encoded[length++] = (unsigned char)(0x80U | ((character >> 6) & 0x3FU));
+        encoded[length++] = (unsigned char)(0x80U | (character & 0x3FU));
+    } else {
+        yl_runtime_error("cannot print an invalid Unicode scalar value");
+    }
+    if (fwrite(encoded, 1U, length, stdout) != length)
+        yl_runtime_error("failed to write Unicode character");
 }
 
 static const char *yl_string_own(const char *value) {
@@ -1661,6 +1930,7 @@ static const char *yl_env_get(const char *name) {
 static const char *yl_boolstr(bool value) { return value ? "true" : "false"; }
 static const char *yl_format(const char *format, ...);
 static const char *yl_to_string_int(int64_t value) { return yl_format("%lld", (long long)value); }
+static const char *yl_to_string_uint(uint64_t value) { return yl_format("%llu", (unsigned long long)value); }
 static const char *yl_to_string_float(double value) { return yl_format("%.17g", value); }
 static const char *yl_to_string_char(char value) { return yl_format("%c", (int)value); }
 static int64_t yl_to_int(double value) {
@@ -1753,6 +2023,135 @@ static int64_t yl_mod_i64(int64_t a, int64_t b) {
     if (a == INT64_MIN && b == -1) return 0;
     return a % b;
 }
+static int64_t yl_shift_left_i64(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("bitwise shift count must be between 0 and 63");
+    uint64_t bits = (uint64_t)value << (unsigned)count;
+    int64_t result;
+    memcpy(&result, &bits, sizeof(result));
+    return result;
+}
+static int64_t yl_shift_right_i64(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("bitwise shift count must be between 0 and 63");
+    if (count == 0) return value;
+    uint64_t bits = (uint64_t)value;
+    uint64_t shifted = bits >> (unsigned)count;
+    if (value < 0) shifted |= UINT64_MAX << (64U - (unsigned)count);
+    int64_t result;
+    memcpy(&result, &shifted, sizeof(result));
+    return result;
+}
+static int64_t yl_fixed_s_add(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_add_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in addition");
+    return result;
+}
+static int64_t yl_fixed_s_sub(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_sub_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in subtraction");
+    return result;
+}
+static int64_t yl_fixed_s_mul(int64_t a, int64_t b, int64_t min, int64_t max) {
+    int64_t result;
+    if (__builtin_mul_overflow(a, b, &result) || result < min || result > max)
+        yl_runtime_error("fixed-width integer overflow in multiplication");
+    return result;
+}
+static int64_t yl_fixed_s_div(int64_t a, int64_t b, int64_t min, int64_t max) {
+    if (b == 0) yl_runtime_error("fixed-width integer division by zero");
+    if (a == INT64_MIN && b == -1) yl_runtime_error("fixed-width integer overflow in division");
+    int64_t result = a / b;
+    if (result < min || result > max) yl_runtime_error("fixed-width integer overflow in division");
+    return result;
+}
+static int64_t yl_fixed_s_mod(int64_t a, int64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer modulo by zero");
+    if (a == INT64_MIN && b == -1) return 0;
+    return a % b;
+}
+static int64_t yl_fixed_s_neg(int64_t value, int64_t min, int64_t max) {
+    (void)max;
+    if (value == INT64_MIN || value == min) yl_runtime_error("fixed-width integer overflow in negation");
+    int64_t result = -value;
+    if (result < min) yl_runtime_error("fixed-width integer overflow in negation");
+    return result;
+}
+static int64_t yl_fixed_s_from_int(int64_t value, int64_t min, int64_t max) {
+    if (value < min || value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return value;
+}
+static uint64_t yl_fixed_u_from_int(int64_t value, uint64_t max) {
+    if (value < 0 || (uint64_t)value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return (uint64_t)value;
+}
+static int64_t yl_fixed_s_from_unsigned(uint64_t value, uint64_t max) {
+    if (value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return (int64_t)value;
+}
+static uint64_t yl_fixed_u_from_unsigned(uint64_t value, uint64_t max) {
+    if (value > max)
+        yl_runtime_error("fixed-width integer conversion out of range");
+    return value;
+}
+static int64_t yl_fixed_s_shift_left(int64_t value, int64_t count, int64_t min, int64_t max) {
+    if (count < 0 || count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    int64_t result;
+    uint64_t bits = (uint64_t)value << (unsigned)count;
+    memcpy(&result, &bits, sizeof(result));
+    if (result < min || result > max) yl_runtime_error("fixed-width integer overflow in shift");
+    return result;
+}
+static int64_t yl_fixed_s_shift_right(int64_t value, int64_t count) {
+    if (count < 0 || count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    if (count == 0) return value;
+    uint64_t bits = (uint64_t)value;
+    uint64_t shifted = bits >> (unsigned)count;
+    if (value < 0) shifted |= UINT64_MAX << (64U - (unsigned)count);
+    int64_t result;
+    memcpy(&result, &shifted, sizeof(result));
+    return result;
+}
+static uint64_t yl_fixed_u_add(uint64_t a, uint64_t b, uint64_t max) {
+    uint64_t result;
+    if (__builtin_add_overflow(a, b, &result) || result > max)
+        yl_runtime_error("fixed-width integer overflow in addition");
+    return result;
+}
+static uint64_t yl_fixed_u_sub(uint64_t a, uint64_t b, uint64_t max) {
+    (void)max;
+    uint64_t result;
+    if (__builtin_sub_overflow(a, b, &result))
+        yl_runtime_error("fixed-width integer overflow in subtraction");
+    return result;
+}
+static uint64_t yl_fixed_u_mul(uint64_t a, uint64_t b, uint64_t max) {
+    uint64_t result;
+    if (__builtin_mul_overflow(a, b, &result) || result > max)
+        yl_runtime_error("fixed-width integer overflow in multiplication");
+    return result;
+}
+static uint64_t yl_fixed_u_div(uint64_t a, uint64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer division by zero");
+    return a / b;
+}
+static uint64_t yl_fixed_u_mod(uint64_t a, uint64_t b) {
+    if (b == 0) yl_runtime_error("fixed-width integer modulo by zero");
+    return a % b;
+}
+static uint64_t yl_fixed_u_shift_left(uint64_t value, uint64_t count, uint64_t max) {
+    if (count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    uint64_t result = value << (unsigned)count;
+    if (result > max) yl_runtime_error("fixed-width integer overflow in shift");
+    return result;
+}
+static uint64_t yl_fixed_u_shift_right(uint64_t value, uint64_t count) {
+    if (count >= 64) yl_runtime_error("fixed-width integer shift count must be between 0 and 63");
+    return value >> (unsigned)count;
+}
 static double yl_div_f64(double a, double b) {
     if (b == 0.0) yl_runtime_error("floating-point division by zero");
     return a / b;
@@ -1766,6 +2165,50 @@ static size_t yl_bounds(int64_t index, size_t length) {
 static double yl_math_clamp(double value, double low, double high) {
     if (low > high) yl_runtime_error("math.clamp lower bound exceeds upper bound");
     return fmin(fmax(value, low), high);
+}
+static uint64_t yl_random_state = UINT64_C(0x9e3779b97f4a7c15);
+static bool yl_random_initialized = false;
+
+static void yl_random_seed(int64_t seed) {
+    yl_random_state = (uint64_t)seed;
+    if (yl_random_state == 0) yl_random_state = UINT64_C(0x9e3779b97f4a7c15);
+    yl_random_initialized = true;
+}
+
+static uint64_t yl_random_next(void) {
+    if (!yl_random_initialized) {
+        uint64_t seed = (uint64_t)time(NULL) ^ (uint64_t)(uintptr_t)&yl_random_state;
+        yl_random_state = seed ? seed : UINT64_C(0x9e3779b97f4a7c15);
+        yl_random_initialized = true;
+    }
+    uint64_t x = yl_random_state;
+    x ^= x >> 12;
+    x ^= x << 25;
+    x ^= x >> 27;
+    yl_random_state = x;
+    return x * UINT64_C(2685821657736338717);
+}
+
+static int64_t yl_random_int(int64_t minimum, int64_t maximum) {
+    if (minimum > maximum) yl_runtime_error("random.integer minimum exceeds maximum");
+    uint64_t range = (uint64_t)maximum - (uint64_t)minimum + UINT64_C(1);
+    uint64_t value;
+    if (range == 0) {
+        value = yl_random_next();
+    } else {
+        uint64_t threshold = (uint64_t)(-range) % range;
+        do { value = yl_random_next(); } while (value < threshold);
+        value %= range;
+    }
+    return (int64_t)((uint64_t)minimum + value);
+}
+
+static double yl_random_float(void) {
+    return (double)(yl_random_next() >> 11) * (1.0 / 9007199254740992.0);
+}
+
+static bool yl_random_bool(void) {
+    return (yl_random_next() & UINT64_C(1)) != 0;
 }
 static int64_t yl_string_length(const char *value) {
     return (int64_t)strlen(value);
@@ -2384,6 +2827,95 @@ static const char *yl_tui_last_error(void) {
     return yl_tui_error_text[0] ? yl_tui_error_text : "No error";
 }
 #endif /* YLANG_USE_TUI */
+static char yl_io_error_text[256];
+
+static void yl_io_clear_error(void) {
+    yl_io_error_text[0] = '\0';
+}
+
+static void yl_io_set_error(const char *operation, int error_code) {
+    if (!operation) operation = "file I/O failed";
+    if (error_code == 0) error_code = EIO;
+    (void)snprintf(yl_io_error_text, sizeof(yl_io_error_text),
+                   "%s: %s", operation, strerror(error_code));
+}
+
+static const char *yl_io_last_error(void) {
+    return yl_io_error_text[0] ? yl_io_error_text : "No error";
+}
+
+static const char *yl_try_read_file(const char *path) {
+    if (!path) {
+        yl_io_set_error("cannot read file", EINVAL);
+        char *empty = calloc(1U, 1U);
+        if (!empty) yl_runtime_error("out of memory");
+        return (const char *)yl_track(empty, 1U);
+    }
+    FILE *file = fopen(path, "rb");
+    if (!file) {
+        int saved = errno;
+        yl_io_set_error("cannot open file for reading", saved);
+        char *empty = calloc(1U, 1U);
+        if (!empty) yl_runtime_error("out of memory");
+        return (const char *)yl_track(empty, 1U);
+    }
+    if (fseek(file, 0, SEEK_END) != 0) {
+        int saved = errno;
+        fclose(file);
+        yl_io_set_error("cannot seek input file", saved);
+        char *empty = calloc(1U, 1U);
+        if (!empty) yl_runtime_error("out of memory");
+        return (const char *)yl_track(empty, 1U);
+    }
+    long end = ftell(file);
+    if (end < 0 || (uintmax_t)end >= (uintmax_t)SIZE_MAX) {
+        int saved = errno ? errno : EFBIG;
+        fclose(file);
+        yl_io_set_error("cannot determine input file size", saved);
+        char *empty = calloc(1U, 1U);
+        if (!empty) yl_runtime_error("out of memory");
+        return (const char *)yl_track(empty, 1U);
+    }
+    if (fseek(file, 0, SEEK_SET) != 0) {
+        int saved = errno;
+        fclose(file);
+        yl_io_set_error("cannot rewind input file", saved);
+        char *empty = calloc(1U, 1U);
+        if (!empty) yl_runtime_error("out of memory");
+        return (const char *)yl_track(empty, 1U);
+    }
+    size_t size = (size_t)end;
+    char *data = malloc(size + 1U);
+    if (!data) {
+        fclose(file);
+        yl_runtime_error("out of memory");
+    }
+    size_t got = size ? fread(data, 1U, size, file) : 0U;
+    bool failed = ferror(file) != 0 || got != size;
+    int saved = failed ? (errno ? errno : EIO) : 0;
+    if (fclose(file) != 0 && !failed) {
+        failed = true;
+        saved = errno ? errno : EIO;
+    }
+    if (failed) {
+        free(data);
+        yl_io_set_error("failed to read input file", saved);
+        char *empty = calloc(1U, 1U);
+        if (!empty) yl_runtime_error("out of memory");
+        return (const char *)yl_track(empty, 1U);
+    }
+    if (memchr(data, '\0', size)) {
+        free(data);
+        yl_io_set_error("binary files are not supported by string I/O", EINVAL);
+        char *empty = calloc(1U, 1U);
+        if (!empty) yl_runtime_error("out of memory");
+        return (const char *)yl_track(empty, 1U);
+    }
+    data[size] = '\0';
+    yl_io_clear_error();
+    return (const char *)yl_track(data, size + 1U);
+}
+
 static const char *yl_read_file(const char *path) {
     FILE *file = fopen(path, "rb");
     if (!file) yl_runtime_error("cannot open file for reading");
@@ -2425,9 +2957,116 @@ static bool yl_write_file(const char *path, const char *content) {
     if (fclose(file) != 0) ok = false;
     return ok;
 }
+
+static bool yl_write_file_atomic(const char *path, const char *content) {
+    if (!path || !content) {
+        yl_io_set_error("cannot write file", EINVAL);
+        return false;
+    }
+    size_t path_len = strlen(path);
+    size_t content_len = strlen(content);
+    if (path_len > SIZE_MAX - 32U) {
+        yl_io_set_error("target path is too long", ENAMETOOLONG);
+        return false;
+    }
+#ifdef _WIN32
+    char directory[MAX_PATH];
+    char temporary[MAX_PATH];
+    const char *slash = strrchr(path, '\\');
+    const char *forward = strrchr(path, '/');
+    if (!slash || (forward && forward > slash)) slash = forward;
+    if (slash) {
+        size_t directory_len = (size_t)(slash - path);
+        if (directory_len == 0U) directory_len = 1U;
+        if (directory_len >= sizeof(directory)) {
+            yl_io_set_error("target directory path is too long", ENAMETOOLONG);
+            return false;
+        }
+        memcpy(directory, path, directory_len);
+        directory[directory_len] = '\0';
+    } else {
+        (void)snprintf(directory, sizeof(directory), ".");
+    }
+    if (!GetTempFileNameA(directory, "ylg", 0U, temporary)) {
+        yl_io_set_error("cannot create sibling temporary file", EIO);
+        return false;
+    }
+    FILE *file = fopen(temporary, "wb");
+    if (!file) {
+        int saved = errno;
+        (void)DeleteFileA(temporary);
+        yl_io_set_error("cannot open temporary file", saved);
+        return false;
+    }
+    bool ok = fwrite(content, 1U, content_len, file) == content_len;
+    if (ok && fflush(file) != 0) ok = false;
+    if (ok && _commit(_fileno(file)) != 0) ok = false;
+    int saved = ok ? 0 : (errno ? errno : EIO);
+    if (fclose(file) != 0 && ok) { ok = false; saved = errno ? errno : EIO; }
+    if (!ok) {
+        (void)DeleteFileA(temporary);
+        yl_io_set_error("failed to write temporary file", saved);
+        return false;
+    }
+    if (!MoveFileExA(temporary, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        (void)DeleteFileA(temporary);
+        yl_io_set_error("cannot atomically replace target file", EIO);
+        return false;
+    }
+#else
+    char *temporary = malloc(path_len + sizeof(".ylang-tmp-XXXXXX"));
+    if (!temporary) {
+        yl_io_set_error("out of memory creating temporary path", ENOMEM);
+        return false;
+    }
+    (void)snprintf(temporary, path_len + sizeof(".ylang-tmp-XXXXXX"),
+                   "%s.ylang-tmp-XXXXXX", path);
+    int fd = mkstemp(temporary);
+    if (fd < 0) {
+        int saved = errno;
+        free(temporary);
+        yl_io_set_error("cannot create sibling temporary file", saved);
+        return false;
+    }
+    FILE *file = fdopen(fd, "wb");
+    if (!file) {
+        int saved = errno;
+        (void)close(fd);
+        (void)unlink(temporary);
+        free(temporary);
+        yl_io_set_error("cannot open temporary file stream", saved);
+        return false;
+    }
+    bool ok = fwrite(content, 1U, content_len, file) == content_len;
+    if (ok && fflush(file) != 0) ok = false;
+    if (ok && fsync(fd) != 0) ok = false;
+    int saved = ok ? 0 : (errno ? errno : EIO);
+    if (fclose(file) != 0 && ok) { ok = false; saved = errno ? errno : EIO; }
+    if (!ok) {
+        (void)unlink(temporary);
+        free(temporary);
+        yl_io_set_error("failed to write temporary file", saved);
+        return false;
+    }
+    if (rename(temporary, path) != 0) {
+        saved = errno;
+        (void)unlink(temporary);
+        free(temporary);
+        yl_io_set_error("cannot atomically replace target file", saved);
+        return false;
+    }
+    free(temporary);
+#endif
+    yl_io_clear_error();
+    return true;
+}
 /* Shared by core byte conversion and Binary/HTTP buffer paths; keep outside the optional Binary I/O section. */
 static uint8_t yl_to_byte(int64_t value) {
     if (value < 0 || value > 255) yl_runtime_error("byte conversion is outside the range 0..255");
+    return (uint8_t)value;
+}
+static uint8_t yl_to_byte_unsigned(uint64_t value) {
+    if (value > UINT8_MAX) yl_runtime_error("byte conversion is outside the range 0..255");
     return (uint8_t)value;
 }
 

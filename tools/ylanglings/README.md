@@ -4,7 +4,7 @@ YLanglings is YLang's offline, compiler-backed learning track, inspired by Rustl
 It ships intentionally broken YLang source files. Learners edit each exercise,
 then use the real YLang compiler to check, build, and run their solution.
 
-YLanglings is included in the YLang 2.3 developer experience and release review.
+YLanglings is included in the YLang 2.4 developer experience and release review.
 It is a companion tool rather than a compiler dependency.
 
 ## Requirements
@@ -47,7 +47,7 @@ ylanglings --compiler ./build/ylang verify 01
 
 Other commands:
 
-- `verify-all` — maintainer-only command available from a YLanglings source checkout. It checks/builds/runs all 26 reference solutions, collecting failures instead of stopping at the first one. It never writes learner progress. It is not included in the user installation because reference solutions are deliberately kept out of the learner package.
+- `verify-all` — maintainer-only command available from a YLanglings source checkout. It checks/builds/runs all 27 reference solutions, collecting failures instead of stopping at the first one. It never writes learner progress. It is not included in the user installation because reference solutions are deliberately kept out of the learner package.
 - `hint NUMBER` — show a hint without revealing the solution.
 - `reset NUMBER` — restore the original broken starter.
 - `list` — show core and optional exercise progress.
@@ -73,9 +73,9 @@ The core track contains 16 exercises covering syntax, values and types,
 mutability, conditions, loops, functions, arrays, structs, enums, strings,
 modules, conversions, loop control, and file I/O.
 
-The optional track contains 10 challenges for nested loops, enum logic,
+The optional track contains 11 challenges for nested loops, enum logic,
 struct functions, JSON, Binary I/O, HTTP streaming, TUI, Voice, JSON builders,
-and owned strings. Optional challenges are separate from core completion.
+owned strings, and raw pointers with unsafe. Optional challenges are separate from core completion.
 
 ## Verification model
 
@@ -99,8 +99,8 @@ Add a broken starter under `exercises/` and a manifest entry containing:
 - `mode: check` only when the exercise is intentionally a compile-time API check
 - `optional: true` for challenges outside the core track
 
-Keep starter files small and focused on one learning objective. The 2.3
-manifest validator intentionally pins the curriculum at 16 core and 10 optional
+Keep starter files small and focused on one learning objective. The 2.4
+manifest validator intentionally pins the curriculum at 16 core and 11 optional
 exercises; changing those counts requires updating the validator, contract tests,
 and release acceptance checklist in the same change. The YLanglings manifest
 and CLI contract are checked in CI.

@@ -4,19 +4,19 @@
 
 ## 1. تثبيت MSYS2
 
-ثبّت MSYS2 من [الموقع الرسمي](https://www.msys2.org/)، ثم افتح طرفية **MSYS2 MINGW64**، وليس طرفية MSYS العادية.
+ثبّت MSYS2 من [الموقع الرسمي](https://www.msys2.org/)، ثم افتح طرفية **MSYS2 UCRT64**، وليس طرفية MSYS العادية.
 
 حدّث الحزم وثبّت الأدوات:
 
 ```sh
 pacman -Syu
-pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_mixer mingw-w64-x86_64-curl mingw-w64-x86_64-pkgconf make python
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-SDL2_mixer mingw-w64-ucrt-x86_64-curl mingw-w64-ucrt-x86_64-pkgconf make python
 ```
 
-تأكد من وجود مجلد MinGW64 في PATH عند استخدام YLang من طرفية Windows:
+تأكد من وجود مجلد UCRT64 في PATH عند استخدام YLang من طرفية Windows:
 
 ```text
-C:\msys64\mingw64\bin
+C:\msys64\ucrt64\bin
 ```
 
 قد يختلف المسار إذا ثبّت MSYS2 في مكان آخر.
@@ -80,14 +80,13 @@ $env:YLANG_PATH = "C:/dev/ylang-libs;D:/shared/ylang"
 
 ## 5. GUI وGame2D وHTTP وVoice
 
-تحتاج GUI وGame2D إلى SDL2 وملفات التطوير و`pkg-config`. تحتاج HTTP إلى حزمة libcurl الخاصة بـ MinGW-w64. أما Voice فتحتاج SDL2_mixer أيضاً.
+تحتاج GUI وGame2D إلى SDL2 وملفات التطوير و`pkg-config`. تحتاج HTTP إلى حزمة libcurl الخاصة بـ UCRT64. أما Voice فتحتاج SDL2_mixer أيضاً.
 
 لا تحتاج برامج الطرفية العادية إلى هذه المكتبات الاختيارية. راجع [دليل Windows الإنجليزي](../reference/WINDOWS.md) لقائمة القيود الحالية.
 
 ## القيود الحالية
 
 - MSVC غير مدعوم في مسار البناء هذا؛ استخدم MinGW-w64 GCC.
-- NASM Backend تجريبي ومخصص لـ Linux x86-64.
 - التصحيح التفاعلي غير متاح على Windows حالياً.
 - بعض اختبارات POSIX وسكربتات التثبيت تحتاج إلى متابعة خاصة بالمنصة.
 - التثبيت النظامي وتجميع كل الاعتماديات الاختيارية على Windows ليسا جزءاً من هذا المسار.
