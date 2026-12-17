@@ -69,6 +69,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 - Copyable scalar values remain copied by value.
 - Owned strings and dynamic arrays remain move-only.
 - Moving an owner while it is borrowed is rejected.
+- Mutating or freeing an `Array<int>` while any reference to its owner is live is rejected.
 - Reinitializing a moved binding restores its initialized/owned state.
 - Owners are destroyed exactly once on normal scope exit, return, break, and continue.
 - Return-value transfer happens before cleanup of the returning function's other locals.
@@ -104,6 +105,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 - Two mutable borrows of the same place.
 - Shared plus mutable borrow of the same place.
 - Write, move, or reassign the owner while borrowed.
+- Mutate or free a dynamic array while a reference to its owner is live.
 - Use a reference after its owner leaves scope.
 - Return a reference to a local.
 - Borrow a temporary.
