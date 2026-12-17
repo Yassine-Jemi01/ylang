@@ -1774,6 +1774,13 @@ printf 'second\nsource\n' > build/owned-string-reassignment.expected
 diff -u build/owned-string-reassignment.expected build/owned-string-reassignment.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-reassignment.stderr
 
+# A moved owner can be initialized again without reviving the old allocation.
+./build/ylang build tests/owned-string-reinitialize-after-move.yl -o build/test-owned-string-reinitialize-after-move >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-reinitialize-after-move > build/owned-string-reinitialize-after-move.stdout 2> build/owned-string-reinitialize-after-move.stderr
+printf 'old reinitialized\n' > build/owned-string-reinitialize-after-move.expected
+diff -u build/owned-string-reinitialize-after-move.expected build/owned-string-reinitialize-after-move.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-reinitialize-after-move.stderr
+
 # Opt-in runtime allocation diagnostics: the default program output must stay unchanged.
 ./build/ylang build tests/memory-stats.yl -o build/test-memory-stats >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-memory-stats > build/memory-stats.stdout 2> build/memory-stats.stderr
