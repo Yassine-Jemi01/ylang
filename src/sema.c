@@ -2279,6 +2279,37 @@ static YType check_expr(Checker *checker, Expr *expr)
                 checker->allow_array_name = previous_allow_array;
                 if (i >= shared || arg_type == TYPE_ERROR) continue;
                 VarDecl *param = function->params[i];
+                YType current_referent = ylang_type_reference_element(c, arg_type);
+                if (current_referent != TYPE_ERROR) {
+                    VarDecl *current_binding = arg->kind == EXPR_NAME ?
+                        arg->as.name.variable : NULL;
+                    VarDecl *current_owner = current_binding && current_binding->borrowed_from ?
+                        current_binding->borrowed_from : current_binding;
+                    bool current_exclusive =
+                        ylang_type_reference_is_mutable(c, arg_type) ||
+                        ylang_type_reference_is_mutable(c, param->type);
+                    for (size_t previous = 0; previous < i; previous++) {
+                        Expr *previous_arg = expr->as.call.args[previous];
+                        YType previous_type = previous_arg ? previous_arg->type : TYPE_ERROR;
+                        YType previous_referent =
+                            ylang_type_reference_element(c, previous_type);
+                        if (previous_referent == TYPE_ERROR) continue;
+                        VarDecl *previous_binding = previous_arg->kind == EXPR_NAME ?
+                            previous_arg->as.name.variable : NULL;
+                        VarDecl *previous_owner = previous_binding && previous_binding->borrowed_from ?
+                            previous_binding->borrowed_from : previous_binding;
+                        bool previous_exclusive =
+                            ylang_type_reference_is_mutable(c, previous_type) ||
+                            ylang_type_reference_is_mutable(c,
+                                function->params[previous]->type);
+                        if (current_owner && current_owner == previous_owner &&
+                            (current_exclusive || previous_exclusive)) {
+                            diagnostic(c, arg->token, "error", "E2206",
+                                       "A function call cannot receive overlapping exclusive references.",
+                                       "Pass at most one '&mut' reference to a given owner in the same call.");
+                        }
+                    }
+                }
                 if (arg_type == TYPE_NULL && is_raw_pointer_type(c, param->type)) {
                     arg_type = param->type;
                     arg->type = param->type;
