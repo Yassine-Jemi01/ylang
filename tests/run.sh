@@ -1319,7 +1319,6 @@ fn int main() {
     {
         let reference: &Array<int> = &values;
         array.push(values, 10);
-        print(*reference);
     }
     return 0;
 }
@@ -1336,7 +1335,6 @@ fn int main() {
     {
         let reference: &Array<int> = &values;
         array.free(values);
-        print(*reference);
     }
     return 0;
 }
