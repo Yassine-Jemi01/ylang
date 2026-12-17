@@ -1283,12 +1283,14 @@ grep -Fq "Cannot write through a shared reference." build/write-through-shared-r
 cat > build/mutable-reference-reborrow.yl <<'EOF'
 fn int main() {
     let mut value: int = 10;
-    let first: &mut int = &mut value;
     {
-        let second: &mut int = first;
-        *second = 11;
+        let first: &mut int = &mut value;
+        {
+            let second: &mut int = first;
+            *second = 11;
+        }
+        *first = 12;
     }
-    *first = 12;
     print(value);
     return 0;
 }
@@ -1300,13 +1302,15 @@ EOF
 cat > build/shared-reborrow-from-mutable.yl <<'EOF'
 fn int main() {
     let mut value: int = 10;
-    let writer: &mut int = &mut value;
     {
-        let first: &int = writer;
-        let second: &int = first;
-        print(*first, *second);
+        let writer: &mut int = &mut value;
+        {
+            let first: &int = writer;
+            let second: &int = first;
+            print(*first, *second);
+        }
+        *writer = 12;
     }
-    *writer = 12;
     print(value);
     return 0;
 }
