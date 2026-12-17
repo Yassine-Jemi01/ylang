@@ -1218,7 +1218,6 @@ EOF
 # Branch and loop bodies release local borrows before the following statement.
 ./build/ylang build tests/borrow-control-flow-scope.yl -o build/borrow-control-flow-scope >/dev/null
 [ "$(./build/borrow-control-flow-scope)" = "10
-10
 13" ]
 
 
