@@ -323,6 +323,9 @@ def command_reset(number, manifest):
     item = manifest[number - 1]
     target = exercise_path(item)
     starter = starter_path(item)
+    # Load and validate progress before changing the learner's source file.
+    progress = load_progress()
+    progress["completed"] = sorted(completed_exercises(progress, manifest) - {number})
     try:
         previous_content = target.read_bytes()
         previous_mode = target.stat().st_mode & 0o777
@@ -349,8 +352,6 @@ def command_reset(number, manifest):
             except OSError:
                 # Do not mask the primary reset error with a cleanup failure.
                 pass
-    progress = load_progress()
-    progress["completed"] = sorted(completed_exercises(progress, manifest) - {number})
     try:
         save_progress(progress)
     except SystemExit as save_error:
