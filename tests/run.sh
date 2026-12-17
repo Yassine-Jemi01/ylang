@@ -987,6 +987,51 @@ EOF
 ./build/raw-pointer-tuple-field-address > build/raw-pointer-tuple-field-address.out
 diff -u build/raw-pointer-tuple-field-address.expected build/raw-pointer-tuple-field-address.out
 
+# Typed nested pointers preserve pointee constness at every C typedef level.
+cat > build/raw-pointer-nested-qualification.yl <<'EOF'
+fn int main() {
+    mut value: int = 10;
+    mut slot: *int = ptr.address_of(value);
+    let slot_pointer: *mut *int = ptr.address_of_mut(slot);
+    unsafe {
+        let recovered: *int = ptr.deref(slot_pointer);
+        print(recovered == slot);
+        print(ptr.deref(recovered));
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-nested-qualification.yl >/dev/null
+./build/ylang build build/raw-pointer-nested-qualification.yl -o build/raw-pointer-nested-qualification >/dev/null
+cat > build/raw-pointer-nested-qualification.expected <<'EOF'
+true
+10
+EOF
+./build/raw-pointer-nested-qualification > build/raw-pointer-nested-qualification.out
+diff -u build/raw-pointer-nested-qualification.expected build/raw-pointer-nested-qualification.out
+
+# Nonzero pointer arithmetic may reach one-past an object and return within it.
+cat > build/raw-pointer-offset-roundtrip.yl <<'EOF'
+struct PointerOffsetCell {
+    value: int,
+}
+fn int main() {
+    mut cell: PointerOffsetCell = PointerOffsetCell { value: 73 };
+    let pointer: *mut PointerOffsetCell = ptr.address_of_mut(cell);
+    unsafe {
+        let one_past: *mut PointerOffsetCell = ptr.offset(pointer, 1);
+        let back: *mut PointerOffsetCell = ptr.offset(one_past, -1);
+        print(ptr.deref(back).value);
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-offset-roundtrip.yl >/dev/null
+./build/ylang build build/raw-pointer-offset-roundtrip.yl -o build/raw-pointer-offset-roundtrip >/dev/null
+printf '73\\n' > build/raw-pointer-offset-roundtrip.expected
+./build/raw-pointer-offset-roundtrip > build/raw-pointer-offset-roundtrip.out
+diff -u build/raw-pointer-offset-roundtrip.expected build/raw-pointer-offset-roundtrip.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
