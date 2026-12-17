@@ -62,6 +62,7 @@ REFERENCE_DOCS = (
     "BETA-RELEASE-CHECKLIST.md",
     "RELEASE-CHECKLIST-2.3.0.md",
     "POST-RELEASE-CHECKLIST-2.3.0.md",
+    "RELEASE-CHECKLIST-2.4.0.md",
 )
 
 LINK = re.compile(r"\]\(([^)]+)\)")
