@@ -451,7 +451,7 @@ jobs:
         with:
           usesh: true
           prepare: |
-            pkg install -y gmake pkgconf sdl2 sdl2_mixer curl python3
+            pkg install -y gmake gcc pkgconf sdl2 sdl2_mixer curl python3
           run: |
             freebsd-version
             uname -m
