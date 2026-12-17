@@ -2346,20 +2346,15 @@ static YType check_expr(Checker *checker, Expr *expr)
                     arg->as.unary.op.type == TOKEN_AMPERSAND;
                 if (checker->allow_borrow_expression && arg->is_mutable_borrow &&
                     !ylang_type_reference_is_mutable(c, function->params[i]->type)) {
-                    VarDecl *borrowed_place =
-                        sema_place_root_variable(arg->as.unary.right);
-                    if (!borrowed_place) {
-                        Expr *root = arg->as.unary.right;
-                        while (root && (root->kind == EXPR_MEMBER ||
-                                        root->kind == EXPR_INDEX)) {
-                            root = root->kind == EXPR_MEMBER ?
-                                root->as.member.target : root->as.index.target;
-                        }
-                        if (root && root->kind == EXPR_NAME) {
-                            borrowed_place = scope_lookup(checker->scope,
-                                                          root->as.name.name);
-                        }
+                    Expr *root = arg->as.unary.right;
+                    while (root && (root->kind == EXPR_MEMBER ||
+                                    root->kind == EXPR_INDEX)) {
+                        root = root->kind == EXPR_MEMBER ?
+                            root->as.member.target : root->as.index.target;
                     }
+                    VarDecl *borrowed_place = root && root->kind == EXPR_NAME ?
+                        scope_lookup(checker->scope, root->as.name.name) :
+                        sema_place_root_variable(arg->as.unary.right);
                     if (borrowed_place && !borrowed_place->is_const) {
                         /* The callee only receives shared access, so downgrade
                            a mutable place borrow before registering its lifetime. */
