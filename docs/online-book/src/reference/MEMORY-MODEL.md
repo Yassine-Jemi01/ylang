@@ -1,6 +1,6 @@
 # YLang Memory Model — RFC
 
-Status: YLang 2.4 promotes the documented `owned_string` move/cleanup subset for the C backend. A separate, narrow immutable `borrowed_string` parameter view remains experimental and is not promoted as a general borrowing system. General `&T` / `&mut T` syntax, conflicting-borrow checks, escaping/returned borrows, and full lifetime/alias analysis remain unimplemented and are tracked in [issue #138](https://github.com/Yassine-Jemi01/ylang/issues/138). These facilities are outside the stable 2.3 compatibility contract.
+Status: YLang 2.4 promotes the documented `owned_string` move/cleanup subset and a bounded conservative local lexical `&T` / `&mut T` reference subset for the C backend. This is not a complete borrow checker or full ownership/drop-glue implementation. Returned/stored/global/aggregate references, non-lexical lifetimes, disjoint-field analysis, and FFI references remain unsupported and are tracked in [issue #138](https://github.com/Yassine-Jemi01/ylang/issues/138). These facilities are outside the stable 2.3 compatibility contract.
 
 ## Goals
 
@@ -19,7 +19,7 @@ Status: YLang 2.4 promotes the documented `owned_string` move/cleanup subset for
 - Silently changing existing `string`, array, or struct behavior before a migration plan exists.
 - Treating C code generation as a memory-safety sandbox.
 
-## Proposed ownership categories
+## Ownership categories and design background
 
 The compiler must classify values rather than relying on the C type alone:
 
@@ -29,7 +29,7 @@ The compiler must classify values rather than relying on the C type alone:
 4. **Exclusive mutable borrows**: `&mut T`. Only one exclusive mutable borrow may be active, and no immutable borrow may overlap it.
 5. **Non-owning views**: any future slice/string-view type must carry a checked lifetime and may never outlive its backing owner.
 
-The precise surface syntax and which standard-library operations borrow or consume a value must be finalized before implementation. The notation above is a design direction, not currently compilable syntax.
+The notation above describes the ownership categories. The current compilable reference syntax and its strict limitations are documented in the promoted 2.4 subset below; broader lifetime inference remains deferred.
 
 ## Lifetime and cleanup rules
 
@@ -73,6 +73,19 @@ When the generated program exits normally, it writes a line to standard error wi
 
 The test suite includes an opt-in fixture and checks that enabling the diagnostic does not alter normal program output. This instrumentation is diagnostic only; it does not implement borrowing or replace the ownership checks above.
 
+### Promoted for 2.4: conservative lexical references
+
+The C backend supports local `&T` shared and `&mut T` exclusive references under conservative lexical lifetimes.
+
+- References may be declared as local bindings, used as function parameters, and passed through synchronous call-site borrows.
+- A mutable reference can be reborrowed as shared or mutable in a nested lexical scope. The parent reference is unavailable while its child reborrow is active.
+- Local struct/tuple fields and indexed elements can be borrowed. The checker conservatively tracks the root binding, so distinct fields or indices are treated as overlapping.
+- Shared borrows may coexist. A mutable borrow excludes other access to the same tracked place. Moving or mutating an owner while borrowed is rejected.
+- Branch, match-arm, loop-body, `for`-initializer, `break`, `continue`, and early-return scope exits are covered by regression tests.
+- References cannot be returned, stored in globals or aggregate fields, placed in dynamic arrays, or passed across FFI boundaries. Reference binding reassignment and non-lexical last-use analysis are not supported.
+- A local reference does not extend its owner's lifetime. The compiler does not claim a Rust-equivalent borrow checker or general lifetime safety.
+
+See [the ownership and borrowing implementation contract](OWNERSHIP-AND-BORROWING.md) for the exact accepted and rejected cases.
 ## Raw pointers and unsafe operations — partial C-backend subset
 
 The current 2.4 development branch has a deliberately narrow raw-pointer subset. It is **not** a general reference or borrowing system.
@@ -84,14 +97,14 @@ The current 2.4 development branch has a deliberately narrow raw-pointer subset.
 - `unsafe` is an explicit review boundary, not a proof of correctness. The compiler does not check nullness, provenance, alignment, dangling pointers, bounds, aliasing, or lifetime. A pointer offset must remain within the same object or exactly one past it; dereferencing a null, dangling, misaligned, or one-past pointer is undefined behavior in the generated C program.
 - Raw pointers are not accepted by the current FFI v1 boundary.
 
-Prefer fixed arrays, checked buffer APIs, or `owned_string` where possible. Use this subset only when the program author can establish and maintain the pointer's validity manually. General references, borrow checking, and lifetime analysis remain deferred to [issue #138](https://github.com/Yassine-Jemi01/ylang/issues/138); the pointer subset remains partial and tracked in [issue #145](https://github.com/Yassine-Jemi01/ylang/issues/145).
+Prefer fixed arrays, checked buffer APIs, or `owned_string` where possible. Use this subset only when the program author can establish and maintain the pointer's validity manually. General lifetime analysis and generalized reference semantics remain deferred to [issue #138](https://github.com/Yassine-Jemi01/ylang/issues/138); the raw-pointer subset remains partial and tracked in [issue #145](https://github.com/Yassine-Jemi01/ylang/issues/145).
 
 ## Deferred borrowing and ownership expansion
 
 Implement this in small, reviewable steps:
 
 1. **Flow-sensitive ownership facts (in progress)**: current checks model explicit moves and merge them conservatively, but complex control-flow should continue to gain regression cases.
-2. **Borrow checker**: design explicit immutable and mutable borrow syntax, then reject dangling/conflicting borrows, borrowed moves, and returned local references.
+2. **Non-lexical lifetime analysis**: extend the conservative lexical checker with proven last-use and path-sensitive lifetime analysis. Keep returned references and escaping storage rejected until a complete lifetime contract exists.
 3. **Signature and inter-module ownership contracts**: make ownership transfer vs borrow behavior explicit for all functions and imported signatures.
 4. **Cleanup coverage**: expand and verify cleanup for all control-flow edges, then add arrays, structs, globals, and nested owners only when their drop semantics are defined.
 5. **Runtime verification**: test allocations/frees under AddressSanitizer and LeakSanitizer where available, plus repeated-request stress tests.
