@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -276,8 +277,8 @@ class CliStateTests(unittest.TestCase):
             starter.write_text("original starter\n", encoding="utf-8")
             supports_posix_modes = (
                 os.name == "posix"
-                and not sys.platform.startswith("win")
-                and sys.platform != "msys"
+                and platform.system() != "Windows"
+                and not sys.platform.startswith(("win", "cygwin", "msys"))
             )
             if supports_posix_modes:
                 exercise.chmod(0o600)
