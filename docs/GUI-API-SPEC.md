@@ -31,6 +31,8 @@ The first milestone intentionally supports one active window per process. It doe
 | `gui.draw_line(x1, y1, x2, y2, red, green, blue)` | `bool` | Draw a one-pixel line; coordinates must fit in the native integer range and color channels 0–255. |
 | `gui.draw_outline_rect(x, y, width, height, red, green, blue)` | `bool` | Draw a rectangle outline; dimensions must be positive and color channels 0–255. |
 | `gui.draw_point(x, y, red, green, blue)` | `bool` | Draw one pixel at the given coordinates. |
+| `gui.draw_circle(center_x, center_y, radius, red, green, blue)` | `bool` | Draw an outlined circle; radius is 1–32767. |
+| `gui.fill_circle(center_x, center_y, radius, red, green, blue)` | `bool` | Draw a filled circle; radius is 1–32767. |
 | `gui.present()` | `bool` | Present the current frame. |
 | `gui.last_error()` | `string` | Return a readable description of the latest GUI runtime error. |
 | `gui.close()` | `void` | Destroy the active window and release its resources. Safe to call after failed creation. |
