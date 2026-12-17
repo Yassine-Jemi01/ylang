@@ -2314,9 +2314,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                     arg->as.unary.op.type == TOKEN_AMPERSAND;
                 if (checker->allow_borrow_expression && arg->is_mutable_borrow &&
                     !ylang_type_reference_is_mutable(c, function->params[i]->type)) {
-                    /* The callee only receives shared access, so downgrade the
-                       direct call-site borrow before registering its lifetime. */
-                    arg->is_mutable_borrow = false;
+                    VarDecl *borrowed_place =
+                        sema_place_root_variable(arg->as.unary.right);
+                    if (borrowed_place && !borrowed_place->is_const) {
+                        /* The callee only receives shared access, so downgrade
+                           a mutable place borrow before registering its lifetime. */
+                        arg->is_mutable_borrow = false;
+                    }
                 }
                 YType arg_type = check_expr(checker, arg);
                 checker->allow_array_name = previous_allow_array;
