@@ -833,9 +833,7 @@ fn int main() {
     mut point: Point = Point(1, 2);
     let point_pointer: *mut Point = ptr.address_of_mut(point);
     unsafe {
-        print("stage-point-before-write");
         ptr.write(point_pointer, Point(9, 10));
-        print("stage-point-before-deref");
         let copied: Point = ptr.deref(point_pointer);
         print(copied.x, copied.y);
     }
@@ -858,6 +856,13 @@ fn int main() {
     if (first == second) {
         print("tuple-pointer-equality-ok");
     }
+
+    let typed_null: *int = null;
+    let null_pair: (*int, int) = (typed_null, 1);
+    let null_pair_copy: (*int, int) = (typed_null, 1);
+    if (null_pair == null_pair_copy) {
+        print("typed-null-tuple-ok");
+    }
     return 0;
 }
 EOF
@@ -868,6 +873,7 @@ cat > build/raw-pointer-nested-and-aggregate.expected <<'EOF'
 nested-null-ok
 41
 tuple-pointer-equality-ok
+typed-null-tuple-ok
 EOF
 ./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out
 diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
