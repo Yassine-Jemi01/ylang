@@ -1225,6 +1225,11 @@ EOF
 [ "$(./build/borrow-loop-exits)" = "10
 13 20" ]
 
+# Single-statement loop bodies have lexical scopes; body borrows end before
+# the while exit path and before a for loop's increment expression.
+./build/ylang build tests/borrow-loop-body-scope.yl -o build/borrow-loop-body-scope >/dev/null
+[ "$(./build/borrow-loop-body-scope)" = "13" ]
+
 
 # A borrow created in the for initializer is released when the for scope ends.
 cat > build/for-initializer-borrow-release.yl <<'EOF'
