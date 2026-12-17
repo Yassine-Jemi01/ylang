@@ -1063,6 +1063,95 @@ if ./build/ylang check build/invalid-void-reference.yl > build/invalid-void-refe
 fi
 grep -Fq "A reference must point to a concrete value type." build/invalid-void-reference.out
 
+# Lexical shared borrows may coexist and can be read through safe dereference.
+cat > build/shared-borrows.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let first: &int = &value;
+    let second: &int = &value;
+    print(*first, *second, value);
+    return 0;
+}
+EOF
+./build/ylang build build/shared-borrows.yl -o build/shared-borrows >/dev/null
+[ "$(./build/shared-borrows)" = "10 10 10" ]
+
+# An exclusive mutable borrow can be written through, but not accessed through its owner.
+cat > build/mutable-borrow.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reference: &mut int = &mut value;
+    *reference = 42;
+    print(*reference);
+    return 0;
+}
+EOF
+./build/ylang build build/mutable-borrow.yl -o build/mutable-borrow >/dev/null
+[ "$(./build/mutable-borrow)" = "42" ]
+
+# A mutable borrow cannot be created from an immutable binding.
+cat > build/immutable-mut-borrow.yl <<'EOF'
+fn int main() {
+    let value: int = 10;
+    let reference: &mut int = &mut value;
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/immutable-mut-borrow.yl > build/immutable-mut-borrow.out 2>&1; then
+    echo "FAIL: mutable borrow of immutable binding was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot mutably borrow an immutable binding." build/immutable-mut-borrow.out
+
+# A live shared borrow prevents mutation of its owner.
+cat > build/assign-while-shared-borrowed.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reference: &int = &value;
+    value = 11;
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/assign-while-shared-borrowed.yl > build/assign-while-shared-borrowed.out 2>&1; then
+    echo "FAIL: owner assignment during a shared borrow was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to a value while it is borrowed." build/assign-while-shared-borrowed.out
+
+# A live mutable borrow prevents reading the owner directly.
+cat > build/read-while-mutably-borrowed.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reference: &mut int = &mut value;
+    print(value);
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/read-while-mutably-borrowed.yl > build/read-while-mutably-borrowed.out 2>&1; then
+    echo "FAIL: direct owner access during mutable borrow was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot access an owner while it is mutably borrowed." build/read-while-mutably-borrowed.out
+
+# A mutable borrow conflicts with an existing shared borrow.
+cat > build/shared-mut-borrow-conflict.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let shared: &int = &value;
+    let exclusive: &mut int = &mut value;
+    print(*shared, *exclusive);
+    return 0;
+}
+EOF
+if ./build/ylang check build/shared-mut-borrow-conflict.yl > build/shared-mut-borrow-conflict.out 2>&1; then
+    echo "FAIL: shared and mutable borrows of the same owner were accepted" >&2
+    exit 1
+fi
+grep -Fq "Mutable borrow conflicts with an existing borrow." build/shared-mut-borrow-conflict.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
