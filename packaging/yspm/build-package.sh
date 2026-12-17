@@ -67,6 +67,12 @@ doc_files=(
     docs/GUI-API-SPEC.md
     docs/RELEASE-CHECKLIST-2.3.0.md
     docs/POST-RELEASE-CHECKLIST-2.3.0.md
+    docs/OWNERSHIP-AND-BORROWING.md
+    docs/POINTERS-AND-COMPOSITION.md
+    docs/FFI-SPEC.md
+    docs/STRUCTS.md
+    docs/ENUMS.md
+    docs/ANSI.md
 )
 
 # Keep the current version's changelog from the dynamic entry above, and ship
@@ -78,15 +84,18 @@ if [[ "$VERSION" != "2.3.0" ]]; then
     doc_files+=(docs/CHANGELOG-2.3.0.md)
 fi
 
-# Include the roadmap that matches the package version. The roadmap must be
-# copied before invoking YSPM; appending it after package creation omits it.
+# Include version-matched release notes, roadmap, and release checklist.
+# These files are staged before invoking YSPM so they are part of the archive.
 roadmap="docs/ROADMAP-$VERSION.md"
-if [[ -f "$ROOT/$roadmap" ]]; then
-    doc_files+=("$roadmap")
-else
-    echo "build-yspm-package: missing version-matched roadmap: $roadmap" >&2
-    exit 1
-fi
+release_checklist="docs/RELEASE-CHECKLIST-$VERSION.md"
+for required_doc in "$roadmap" "$release_checklist"; do
+    if [[ -f "$ROOT/$required_doc" ]]; then
+        doc_files+=("$required_doc")
+    else
+        echo "build-yspm-package: missing version-matched document: $required_doc" >&2
+        exit 1
+    fi
+done
 
 for file in "${doc_files[@]}"; do
     if [[ -f "$ROOT/$file" ]]; then
