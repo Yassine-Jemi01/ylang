@@ -1547,6 +1547,39 @@ static bool stmt_can_fallthrough(Stmt *stmt)
     }
 }
 
+/* break and continue end the current lexical block even though their
+   ownership state must still be considered by the enclosing loop. */
+static bool stmt_ends_current_block(Stmt *stmt)
+{
+    if (!stmt) return false;
+    switch (stmt->kind) {
+        case STMT_RETURN:
+        case STMT_BREAK:
+        case STMT_CONTINUE:
+            return true;
+        case STMT_BLOCK:
+            for (size_t i = 0; i < stmt->as.block.count; i++) {
+                Stmt *item = stmt->as.block.items[i];
+                if (stmt_ends_current_block(item) ||
+                    !stmt_can_fallthrough(item)) return true;
+            }
+            return false;
+        case STMT_IF:
+            return stmt->as.if_stmt.else_branch &&
+                   stmt_ends_current_block(stmt->as.if_stmt.then_branch) &&
+                   stmt_ends_current_block(stmt->as.if_stmt.else_branch);
+        case STMT_MATCH:
+            if (stmt->as.match_stmt.arm_count == 0) return false;
+            for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++) {
+                if (!stmt_ends_current_block(stmt->as.match_stmt.arms[i]->body))
+                    return false;
+            }
+            return true;
+        default:
+            return false;
+    }
+}
+
 static bool stmt_guarantees_return(Stmt *stmt)
 {
     if (!stmt) return false;
@@ -1600,7 +1633,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             checker->scope = scope_new(c, outer);
             for (size_t i = 0; i < stmt->as.block.count; i++) {
                 check_stmt(checker, stmt->as.block.items[i]);
-                if (!stmt_can_fallthrough(stmt->as.block.items[i])) break;
+                if (stmt_ends_current_block(stmt->as.block.items[i])) break;
             }
             checker->scope = outer;
             break;
