@@ -36,11 +36,11 @@ let mut score: int = 10;
 let writable: *mut int = ptr.address_of_mut(score);
 
 struct Vec2 {
-    x: float,
-    y: float
+    float x;
+    float y;
 }
 
-let mut point: Vec2 = Vec2 { x: 1.0, y: 2.0 };
+let mut point: Vec2 = Vec2(1.0, 2.0);
 let point_ptr: *Vec2 = ptr.address_of(point);
 ```
 
