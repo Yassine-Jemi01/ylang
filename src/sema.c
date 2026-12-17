@@ -1066,16 +1066,22 @@ static YType check_expr(Checker *checker, Expr *expr)
                     return expr->type;
                 }
                 Expr *place = operand;
-                if (!place || place->kind != EXPR_NAME) {
+                if (!place || (place->kind != EXPR_NAME &&
+                               place->kind != EXPR_MEMBER &&
+                               place->kind != EXPR_INDEX)) {
                     diagnostic(c, expr->token, "error", "E2194",
-                               "Borrowing currently requires a named local variable.",
-                               "Bind the value to a local variable before borrowing it.");
+                               "Borrowing requires a named variable, field, or indexed element.",
+                               "Borrow a stable local place such as '&value', '&point.x', or '&items[0]'.");
                     (void)check_expr(checker, operand);
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
                 YType place_type = check_expr(checker, place);
-                VarDecl *owner = place->as.name.variable;
+                VarDecl *owner = place->kind == EXPR_NAME ?
+                    place->as.name.variable :
+                    place->kind == EXPR_MEMBER ?
+                        sema_member_root_variable(place) :
+                        place->as.index.variable;
                 if (place_type == TYPE_ERROR || !owner || owner->is_global) {
                     diagnostic(c, expr->token, "error", "E2194",
                                "Borrowing requires an initialized local variable.",
