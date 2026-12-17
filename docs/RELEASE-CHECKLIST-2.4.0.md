@@ -9,7 +9,7 @@ This checklist governs the first stable YLang 2.4.0 release. It does not authori
 - [x] Tuples are bounded to the documented 2–64 element value subset; destructuring and aggregate drop glue are excluded.
 - [x] Fixed-size arrays support inferred length, indexed access, bounds checks, and local/global storage for documented non-owning element types; fixed-size local `owned_string` arrays have bounded move/cleanup support. The separate dynamic `Array<int>` API is move-only and uses named `array.*` operations without indexing syntax. Generic `Array<T>`, dynamic slices/nested arrays, dynamic-array globals/aggregate fields, fixed-size nested/const/returned arrays, and arrays of owning structs remain excluded.
 - [x] C ABI FFI is import-only within the documented supported types; exports, generated headers, aggregate ABI, callbacks, variadics, and project linker metadata are excluded.
-- [x] Raw pointers are a separate unsafe facility from safe references; their documented subset has no automatic provenance/alignment/bounds/alias/lifetime analysis.
+- [x] Typed raw pointers (`*T` / `*mut T`) are a separate unsafe facility from safe references, tested for scalar/fixed-width, enum, non-owning struct/tuple, string-view, handle, and nested-pointer targets. Pointers to owned storage and dynamic arrays are rejected; no automatic provenance/alignment/bounds/alias/lifetime analysis is claimed.
 - [x] The bounded local lexical `&T` / `&mut T` subset is promoted for 2.4: local bindings, parameters, synchronous call-site borrows, reborrowing, and tracked field/index places are covered. Returning or storing references, global/aggregate references, non-lexical lifetimes, disjoint-field analysis, and FFI references remain excluded; this is not a complete borrow checker.
 - [x] Stable compatibility is preserved: `VERSION` remains `2.3.0` until a separately authorized release.
 
@@ -55,7 +55,7 @@ Evidence from the immediately preceding candidate `515153c861dcb774d6afc75ccb14d
 
 The candidate package workflow is pinned to the exact tested YSPM head `cc2b6d6aa61b37269d040ef6be0a4c7f80a09926`. The package workflow checks version-matched release notes and language reference documents. The language specification and release checklist were corrected to distinguish fixed-size indexed arrays from the separate dynamic `Array<int>` API, and to describe the promoted lexical `&T` / `&mut T` subset accurately.
 
-The older [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149) is superseded by PR #154 and has been marked do-not-merge. [PR #152](https://github.com/Yassine-Jemi01/ylang/pull/152) is a separate draft for generalized composite raw pointers; it is not included in this 2.4 candidate and must remain outside the release scope unless the roadmap is explicitly revised.
+The older [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149) is superseded by PR #154 and has been marked do-not-merge. The current candidate already contains typed raw pointers and their composite-target regression tests. [PR #152](https://github.com/Yassine-Jemi01/ylang/pull/152) is a stale draft with overlapping documentation/test work; do not merge it into the candidate.
 
 **Publication rule:** keep all validation boxes unchecked until every required gate passes on the exact final candidate SHA, the resulting diff has independent review, and the owner explicitly authorizes publication.
 
