@@ -1,0 +1,18 @@
+fn int main() {
+    let mut int value = 10;
+    if (true) {
+        let shared: &int = &value;
+        print(*shared);
+    } else {
+        let shared: &int = &value;
+        print(*shared);
+    }
+    value = 11;
+    while (false) {
+        let exclusive: &mut int = &mut value;
+        *exclusive = 12;
+    }
+    value = 13;
+    print(value);
+    return 0;
+}
