@@ -183,6 +183,7 @@ static bool assignment_needs_sequence(Expr *expr)
 {
     return expr && expr->kind == EXPR_ASSIGN &&
            (expr->as.assign.target->type == TYPE_OWNED_STRING ||
+            expr->assignment_replaces_dynamic_array ||
             expr_has_side_effects(expr->as.assign.target) ||
             expr_has_side_effects(expr->as.assign.right));
 }
