@@ -1152,6 +1152,59 @@ if ./build/ylang check build/shared-mut-borrow-conflict.yl > build/shared-mut-bo
 fi
 grep -Fq "Mutable borrow conflicts with an existing borrow." build/shared-mut-borrow-conflict.out
 
+# Safe references can cross ordinary YLang function-call boundaries.
+cat > build/reference-parameters.yl <<'EOF'
+fn int inspect(value: &int) {
+    return *value;
+}
+fn int increment(value: &mut int) {
+    *value = *value + 1;
+    return *value;
+}
+fn int main() {
+    let mut number: int = 40;
+    let reader: &int = &number;
+    let writer: &mut int = &mut number;
+    print(inspect(reader));
+    print(increment(writer));
+    return 0;
+}
+EOF
+./build/ylang build build/reference-parameters.yl -o build/reference-parameters >/dev/null
+[ "$(./build/reference-parameters)" = "40
+41" ]
+
+# A nested lexical scope releases its borrow, allowing the owner to be used again.
+cat > build/borrow-scope-release.yl <<'EOF'
+fn int main() {
+    let mut number: int = 10;
+    {
+        let reference: &mut int = &mut number;
+        *reference = 11;
+    }
+    number = 12;
+    print(number);
+    return 0;
+}
+EOF
+./build/ylang build build/borrow-scope-release.yl -o build/borrow-scope-release >/dev/null
+[ "$(./build/borrow-scope-release)" = "12" ]
+
+# Safe references cannot escape through a function return type.
+cat > build/reference-return-rejected.yl <<'EOF'
+fn &int invalid(value: &int) {
+    return value;
+}
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/reference-return-rejected.yl > build/reference-return-rejected.out 2>&1; then
+    echo "FAIL: safe reference return was accepted" >&2
+    exit 1
+fi
+grep -Fq "Functions cannot return safe references in this stage." build/reference-return-rejected.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
