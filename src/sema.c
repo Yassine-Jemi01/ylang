@@ -2829,7 +2829,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                         var->borrowed_from = owner;
                         var->is_reference_binding = true;
                         var->is_mutable_reference =
-                            ylang_type_reference_is_mutable(c, var->type);
+                            initializer->is_mutable_borrow;
                     }
                 }
             }
