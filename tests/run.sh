@@ -1770,7 +1770,7 @@ grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned
 # Replacing an owned value releases the previous allocation, including move assignment.
 ./build/ylang build tests/owned-string-reassignment.yl -o build/test-owned-string-reassignment >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-owned-string-reassignment > build/owned-string-reassignment.stdout 2> build/owned-string-reassignment.stderr
-printf 'second\\nsource\\n' > build/owned-string-reassignment.expected
+printf 'second\nsource\n' > build/owned-string-reassignment.expected
 diff -u build/owned-string-reassignment.expected build/owned-string-reassignment.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-reassignment.stderr
 
