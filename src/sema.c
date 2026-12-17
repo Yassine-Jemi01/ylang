@@ -680,7 +680,20 @@ static YType check_expr(Checker *checker, Expr *expr)
                            "Incorrect number of struct constructor arguments.", suggestion);
             }
             for (size_t i = 0; i < expr->as.struct_init.count; i++) {
-                YType actual = check_expr(checker, expr->as.struct_init.args[i]);
+                Expr *argument = expr->as.struct_init.args[i];
+                YType actual = check_expr(checker, argument);
+                if (i < structure->field_count &&
+                    ylang_type_contains_owned_storage(c, structure->fields[i]->type)) {
+                    if (argument->is_borrowed_value) {
+                        diagnostic(c, argument->token, "error", "E2210",
+                                   "Cannot initialize an owning struct field from borrowed storage.",
+                                   "Clone the value explicitly, or transfer a named owner with move(name).");
+                    } else if (argument->kind == EXPR_NAME) {
+                        diagnostic(c, argument->token, "error", "E2115",
+                                   "Struct field initialization would copy ownership.",
+                                   "Use move(name) to transfer the existing owner into the field.");
+                    }
+                }
                 if (i < structure->field_count && actual != TYPE_ERROR &&
                     actual != structure->fields[i]->type) {
                     char suggestion[256];
@@ -688,7 +701,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                         "Field '%s' expects %s, but received %s.",
                         structure->fields[i]->name, semantic_type_name(c, structure->fields[i]->type),
                         semantic_type_name(c, actual));
-                    diagnostic(c, expr->as.struct_init.args[i]->token, "error", "E2075",
+                    diagnostic(c, argument->token, "error", "E2075",
                                "Struct field initializer type mismatch.", suggestion);
                 }
             }
@@ -751,6 +764,8 @@ static YType check_expr(Checker *checker, Expr *expr)
             }
             expr->as.member.field = field;
             expr->type = field->type;
+            expr->is_borrowed_value =
+                ylang_type_contains_owned_storage(c, field->type);
             return expr->type;
         }
         case EXPR_INT: {
@@ -961,6 +976,16 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             expr->as.assign.variable = var;
+            if (ylang_type_is_struct(c, target_type) &&
+                ylang_type_contains_owned_storage(c, target_type) &&
+                (target->kind == EXPR_NAME || target->kind == EXPR_MEMBER)) {
+                diagnostic(c, target->token, "error", "E2118",
+                           "Whole owning structs cannot be reassigned in this stage.",
+                           "Create a new owner or update an individual owned_string field; whole-struct replacement needs transactional drop glue.");
+                (void)check_expr(checker, expr->as.assign.right);
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (target && target->kind == EXPR_INDEX &&
                 ylang_type_contains_owned_storage(c, target_type)) {
                 diagnostic(c, target->token, "error", "E2118",
@@ -1678,9 +1703,11 @@ static YType check_expr(Checker *checker, Expr *expr)
                 bool movable_string = is_movable_string_type(argument_type) &&
                                       !source->is_array;
                 bool movable_array = ylang_type_is_dynamic_array(c, argument_type);
-                if (!movable_string && !movable_array) {
+                bool movable_struct = ylang_type_is_struct(c, argument_type) &&
+                                      ylang_type_contains_owned_storage(c, argument_type);
+                if (!movable_string && !movable_array && !movable_struct) {
                     diagnostic(c, argument->token, "error", "E2112",
-                               "move() requires a supported owned string or Array<int> variable.",
+                               "move() requires a supported owned string, owning struct, or Array<int> variable.",
                                "Use move(name) to transfer an owned value to a new binding, function parameter, or return value.");
                     expr->type = TYPE_ERROR;
                     return expr->type;
@@ -2482,6 +2509,12 @@ static YType check_expr(Checker *checker, Expr *expr)
                     diagnostic(c, arg->token, "error", "E2115",
                                "Passing an owned_string variable copies ownership.",
                                "Transfer it explicitly with move(name), or create a new owned string with string.own(...).");
+                } else if (ylang_type_is_struct(c, param->type) &&
+                           ylang_type_contains_owned_storage(c, param->type) &&
+                           arg_type == param->type && arg->kind == EXPR_NAME) {
+                    diagnostic(c, arg->token, "error", "E2115",
+                               "Passing an owning struct variable copies ownership.",
+                               "Transfer it explicitly with move(name), or pass a fresh struct constructor.");
                 } else if (param->type == TYPE_BORROWED_STRING) {
                     if (!is_string_type(arg_type)) {
                         char suggestion[256];
@@ -2889,6 +2922,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         case STMT_VAR: {
             VarDecl *var = stmt->as.variable;
             if (ylang_type_is_dynamic_array(c, var->type)) c->uses_dynamic_array = true;
+            if (var->is_array && ylang_type_is_struct(c, var->type) &&
+                ylang_type_contains_owned_storage(c, var->type)) {
+                diagnostic(c, var->token, "error", "E2118",
+                           "Fixed-size arrays of owning structs are not supported yet.",
+                           "Use one owning struct per local binding until array element drop glue is implemented.");
+            }
             if (var->is_global &&
                 ylang_type_contains_owned_storage(c, var->type)) {
                 diagnostic(c, var->token, "error", "E2118",
@@ -3003,6 +3042,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, var->initializer->token, "error", "E2115",
                                "Initializing an owned_string from another variable copies ownership.",
                                "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
+                } else if (ylang_type_is_struct(c, var->type) &&
+                           ylang_type_contains_owned_storage(c, var->type) &&
+                           var->initializer->kind == EXPR_NAME) {
+                    diagnostic(c, var->initializer->token, "error", "E2115",
+                               "Initializing an owning struct from another variable copies ownership.",
+                               "Use move(name) to transfer the entire struct, or construct a fresh value.");
                 }
                 if (ylang_type_reference_element(c, var->type) != TYPE_ERROR &&
                     ylang_type_reference_is_mutable(c, var->type) &&
@@ -3530,6 +3575,13 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                                    "Returning an Array<int> variable copies ownership.",
                                    "Return move(name) to transfer the array to the caller.");
                     }
+                } else if (ylang_type_is_struct(c, expected) &&
+                           ylang_type_contains_owned_storage(c, expected) &&
+                           actual == expected &&
+                           stmt->as.return_value->kind == EXPR_NAME) {
+                    diagnostic(c, stmt->as.return_value->token, "error", "E2116",
+                               "Returning an owning struct variable copies ownership.",
+                               "Return move(name) to transfer the struct to the caller.");
                 } else if (actual != TYPE_ERROR && actual != expected) {
                     char suggestion[192];
                     (void)snprintf(suggestion, sizeof(suggestion),
@@ -3760,6 +3812,12 @@ bool check_program(Compiler *c)
                 diagnostic(c, function->params[j]->token, "error", "E2118",
                            "Arrays of owned_string parameters are not supported yet.",
                            "Use one owned_string parameter per owned value until array cleanup is implemented.");
+            } else if (function->params[j]->is_array &&
+                       ylang_type_is_struct(c, function->params[j]->type) &&
+                       ylang_type_contains_owned_storage(c, function->params[j]->type)) {
+                diagnostic(c, function->params[j]->token, "error", "E2118",
+                           "Arrays of owning struct parameters are not supported yet.",
+                           "Pass one owning struct at a time by value with move(name).");
             }
             if (function->params[j]->type == TYPE_BORROWED_STRING &&
                 function->params[j]->is_array) {

@@ -3706,14 +3706,113 @@ if ./build/ylang check tests/owned-string-return-copy.yl > build/owned-string-re
 fi
 grep -q 'E2116' build/owned-string-return-copy.out
 
-# Global and struct-field ownership remains rejected until their full drop glue exists.
-for fixture in owned-string-struct-field owned-string-global; do
-    if ./build/ylang check "tests/$fixture.yl" > "build/$fixture.out" 2>&1; then
-        echo "FAIL: YLang accepted unsupported owned_string storage in $fixture" >&2
-        exit 1
-    fi
-    grep -q 'E2118' "build/$fixture.out"
-done
+# Global owning storage remains rejected because module init/shutdown glue is not implemented.
+if ./build/ylang check tests/owned-string-global.yl > build/owned-string-global.out 2>&1; then
+    echo "FAIL: YLang accepted global owned storage" >&2
+    exit 1
+fi
+grep -q 'E2118' build/owned-string-global.out
+
+# Owning fields and nested owning structs transfer and drop recursively.
+./build/ylang build tests/owned-string-struct-field.yl -o build/test-owned-string-struct-field >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-struct-field > build/owned-string-struct-field.stdout 2> build/owned-string-struct-field.stderr
+printf '7 6 3\n7 6 3\n' > build/owned-string-struct-field.expected
+diff -u build/owned-string-struct-field.expected build/owned-string-struct-field.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-struct-field.stderr
+
+cat > build/owned-string-struct-copy.yl <<'EOF'
+struct Owner { owned_string value; }
+function main() -> int {
+    let Owner first = Owner(string.own("one"));
+    let Owner second = first;
+    print(second.value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-copy.yl > build/owned-string-struct-copy.out 2>&1; then
+    echo "FAIL: YLang accepted an owning struct copy" >&2
+    exit 1
+fi
+grep -q 'E2115' build/owned-string-struct-copy.out
+
+cat > build/owned-string-struct-param-copy.yl <<'EOF'
+struct Owner { owned_string value; }
+function consume(Owner value) -> int {
+    print(value.value);
+    return 0;
+}
+function main() -> int {
+    let Owner first = Owner(string.own("one"));
+    consume(first);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-param-copy.yl > build/owned-string-struct-param-copy.out 2>&1; then
+    echo "FAIL: YLang accepted an owning struct parameter copy" >&2
+    exit 1
+fi
+grep -q 'E2115' build/owned-string-struct-param-copy.out
+
+cat > build/owned-string-struct-return-copy.yl <<'EOF'
+struct Owner { owned_string value; }
+function bad_return(Owner value) -> Owner {
+    return value;
+}
+function main() -> int {
+    let Owner first = Owner(string.own("one"));
+    let Owner second = bad_return(move(first));
+    print(second.value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-return-copy.yl > build/owned-string-struct-return-copy.out 2>&1; then
+    echo "FAIL: YLang accepted returning an owning struct by copy" >&2
+    exit 1
+fi
+grep -q 'E2116' build/owned-string-struct-return-copy.out
+
+cat > build/owned-string-struct-borrow-copy.yl <<'EOF'
+struct Owner { owned_string value; }
+function main() -> int {
+    let Owner first = Owner(string.own("one"));
+    let owned_string second = first.value;
+    print(second);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-borrow-copy.yl > build/owned-string-struct-borrow-copy.out 2>&1; then
+    echo "FAIL: YLang accepted copying a borrowed struct field" >&2
+    exit 1
+fi
+grep -q 'E2210' build/owned-string-struct-borrow-copy.out
+
+cat > build/owned-string-struct-whole-assignment.yl <<'EOF'
+struct Owner { owned_string value; }
+function main() -> int {
+    let mut Owner first = Owner(string.own("one"));
+    let Owner second = Owner(string.own("two"));
+    first = move(second);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-whole-assignment.yl > build/owned-string-struct-whole-assignment.out 2>&1; then
+    echo "FAIL: YLang accepted whole owning struct reassignment" >&2
+    exit 1
+fi
+grep -q 'E2118' build/owned-string-struct-whole-assignment.out
+
+cat > build/owned-string-struct-array.yl <<'EOF'
+struct Owner { owned_string value; }
+function main() -> int {
+    let Owner values[] = [Owner(string.own("one"))];
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-array.yl > build/owned-string-struct-array.out 2>&1; then
+    echo "FAIL: YLang accepted an array of owning structs" >&2
+    exit 1
+fi
+grep -q 'E2118' build/owned-string-struct-array.out
 
 # Fixed-size local arrays may own fresh values and explicit moves; reads are borrowed.
 ./build/ylang build tests/owned-string-array.yl -o build/test-owned-string-array >/dev/null

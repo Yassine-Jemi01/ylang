@@ -445,6 +445,11 @@ static void emit_temp_declarations_stmt(Compiler *compiler, FILE *out,
             } else if (ylang_type_is_dynamic_array(compiler, var->type)) {
                 emit_indent(out, indent);
                 fprintf(out, "int64_t %s = 0;\n", var->c_name);
+            } else if (ylang_type_is_struct(compiler, var->type) &&
+                       ylang_type_contains_owned_storage(compiler, var->type)) {
+                emit_indent(out, indent);
+                fprintf(out, "%s %s = {0};\n",
+                        c_base_type(compiler, var->type), var->c_name);
             }
             emit_temp_declarations_expr(compiler, out, var->initializer, indent);
             break;
@@ -1196,6 +1201,10 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                     argument->as.name.variable : NULL;
                 if (source && source->type == TYPE_OWNED_STRING) {
                     sb_appendf(sb, "yl_move(&%s)", source->c_name);
+                } else if (source && source->type >= TYPE_STRUCT_BASE &&
+                           source->type < TYPE_COMPOSITE_BASE) {
+                    sb_appendf(sb, "yl_move_struct_%u(&%s)",
+                               (unsigned)source->type, source->c_name);
                 } else if (source && source->type >= TYPE_COMPOSITE_BASE) {
                     sb_appendf(sb, "yl_array_move(&%s)", source->c_name);
                 } else {
@@ -1912,7 +1921,9 @@ static void codegen_fatal_out_of_memory(void)
 static bool codegen_is_managed_resource(Compiler *compiler, VarDecl *var)
 {
     return var && (var->type == TYPE_OWNED_STRING ||
-                   ylang_type_is_dynamic_array(compiler, var->type));
+                   ylang_type_is_dynamic_array(compiler, var->type) ||
+                   (ylang_type_is_struct(compiler, var->type) &&
+                    ylang_type_contains_owned_storage(compiler, var->type)));
 }
 
 static OwnedScopeFrame make_owned_scope_frame(Compiler *compiler, Stmt *scope_stmt)
@@ -1982,6 +1993,13 @@ static void emit_cleanup_scope_frame(CodegenContext *ctx,
             }
         } else if (ylang_type_is_dynamic_array(ctx->compiler, var->type)) {
             fprintf(ctx->out, "(void)yl_array_release(&%s);\n", var->c_name);
+        } else if (ylang_type_is_struct(ctx->compiler, var->type) &&
+                   ylang_type_contains_owned_storage(ctx->compiler, var->type)) {
+            fprintf(ctx->out, "yl_drop_struct_%u(&%s);\n",
+                    (unsigned)var->type, var->c_name);
+            emit_indent(ctx->out, indent);
+            fprintf(ctx->out, "%s = (%s){0};\n",
+                    var->c_name, c_base_type(ctx->compiler, var->type));
         } else {
             fprintf(ctx->out, "yl_release(%s);\n", var->c_name);
             emit_indent(ctx->out, indent);
@@ -2070,6 +2088,14 @@ static void emit_cleanup_function_owned(CodegenContext *ctx, unsigned indent)
         } else if (ylang_type_is_dynamic_array(ctx->compiler, param->type)) {
             emit_indent(ctx->out, indent);
             fprintf(ctx->out, "(void)yl_array_release(&%s);\n", param->c_name);
+        } else if (ylang_type_is_struct(ctx->compiler, param->type) &&
+                   ylang_type_contains_owned_storage(ctx->compiler, param->type)) {
+            emit_indent(ctx->out, indent);
+            fprintf(ctx->out, "yl_drop_struct_%u(&%s);\n",
+                    (unsigned)param->type, param->c_name);
+            emit_indent(ctx->out, indent);
+            fprintf(ctx->out, "%s = (%s){0};\n",
+                    param->c_name, c_base_type(ctx->compiler, param->type));
         }
     }
 }
@@ -2173,7 +2199,9 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
                 break;
             }
             if (var->type == TYPE_OWNED_STRING ||
-                ylang_type_is_dynamic_array(c, var->type)) {
+                ylang_type_is_dynamic_array(c, var->type) ||
+                (ylang_type_is_struct(c, var->type) &&
+                 ylang_type_contains_owned_storage(c, var->type))) {
                 if (var->initializer) {
                     emit_indent(out, indent);
                     fprintf(out, "%s = ", var->c_name);
@@ -2428,6 +2456,34 @@ static bool codegen_equality_supported(Compiler *c, YType type, unsigned depth)
     return true;
 }
 
+static void emit_owned_struct_helpers(Compiler *c, FILE *out,
+                                         StructDecl *structure)
+{
+    if (!structure || !ylang_type_contains_owned_storage(c, structure->type)) return;
+    unsigned type_id = (unsigned)structure->type;
+
+    fprintf(out, "static inline void yl_drop_struct_%u(%s *value) {\n",
+            type_id, structure->c_name);
+    fputs("    if (!value) return;\n", out);
+    for (size_t i = structure->field_count; i > 0U; i--) {
+        StructField *field = structure->fields[i - 1U];
+        if (field->type == TYPE_OWNED_STRING) {
+            fprintf(out, "    yl_release(value->%s);\n", field->c_name);
+            fprintf(out, "    value->%s = NULL;\n", field->c_name);
+        } else if (ylang_type_is_struct(c, field->type) &&
+                   ylang_type_contains_owned_storage(c, field->type)) {
+            fprintf(out, "    yl_drop_struct_%u(&value->%s);\n",
+                    (unsigned)field->type, field->c_name);
+        }
+    }
+    fputs("}\n\n", out);
+    fprintf(out, "static inline %s yl_move_struct_%u(%s *source) {\n",
+            structure->c_name, type_id, structure->c_name);
+    fprintf(out, "    %s moved = *source;\n", structure->c_name);
+    fprintf(out, "    *source = (%s){0};\n", structure->c_name);
+    fputs("    return moved;\n}\n\n", out);
+}
+
 static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
                                      bool *struct_state, bool *composite_state)
 {
@@ -2517,6 +2573,7 @@ static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
             fprintf(out, "    %s %s;\n", c_base_type(c, field->type), field->c_name);
         }
         fputs("};\n\n", out);
+        emit_owned_struct_helpers(c, out, structure);
         return;
     }
 }

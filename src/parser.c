@@ -1764,19 +1764,22 @@ static StructDecl *parse_struct(Parser *p, Token struct_token)
         bool recursive_field = field_type != TYPE_ERROR &&
             parser_type_contains_struct(p->compiler, field_type,
                                         structure->type, 0U);
+        bool unsupported_owned_field =
+            ylang_type_contains_owned_storage(p->compiler, field_type) &&
+            field_type != TYPE_OWNED_STRING &&
+            !ylang_type_is_struct(p->compiler, field_type);
         if (field_type == TYPE_VOID || field_type == TYPE_ERROR ||
-            field_type == TYPE_BORROWED_STRING ||
-            field_type == TYPE_OWNED_STRING ||
+            field_type == TYPE_BORROWED_STRING || unsupported_owned_field ||
             ylang_type_contains_reference(p->compiler, field_type) ||
             recursive_field) {
             diagnostic(p->compiler, field_type_token, "error",
-                       (field_type == TYPE_OWNED_STRING ||
-                        field_type == TYPE_BORROWED_STRING) ? "E2118" : "E2072",
+                       (field_type == TYPE_BORROWED_STRING ||
+                        unsupported_owned_field) ? "E2118" : "E2072",
                        "This field type is not supported in a struct.",
-                       field_type == TYPE_OWNED_STRING
-                           ? "Struct fields cannot own strings until field drop glue is implemented."
-                           : field_type == TYPE_BORROWED_STRING
-                               ? "Borrowed strings cannot be stored in struct fields."
+                       field_type == TYPE_BORROWED_STRING
+                           ? "Borrowed strings cannot be stored in struct fields."
+                           : unsupported_owned_field
+                               ? "Only owned_string fields and nested structs with generated ownership cleanup are supported in this stage."
                                : "Fields must use a valid non-void type; recursive by-value struct fields are not supported.");
         } else if (!duplicate) {
             StructField *field = arena_alloc(&p->compiler->arena, sizeof(*field));

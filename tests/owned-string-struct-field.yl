@@ -1,7 +1,28 @@
-struct Holder {
+struct Owner {
+    int id;
     owned_string value;
 }
 
+struct Envelope {
+    Owner inner;
+    owned_string label;
+}
+
+function make_envelope() -> Envelope {
+    let owned_string source = string.own("nested");
+    let Owner inner = Owner(7, move(source));
+    return Envelope(move(inner), string.own("tag"));
+}
+
+function inspect_envelope(Envelope envelope) -> int {
+    print(envelope.inner.id, string.length(envelope.inner.value), string.length(envelope.label));
+    return 0;
+}
+
 function main() -> int {
+    let mut Envelope envelope = make_envelope();
+    envelope.inner.value = owned_string.upper(envelope.inner.value);
+    print(envelope.inner.id, string.length(envelope.inner.value), string.length(envelope.label));
+    inspect_envelope(move(envelope));
     return 0;
 }
