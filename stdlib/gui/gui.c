@@ -157,6 +157,55 @@ bool ylgui_draw_rect(YlguiWindow *window, int x, int y, int width, int height,
     return true;
 }
 
+bool ylgui_draw_line(YlguiWindow *window, int x1, int y1, int x2, int y2,
+                     uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (window == NULL || window->renderer == NULL) {
+        set_error("Cannot draw on an invalid window");
+        return false;
+    }
+    if (SDL_SetRenderDrawColor(window->renderer, red, green, blue, 255) != 0 ||
+        SDL_RenderDrawLine(window->renderer, x1, y1, x2, y2) != 0) {
+        set_sdl_error("Could not draw line");
+        return false;
+    }
+    gui_error[0] = '\0';
+    return true;
+}
+
+bool ylgui_draw_outline_rect(YlguiWindow *window, int x, int y, int width, int height,
+                             uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (window == NULL || window->renderer == NULL || width <= 0 || height <= 0) {
+        set_error("Outline rectangle requires a valid window and positive dimensions");
+        return false;
+    }
+    SDL_Rect rectangle = { x, y, width, height };
+    if (SDL_SetRenderDrawColor(window->renderer, red, green, blue, 255) != 0 ||
+        SDL_RenderDrawRect(window->renderer, &rectangle) != 0) {
+        set_sdl_error("Could not draw outline rectangle");
+        return false;
+    }
+    gui_error[0] = '\0';
+    return true;
+}
+
+bool ylgui_draw_point(YlguiWindow *window, int x, int y,
+                      uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (window == NULL || window->renderer == NULL) {
+        set_error("Cannot draw on an invalid window");
+        return false;
+    }
+    if (SDL_SetRenderDrawColor(window->renderer, red, green, blue, 255) != 0 ||
+        SDL_RenderDrawPoint(window->renderer, x, y) != 0) {
+        set_sdl_error("Could not draw point");
+        return false;
+    }
+    gui_error[0] = '\0';
+    return true;
+}
+
 bool ylgui_present(YlguiWindow *window)
 {
     if (window == NULL || window->renderer == NULL) {
@@ -321,6 +370,48 @@ bool ylgui_api_draw_rect(int64_t x, int64_t y, int64_t width, int64_t height,
         !ylgui_api_channel(blue, &b)) return false;
     return ylgui_draw_rect(ylgui_active_window, (int)x, (int)y,
                            (int)width, (int)height, r, g, b);
+}
+
+bool ylgui_api_draw_line(int64_t x1, int64_t y1, int64_t x2, int64_t y2,
+                           int64_t red, int64_t green, int64_t blue)
+{
+    uint8_t r, g, b;
+    if (x1 < INT_MIN || x1 > INT_MAX || y1 < INT_MIN || y1 > INT_MAX ||
+        x2 < INT_MIN || x2 > INT_MAX || y2 < INT_MIN || y2 > INT_MAX) {
+        set_error("Line coordinates must fit in int");
+        return false;
+    }
+    if (!ylgui_api_channel(red, &r) || !ylgui_api_channel(green, &g) ||
+        !ylgui_api_channel(blue, &b)) return false;
+    return ylgui_draw_line(ylgui_active_window, (int)x1, (int)y1, (int)x2, (int)y2, r, g, b);
+}
+
+bool ylgui_api_draw_outline_rect(int64_t x, int64_t y, int64_t width, int64_t height,
+                                int64_t red, int64_t green, int64_t blue)
+{
+    uint8_t r, g, b;
+    if (x < INT_MIN || x > INT_MAX || y < INT_MIN || y > INT_MAX ||
+        width <= 0 || width > INT_MAX || height <= 0 || height > INT_MAX) {
+        set_error("Outline rectangle coordinates must fit in int and dimensions must be positive");
+        return false;
+    }
+    if (!ylgui_api_channel(red, &r) || !ylgui_api_channel(green, &g) ||
+        !ylgui_api_channel(blue, &b)) return false;
+    return ylgui_draw_outline_rect(ylgui_active_window, (int)x, (int)y,
+                                   (int)width, (int)height, r, g, b);
+}
+
+bool ylgui_api_draw_point(int64_t x, int64_t y,
+                          int64_t red, int64_t green, int64_t blue)
+{
+    uint8_t r, g, b;
+    if (x < INT_MIN || x > INT_MAX || y < INT_MIN || y > INT_MAX) {
+        set_error("Point coordinates must fit in int");
+        return false;
+    }
+    if (!ylgui_api_channel(red, &r) || !ylgui_api_channel(green, &g) ||
+        !ylgui_api_channel(blue, &b)) return false;
+    return ylgui_draw_point(ylgui_active_window, (int)x, (int)y, r, g, b);
 }
 
 bool ylgui_api_present(void)
