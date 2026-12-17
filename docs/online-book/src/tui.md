@@ -1,6 +1,6 @@
 # std.tui — Terminal UI
 
-YLang includes a small synchronous TUI runtime for interactive terminal programs. It provides raw key input, dimensions, cursor movement, screen clearing, ANSI output, and a portable sleep function.
+YLang includes a small synchronous TUI runtime for interactive terminal programs. It provides raw key input, dimensions, cursor movement, screen clearing, 256-color styling, scrolling, ANSI output, and a portable sleep function.
 
 ## Example
 
@@ -53,6 +53,11 @@ Build the responsive menu with `make tui-example`; it writes `build/tui-menu`. Y
 | `tui.hide_cursor()` / `tui.show_cursor()` | `bool` | Set cursor visibility |
 | `tui.sleep_ms(ms)` | `bool` | Sleep without busy-waiting |
 | `tui.last_error()` | `string` | Last terminal error |
+| `tui.set_fg(color)` / `tui.set_bg(color)` | `bool` | Set 256-color foreground/background (0–255) |
+| `tui.reset_style()` | `bool` | Reset text style |
+| `tui.clear_line()` | `bool` | Clear the current line |
+| `tui.scroll(lines)` | `bool` | Scroll up for positive values, down for negative values |
+| `tui.bell()` | `bool` | Send the terminal bell |
 
 Navigation key codes are Up 1001, Down 1002, Right 1003, Left 1004, Home 1005, End 1006, Delete 1007, Page Up 1008, and Page Down 1009. Printable keys return their byte value; Enter is 13 and Escape is 27.
 
