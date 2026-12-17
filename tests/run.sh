@@ -4949,3 +4949,20 @@ printf 'transferred\n' > build/owned-string-forward-return.expected
 diff -u build/owned-string-forward-return.expected build/owned-string-forward-return.out
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-forward-return.err
 
+
+# Dynamic-array replacement through a reference stays rejected until its
+# handle replacement path can release the previous allocation safely.
+cat > build/replace-array-through-reference.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    let reference: &mut Array<int> = &mut values;
+    *reference = array.new(4);
+    return 0;
+}
+EOF
+if ./build/ylang check build/replace-array-through-reference.yl > build/replace-array-through-reference.out 2>&1; then
+    echo "FAIL: dynamic-array replacement through a reference was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot replace this owning storage through a reference yet." build/replace-array-through-reference.out
+
