@@ -97,3 +97,44 @@ function main() -> int {
           (break_statement)))
       (return_statement
         (integer)))))
+
+==================
+Nested switch statements
+==================
+
+function nested() -> int {
+    switch (1) {
+        case 1:
+            switch (2) {
+                case 2: break;
+                default: break;
+            }
+            break;
+        default: break;
+    }
+    return 0;
+}
+
+---
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    return_type: (primitive_type)
+    (block
+      (switch_statement
+        value: (integer)
+        (switch_arm
+          label: (integer)
+          (switch_statement
+            value: (integer)
+            (switch_arm
+              label: (integer)
+              (break_statement))
+            (switch_arm
+              (break_statement)))
+          (break_statement))
+        (switch_arm
+          (break_statement)))
+      (return_statement
+        (integer)))))

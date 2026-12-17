@@ -17,7 +17,7 @@
 (from_import_declaration) @keyword
 [
   "function" "return" "let" "const" "if" "else" "loop" "while" "for"
-  "break" "continue" "and" "or" "not" "await" "struct" "enum" "match"
+  "break" "continue" "and" "or" "not" "await" "struct" "enum" "match" "switch" "case" "default"
   "from" "import"
 ] @keyword
 (boolean) @boolean

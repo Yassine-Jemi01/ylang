@@ -2577,6 +2577,96 @@ printf 'owned\n' > build/switch-owned-break.expected
 diff -u build/switch-owned-break.expected build/switch-owned-break.out
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/switch-owned-break.err
 
+# Return-only switch arms must not contaminate state reaching after the switch.
+# This also checks a nested switch whose every arm returns.
+cat > build/switch-return-flow.yl <<'EOF'
+function initialized_after_return(int selector) -> int {
+    let mut int result;
+    switch (selector) {
+        case 1:
+            return 10;
+        default:
+            result = 42;
+    }
+    return result;
+}
+
+function keep_owned_after_return(int selector) -> int {
+    let owned_string original = string.own("kept");
+    switch (selector) {
+        case 1:
+            let owned_string returned = move(original);
+            return 1;
+        default:
+            break;
+    }
+    print(original);
+    return 0;
+}
+
+function nested_switch_return(int outer, int inner) -> int {
+    switch (outer) {
+        case 1:
+            switch (inner) {
+                case 1: return 11;
+                default: return 12;
+            }
+        default:
+            return 13;
+    }
+}
+
+function main() -> int {
+    print(initialized_after_return(0));
+    keep_owned_after_return(0);
+    print(nested_switch_return(1, 1));
+    return 0;
+}
+EOF
+./build/ylang check build/switch-return-flow.yl >/dev/null
+./build/ylang build build/switch-return-flow.yl -o build/test-switch-return-flow >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-switch-return-flow > build/switch-return-flow.out 2> build/switch-return-flow.err
+printf '42\nkept\n11\n' > build/switch-return-flow.expected
+diff -u build/switch-return-flow.expected build/switch-return-flow.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/switch-return-flow.err
+
+# Without default, the unmatched path must retain the uninitialized state.
+cat > build/switch-no-default-init.yl <<'EOF'
+function maybe_initialized(int selector) -> int {
+    let mut int result;
+    switch (selector) {
+        case 1: result = 7;
+    }
+    return result;
+}
+function main() -> int { return maybe_initialized(2); }
+EOF
+if ./build/ylang check build/switch-no-default-init.yl > build/switch-no-default-init.out 2>&1; then
+    echo "FAIL: switch without default hid an uninitialized unmatched path" >&2
+    exit 1
+fi
+
+# A break exits the switch, so a move on that path must reach the post-switch join.
+cat > build/switch-break-move-flow.yl <<'EOF'
+function use_after_switch(int selector) -> int {
+    let owned_string original = string.own("moved");
+    switch (selector) {
+        case 1:
+            let owned_string taken = move(original);
+            break;
+        default:
+            break;
+    }
+    print(original);
+    return 0;
+}
+function main() -> int { return use_after_switch(1); }
+EOF
+if ./build/ylang check build/switch-break-move-flow.yl > build/switch-break-move-flow.out 2>&1; then
+    echo "FAIL: switch break path lost its moved ownership state" >&2
+    exit 1
+fi
+
 # Reject duplicate, non-constant, incompatible, and duplicate-default cases.
 cat > build/switch-duplicate-case.yl <<'EOF'
 function main() -> int {

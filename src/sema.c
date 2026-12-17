@@ -2540,6 +2540,17 @@ static bool stmt_can_fallthrough(Stmt *stmt)
                 if (stmt_can_fallthrough(stmt->as.match_stmt.arms[i]->body)) return true;
             }
             return stmt->as.match_stmt.arm_count == 0;
+        case STMT_SWITCH: {
+            bool has_default = false;
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+                SwitchArm *arm = stmt->as.switch_stmt.arms[i];
+                if (arm->is_default) has_default = true;
+                if (stmt_can_fallthrough(arm->body)) return true;
+            }
+            /* Without default, the unmatched selector path reaches the next
+               statement even when every explicit arm returns. */
+            return !has_default;
+        }
         default:
             return true;
     }
@@ -2573,6 +2584,10 @@ static bool stmt_ends_current_block(Stmt *stmt)
                     return false;
             }
             return true;
+        case STMT_SWITCH:
+            /* A switch ends the surrounding block only when every selector
+               path is known not to reach the statement after it. */
+            return !stmt_can_fallthrough(stmt);
         default:
             return false;
     }
@@ -3322,11 +3337,15 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
                 if (stmt->as.switch_stmt.arms[i]->is_default) has_default = true;
             }
+            bool has_fallthrough_arm = !has_default;
             for (size_t i = 0; i < variable_count; i++) {
                 before[i] = c->all_vars[i]->initialized;
                 before_moved[i] = c->all_vars[i]->moved;
+                /* An omitted default contributes the unchanged state for
+                   values that match no case. With a default, the first arm
+                   that can reach the following statement seeds the join. */
                 initialized_in_all_arms[i] = !has_default ? before[i] : true;
-                moved_in_any_arm[i] = before_moved[i];
+                moved_in_any_arm[i] = !has_default ? before_moved[i] : false;
             }
 
             checker->break_depth++;
@@ -3388,17 +3407,32 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     c->all_vars[j]->moved = before_moved[j];
                 }
                 check_stmt(checker, arm->body);
+                /* Returning arms cannot affect ownership or initialization
+                   after the switch. A nested switch whose every path returns
+                   is non-fallthrough for the same reason. */
+                if (!stmt_can_fallthrough(arm->body)) continue;
                 for (size_t j = 0; j < variable_count; j++) {
-                    initialized_in_all_arms[j] =
-                        initialized_in_all_arms[j] && c->all_vars[j]->initialized;
-                    moved_in_any_arm[j] =
-                        moved_in_any_arm[j] || c->all_vars[j]->moved;
+                    if (!has_fallthrough_arm) {
+                        initialized_in_all_arms[j] = c->all_vars[j]->initialized;
+                        moved_in_any_arm[j] = c->all_vars[j]->moved;
+                    } else {
+                        initialized_in_all_arms[j] =
+                            initialized_in_all_arms[j] && c->all_vars[j]->initialized;
+                        moved_in_any_arm[j] =
+                            moved_in_any_arm[j] || c->all_vars[j]->moved;
+                    }
                 }
+                has_fallthrough_arm = true;
             }
             checker->break_depth--;
             for (size_t i = 0; i < variable_count; i++) {
-                c->all_vars[i]->initialized = initialized_in_all_arms[i];
-                c->all_vars[i]->moved = moved_in_any_arm[i];
+                /* If every arm returns, no path reaches the next statement.
+                   Restore the incoming state for subsequent unreachable-code
+                   diagnostics; otherwise keep only paths that can get here. */
+                c->all_vars[i]->initialized =
+                    has_fallthrough_arm ? initialized_in_all_arms[i] : before[i];
+                c->all_vars[i]->moved =
+                    has_fallthrough_arm ? moved_in_any_arm[i] : before_moved[i];
             }
             break;
         }
