@@ -1319,6 +1319,32 @@ EOF
 [ "$(./build/shared-reborrow-from-mutable)" = "10 10
 12" ]
 
+# Function reference parameters may be locally reborrowed and restored.
+cat > build/reborrow-reference-parameter.yl <<'EOF'
+fn int reborrow_parameter(writer: &mut int) {
+    {
+        let reader: &int = writer;
+        print(*reader);
+    }
+    {
+        let nested: &mut int = writer;
+        *nested = 21;
+    }
+    *writer = 22;
+    return 0;
+}
+
+fn int main() {
+    let mut int value = 20;
+    reborrow_parameter(&mut value);
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/reborrow-reference-parameter.yl -o build/reborrow-reference-parameter >/dev/null
+[ "$(./build/reborrow-reference-parameter)" = "20
+22" ]
+
 # The original mutable reference is unavailable while its shared reborrow lives.
 cat > build/use-mutable-during-shared-reborrow.yl <<'EOF'
 fn int main() {

@@ -1,6 +1,6 @@
 # YLang Memory Model — RFC
 
-Status on `ylang-2.4-dev`: the C backend implements the `owned_string` move/cleanup subset and a conservative lexical reference/borrow-checking foundation (`&T` and `&mut T`). The reference implementation checks shared/exclusive conflicts, owner mutation and moves while borrowed, and local scope release. It is not a complete borrow checker: returned/escaping references, non-lexical lifetimes, disjoint-field analysis, aggregate/global reference storage, reborrowing, and full path-sensitive lifetime analysis remain unsupported. Do not describe these facilities as release-stable until the exact release candidate passes the ownership, sanitizer, GCC, Clang, and platform gates. The 2.3.0 compatibility contract remains unchanged.
+Status on `ylang-2.4-dev`: the C backend implements the `owned_string` move/cleanup subset and a conservative lexical reference/borrow-checking foundation (`&T` and `&mut T`). The reference implementation checks shared/exclusive conflicts, owner mutation and moves while borrowed, lexical scope release, and local reborrowing from `&mut T` into shared or exclusive child references. A parent mutable reference is suspended until its child reborrow ends. It is not a complete borrow checker: returned/escaping references, non-lexical lifetimes, disjoint-field analysis, aggregate/global reference storage, reference rebinding, and full path-sensitive lifetime analysis remain unsupported. Do not describe these facilities as release-stable until the exact release candidate passes the ownership, sanitizer, GCC, Clang, and platform gates. The 2.3.0 compatibility contract remains unchanged.
 
 ## Goals
 
@@ -93,7 +93,7 @@ Prefer fixed arrays, checked buffer APIs, or `owned_string` where possible. Use 
 The current reference implementation is a conservative lexical foundation, not a complete lifetime system. Continue in small, reviewable steps:
 
 1. **Control-flow precision**: verify branch joins, loop back-edges, `break`, `continue`, early returns, and unreachable paths so borrow states are neither accidentally released early nor kept alive incorrectly.
-2. **Reference ergonomics**: explicit reborrowing and safe reference-binding reassignment require a defined lifetime model before implementation.
+2. **Reference ergonomics**: local lexical reborrowing is implemented for `&mut T` to `&T` and nested `&mut T`; safe reference-binding reassignment and non-lexical last-use analysis remain future work.
 3. **Place-sensitive analysis**: field/index borrows currently lock the whole root binding; disjoint-field and disjoint-index analysis is not implemented.
 4. **Escaping references**: returned references, references in globals/aggregates/containers, and interprocedural lifetime relationships remain rejected until lifetime tracking can prove safety.
 5. **Drop glue**: extend the current recursive struct and fixed-array cleanup to tuples and general containers only after partial-initialization and partial-move rules are implemented.

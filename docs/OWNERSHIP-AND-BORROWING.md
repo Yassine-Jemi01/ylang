@@ -46,7 +46,7 @@ The current foundation deliberately rejects cases that require interprocedural o
 - Reassigning a reference binding while it is live.
 - Borrowing through raw pointers or FFI boundaries.
 - Creating borrow expressions outside a local reference initializer or a synchronous function-call argument.
-- Reassigning or copying mutable reference bindings; explicit local reborrowing is a later milestone.
+- Reassigning a reference binding remains unsupported. Local lexical reborrowing is supported: `&mut T` may produce a child `&T` or `&mut T` binding in a nested scope. The parent mutable reference is unavailable while the child borrow is active and becomes usable again after the child scope ends.
 
 Function parameters may use `&T` and `&mut T`. Callers may pass an existing reference binding or borrow a local place directly (for example, `inspect(&value)` or `update(&mut value)`). Direct call-site borrows last only for the synchronous call. A mutable reference may be viewed as shared for a call expecting `&T`; the caller's exclusive binding remains live after the call. A call may not pass the same owner through overlapping exclusive reference parameters. Extern-C signatures do not accept YLang reference types in the first milestone.
 
@@ -62,7 +62,7 @@ For each tracked place:
 
 The checker tracks the root owner. It currently treats different fields and indices under that owner as overlapping, which is conservative but safe. A later place-sensitive pass may allow disjoint fields to be borrowed independently.
 
-Borrow lifetimes currently end at the lexical scope of the reference binding. The implementation must never shorten a lifetime based on an unsafe guess. Control-flow joins use the union of potentially-live borrows; branch-sensitive release is still to be implemented and must be covered before claiming full borrow-checker support.
+Borrow lifetimes currently end at the lexical scope of the reference binding; non-lexical last-use analysis is not implemented. Each `match` arm has its own semantic scope even when its body is a single statement, and local borrows are released when that arm exits. Other control-flow joins remain conservative and use the union of potentially-live borrows; this is not full path-sensitive lifetime analysis.
 
 ## Ownership and destruction
 
@@ -93,7 +93,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding. Th
 
 - Multiple shared borrows of one immutable or mutable owner.
 - One exclusive mutable borrow and writes through it.
-- Reborrow a mutable reference as a shared reference for a nested call.
+- Reborrow a mutable reference as shared or exclusive access in a child lexical scope, then use the parent after the child ends.
 - Borrow a struct field and use the borrowed field; disjoint-field simultaneous access remains a future enhancement.
 - Borrowed function parameters with nested calls.
 - A borrow ends when its binding's lexical block ends.
