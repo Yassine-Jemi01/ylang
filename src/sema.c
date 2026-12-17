@@ -997,6 +997,14 @@ static YType check_expr(Checker *checker, Expr *expr)
             bool assignment_through_reference = target &&
                 target->kind == EXPR_UNARY &&
                 target->as.unary.op.type == TOKEN_STAR;
+            if (assignment_through_reference && target_type != TYPE_ERROR &&
+                ylang_type_contains_owned_storage(c, target_type)) {
+                diagnostic(c, expr->token, "error", "E2208",
+                           "Cannot replace owning storage through a reference yet.",
+                           "Move or reinitialize the owner through its binding; reference-based replacement needs destructor-aware assignment.");
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (!assignment_through_reference &&
                 (var->shared_borrows > 0U || var->mutably_borrowed)) {
                 diagnostic(c, expr->token, "error", "E2200",
