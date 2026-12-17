@@ -958,8 +958,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
-            if (ylang_type_is_dynamic_array(c, target_type) &&
-                !assignment_through_reference) {
+            if (ylang_type_is_dynamic_array(c, target_type)) {
                 diagnostic(c, expr->token, "error", "E2178",
                            "Array<int> bindings cannot be reassigned.",
                            "Use array.push/array.resize to change contents, or create a new owner with move(name).");
