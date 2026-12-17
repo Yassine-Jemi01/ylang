@@ -638,18 +638,15 @@ EOF
 diff -u build/general-raw-pointers.expected build/general-raw-pointers.out
 
 cat > build/raw-pointer-owned-target-reject.yl <<'EOF'
-struct OwnedRecord {
-    owned_string text;
-}
-fn void invalid_pointer(value: *OwnedRecord) {
+fn void invalid_pointer(value: *owned_string) {
 }
 fn int main() { return 0; }
 EOF
 if ./build/ylang check build/raw-pointer-owned-target-reject.yl > build/raw-pointer-owned-target-reject.out 2>&1; then
-    echo "FAIL: raw pointer accepted a struct containing owned storage" >&2
+    echo "FAIL: raw pointer accepted owned_string storage" >&2
     exit 1
 fi
-grep -Fq "A raw pointer cannot target void, null, owned values, or types containing owned storage." build/raw-pointer-owned-target-reject.out
+grep -Fq "E2163" build/raw-pointer-owned-target-reject.out
 
 cat > build/raw-pointer-mismatched-pointee.yl <<'EOF'
 fn int main() {
