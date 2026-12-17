@@ -3715,6 +3715,13 @@ for fixture in owned-string-struct-field owned-string-global owned-string-array;
     grep -q 'E2118' "build/$fixture.out"
 done
 
+# Owned locals and owned parameters must be released on a value-less return.
+./build/ylang build tests/owned-string-void-return.yl -o build/test-owned-string-void-return >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-void-return > build/owned-string-void-return.stdout 2> build/owned-string-void-return.stderr
+printf 'local-return\nparameter-return local-return\n' > build/owned-string-void-return.expected
+diff -u build/owned-string-void-return.expected build/owned-string-void-return.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-void-return.stderr
+
 # Branch and match-arm exits release each locally owned value.
 ./build/ylang build tests/owned-string-control-flow-cleanup.yl -o build/test-owned-string-control-flow-cleanup >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-owned-string-control-flow-cleanup > build/owned-string-control-flow-cleanup.stdout 2> build/owned-string-control-flow-cleanup.stderr

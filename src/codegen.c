@@ -2257,7 +2257,9 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
                 emit_indent(out, indent);
                 fprintf(out, "return %s;\n", temporary);
             } else {
-                emit_cleanup_function_owned(ctx, indent);
+                /* A void return exits every active lexical scope. Release locals
+                   before the owned parameters, just like a value-returning path. */
+                emit_cleanup_active_owned(ctx, indent);
                 emit_indent(out, indent);
                 fputs("return;\n", out);
             }
