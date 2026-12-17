@@ -34,6 +34,14 @@ function main() -> int {
             print(gui.last_error());
             break;
         }
+        if (not gui.draw_circle(430, 160, 70, 80, 200, 255)) {
+            print(gui.last_error());
+            break;
+        }
+        if (not gui.fill_circle(430, 160, 30, 240, 120, 80)) {
+            print(gui.last_error());
+            break;
+        }
         if (not gui.present()) {
             print(gui.last_error());
             break;
