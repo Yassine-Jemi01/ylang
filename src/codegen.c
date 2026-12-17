@@ -1118,6 +1118,11 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                     sb_append(sb, "yl_release(*");
                     emit_temp_name(sb, expr, "target");
                     sb_append(sb, "), ");
+                } else if (expr->as.assign.variable &&
+                           expr->as.assign.variable->is_dynamic_array) {
+                    sb_append(sb, "(void)yl_array_release(");
+                    emit_temp_name(sb, expr, "target");
+                    sb_append(sb, "), ");
                 }
                 if (expr->as.assign.is_compound &&
                     expr->as.assign.variable &&
