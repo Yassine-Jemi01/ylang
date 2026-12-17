@@ -36,6 +36,7 @@ REFERENCE_DOCS = (
     "YLANG-2.0-DESIGN.md",
     "CHANGELOG-2.0.0.md",
     "MEMORY-MODEL.md",
+    "OWNERSHIP-AND-BORROWING.md",
     "CHANGELOG-2.1.0.md",
     "CHANGELOG-2.2.0.md",
     "ACCEPTANCE-2.2.0.md",
