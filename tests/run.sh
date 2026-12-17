@@ -1481,21 +1481,23 @@ if ./build/ylang check build/global-reference-rejected.yl > build/global-referen
 fi
 grep -Fq "References cannot be stored in global bindings." build/global-reference-rejected.out
 
-# Replacing an owned string through a mutable reference is rejected until drop-aware assignment exists.
+# Replacing an owned string through a mutable reference drops the old value first.
 cat > build/replace-owned-through-reference.yl <<'EOF'
 fn int main() {
     let mut value: owned_string = string.own("old");
-    let reference: &mut owned_string = &mut value;
-    *reference = string.own("new");
-    print(*reference);
+    {
+        let reference: &mut owned_string = &mut value;
+        *reference = string.own("new");
+        print(*reference);
+    }
     return 0;
 }
 EOF
-if ./build/ylang check build/replace-owned-through-reference.yl > build/replace-owned-through-reference.out 2>&1; then
-    echo "FAIL: owned storage replacement through a reference was accepted" >&2
-    exit 1
-fi
-grep -Fq "Cannot replace owning storage through a reference yet." build/replace-owned-through-reference.out
+./build/ylang build build/replace-owned-through-reference.yl -o build/replace-owned-through-reference >/dev/null
+YLANG_MEMORY_STATS=1 ./build/replace-owned-through-reference > build/replace-owned-through-reference.out 2> build/replace-owned-through-reference.err
+printf 'new\n' > build/replace-owned-through-reference.expected
+diff -u build/replace-owned-through-reference.expected build/replace-owned-through-reference.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/replace-owned-through-reference.err
 
 # References cannot be hidden inside nested tuple types.
 cat > build/nested-reference-storage-rejected.yl <<'EOF'
