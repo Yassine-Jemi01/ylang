@@ -3204,6 +3204,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     c->all_vars[i]->moved = after_init_moved[i];
                 }
             }
+            scope_release_borrows(checker->scope);
             checker->scope = outer_scope;
             break;
         }

@@ -1194,6 +1194,21 @@ EOF
 ./build/ylang build build/borrow-scope-release.yl -o build/borrow-scope-release >/dev/null
 [ "$(./build/borrow-scope-release)" = "12" ]
 
+# A borrow created in the for initializer is released when the for scope ends.
+cat > build/for-initializer-borrow-release.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    for (let reference: &int = &value; false; ) {
+        print(*reference);
+    }
+    value = 11;
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/for-initializer-borrow-release.yl -o build/for-initializer-borrow-release >/dev/null
+[ "$(./build/for-initializer-borrow-release)" = "11" ]
+
 # Safe references cannot escape through a function return type.
 cat > build/reference-return-rejected.yl <<'EOF'
 fn &int invalid(value: &int) {
