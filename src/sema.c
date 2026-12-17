@@ -1522,6 +1522,8 @@ static YType check_expr(Checker *checker, Expr *expr)
     return expr->type;
 }
 
+static bool stmt_ends_current_block(Stmt *stmt);
+
 static bool stmt_can_fallthrough(Stmt *stmt)
 {
     if (!stmt) return true;
@@ -1530,7 +1532,9 @@ static bool stmt_can_fallthrough(Stmt *stmt)
             return false;
         case STMT_BLOCK:
             for (size_t i = 0; i < stmt->as.block.count; i++) {
-                if (!stmt_can_fallthrough(stmt->as.block.items[i])) return false;
+                Stmt *item = stmt->as.block.items[i];
+                if (!stmt_can_fallthrough(item)) return false;
+                if (stmt_ends_current_block(item)) return true;
             }
             return true;
         case STMT_IF:
