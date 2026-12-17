@@ -28,13 +28,15 @@ fn void update(value: &mut int) {
 - `move(value)` transfers an owned value and invalidates the source binding.
 - `&T` is a shared immutable borrow. Any number of shared borrows may coexist.
 - `&mut T` is an exclusive mutable borrow. It may not overlap any other borrow of the same place.
-- A mutable borrow may be reborrowed immutably for a shorter nested lifetime; an immutable borrow may never be upgraded to mutable.
+- References may be dereferenced with `*reference`; writes through `*reference` require `&mut T`.
 - References are non-owning and do not extend the owner's lifetime.
 - Raw pointers remain a separate unsafe facility. Safe references do not inherit raw-pointer unsafety.
 
 ## Initial safety boundary
 
-The first implementation will deliberately reject cases that require interprocedural or path-sensitive lifetime inference:
+The current foundation uses conservative lexical lifetimes: a local reference keeps its borrow active until the end of the block in which it is declared. Nested blocks release their borrows when leaving the block. It deliberately does not yet implement non-lexical last-use analysis.
+
+The current foundation deliberately rejects cases that require interprocedural or path-sensitive lifetime inference:
 
 - Returning a reference from a function.
 - Storing references in globals, structs, tuples, dynamic arrays, or heap-owned containers.
@@ -42,6 +44,8 @@ The first implementation will deliberately reject cases that require interproced
 - A reference escaping the lexical scope of its source.
 - Reassigning a reference binding while it is live.
 - Borrowing through raw pointers or FFI boundaries.
+- Creating borrow expressions except as the initializer of a local reference binding.
+- Reassigning or copying mutable reference bindings; explicit reborrowing is a later milestone.
 
 Function parameters may use `&T` and `&mut T`. The call-site borrow must remain valid for the entire synchronous call. Extern-C signatures do not accept YLang reference types in the first milestone.
 
@@ -57,7 +61,7 @@ For each tracked place:
 
 The checker must track the source place, not merely its base type. Distinct struct fields may be borrowed independently when the compiler can prove they do not overlap. Dynamic indices are conservatively treated as potentially aliasing.
 
-Borrow lifetimes initially end at the last use where reliable last-use analysis is available; otherwise they end at the lexical scope of the reference binding. The implementation must never shorten a lifetime based on an unsafe guess. Control-flow joins use the union of potentially-live borrows.
+Borrow lifetimes currently end at the lexical scope of the reference binding. The implementation must never shorten a lifetime based on an unsafe guess. Control-flow joins use the union of potentially-live borrows; branch-sensitive release is still to be implemented and must be covered before claiming full borrow-checker support.
 
 ## Ownership and destruction
 
@@ -88,7 +92,9 @@ Borrow lifetimes initially end at the last use where reliable last-use analysis 
 - Reborrow a mutable reference as a shared reference for a nested call.
 - Borrow a struct field and independently access a disjoint field.
 - Borrowed function parameters with nested calls.
-- A borrow ends when its binding's lifetime ends.
+- A borrow ends when its binding's lexical block ends.
+- A nested block releases its borrow and permits subsequent owner access.
+- Safe references may be passed to ordinary YLang functions and dereferenced in the callee.
 - Move a fresh owned value into a new owner and release it exactly once.
 - Reinitialize a moved local and use it again.
 
