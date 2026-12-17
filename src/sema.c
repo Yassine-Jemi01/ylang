@@ -1006,10 +1006,11 @@ static YType check_expr(Checker *checker, Expr *expr)
                 target->kind == EXPR_UNARY &&
                 target->as.unary.op.type == TOKEN_STAR;
             if (assignment_through_reference && target_type != TYPE_ERROR &&
-                ylang_type_contains_owned_storage(c, target_type)) {
+                ylang_type_contains_owned_storage(c, target_type) &&
+                target_type != TYPE_OWNED_STRING) {
                 diagnostic(c, expr->token, "error", "E2208",
-                           "Cannot replace owning storage through a reference yet.",
-                           "Move or reinitialize the owner through its binding; reference-based replacement needs destructor-aware assignment.");
+                           "Cannot replace this owning storage through a reference yet.",
+                           "Dynamic-array replacement remains restricted until its ownership handle has dedicated replacement semantics.");
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
