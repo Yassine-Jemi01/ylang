@@ -2312,6 +2312,12 @@ static YType check_expr(Checker *checker, Expr *expr)
                     ylang_type_reference_element(c, function->params[i]->type) != TYPE_ERROR &&
                     arg->kind == EXPR_UNARY &&
                     arg->as.unary.op.type == TOKEN_AMPERSAND;
+                if (checker->allow_borrow_expression && arg->is_mutable_borrow &&
+                    !ylang_type_reference_is_mutable(c, function->params[i]->type)) {
+                    /* The callee only receives shared access, so downgrade the
+                       direct call-site borrow before registering its lifetime. */
+                    arg->is_mutable_borrow = false;
+                }
                 YType arg_type = check_expr(checker, arg);
                 checker->allow_array_name = previous_allow_array;
                 checker->allow_borrow_expression = previous_allow_borrow;
