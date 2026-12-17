@@ -1512,6 +1512,22 @@ if ./build/ylang check build/nested-reference-storage-rejected.yl > build/nested
 fi
 grep -Fq "This type cannot currently be stored in a tuple." build/nested-reference-storage-rejected.out
 
+# Dereferencing a reference to owned storage produces a borrowed view, not a new owner.
+cat > build/copy-owned-from-reference.yl <<'EOF'
+fn int main() {
+    let value: owned_string = string.own("owned");
+    let reference: &owned_string = &value;
+    let copy: owned_string = *reference;
+    print(copy);
+    return 0;
+}
+EOF
+if ./build/ylang check build/copy-owned-from-reference.yl > build/copy-owned-from-reference.out 2>&1; then
+    echo "FAIL: borrowed owned storage was copied into a new owner" >&2
+    exit 1
+fi
+grep -Fq "Cannot initialize an owner from a borrowed reference value." build/copy-owned-from-reference.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
