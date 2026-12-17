@@ -9,6 +9,9 @@ The optional GUI runtime is a small SDL2-backed C library.
 - `ylgui_window_poll(window)` — process events and report whether it remains open.
 - `ylgui_clear(window, r, g, b)` — clear the frame.
 - `ylgui_draw_rect(window, x, y, width, height, r, g, b)` — draw a filled rectangle.
+- `ylgui_draw_line(window, x1, y1, x2, y2, r, g, b)` — draw a line.
+- `ylgui_draw_outline_rect(window, x, y, width, height, r, g, b)` — draw a rectangle outline.
+- `ylgui_draw_point(window, x, y, r, g, b)` — draw one pixel.
 - `ylgui_present(window)` — present the frame.
 - `ylgui_window_destroy(window)` — release the window and renderer.
 - `ylgui_last_error()` — retrieve a readable error message.
@@ -24,4 +27,4 @@ make gui gui-example
 ./build/gui-example
 ```
 
-The runtime is an optional target so users who do not need GUI support do not need SDL2. This is currently a C API, not yet a directly callable YLang standard-library module: direct `.yl` bindings require the language's foreign-function interface and are explicitly deferred.
+The runtime is an optional target so users who do not need GUI support do not need SDL2. The YLang C backend also exposes the checked `gui.*` builtins, including the drawing primitives above. GUI support remains optional and requires SDL2 only for programs that use it.
