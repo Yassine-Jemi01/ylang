@@ -39,6 +39,11 @@ function main() -> int {
         gui.shutdown();
         return 1;
     }
+    if (gui.draw_circle(32, 32, 0, 255, 255, 255)) {
+        gui.close();
+        gui.shutdown();
+        return 1;
+    }
     if (not gui.present()) {
         gui.close();
         gui.shutdown();
