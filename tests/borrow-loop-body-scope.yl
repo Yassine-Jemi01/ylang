@@ -1,0 +1,17 @@
+fn int main() {
+    let mut value: int = 10;
+
+    // A single-statement while body owns its borrow scope.
+    while (false)
+        let shared: &int = &value;
+
+    value = 11;
+
+    // The body borrow must end before the for increment expression.
+    for (; value < 12; value = value + 1)
+        let exclusive: &mut int = &mut value;
+
+    value = 13;
+    print(value);
+    return 0;
+}
