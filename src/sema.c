@@ -1713,12 +1713,19 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                 }
                 /* If only the else branch falls through, its current state is
                    already the complete state of all reachable paths. */
-            } else {
+            } else if (then_falls_through) {
                 for (size_t i = 0; i < n; i++) {
                     c->all_vars[i]->initialized =
                         before[i] && after_then[i];
                     c->all_vars[i]->moved =
                         before_moved[i] || after_then_moved[i];
+                }
+            } else {
+                /* The only path that reaches the next statement is the
+                   implicit false branch; the returning branch is discarded. */
+                for (size_t i = 0; i < n; i++) {
+                    c->all_vars[i]->initialized = before[i];
+                    c->all_vars[i]->moved = before_moved[i];
                 }
             }
             break;
