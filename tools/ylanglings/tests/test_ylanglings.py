@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ from unittest import mock
 
 TOOL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = TOOL_DIR / "ylanglings.py"
+MAKE = shutil.which("gmake") or shutil.which("make") or "make"
 SPEC = importlib.util.spec_from_file_location("ylanglings", SCRIPT)
 ylanglings = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
@@ -379,7 +381,7 @@ class CliStateTests(unittest.TestCase):
             marker.write_text("keep", encoding="utf-8")
             result = subprocess.run(
                 [
-                    "make", "-C", str(TOOL_DIR), "install",
+                    MAKE, "-C", str(TOOL_DIR), "install",
                     f"BINDIR={Path(directory) / 'bin'}",
                     f"DATADIR={victim}",
                 ],
@@ -413,7 +415,7 @@ class CliStateTests(unittest.TestCase):
             config = Path(directory) / "config"
             environment = {**os.environ, "XDG_CONFIG_HOME": str(config)}
             subprocess.run(
-                ["make", "-C", str(TOOL_DIR.parents[1]), "install-ylanglings", f"PREFIX={prefix}", f"PYTHON={'python' if os.name == 'nt' else sys.executable}"],
+                [MAKE, "-C", str(TOOL_DIR.parents[1]), "install-ylanglings", f"PREFIX={prefix}", f"PYTHON={'python' if os.name == 'nt' else sys.executable}"],
                 check=True, stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, text=True,
             )
