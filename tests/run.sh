@@ -1784,7 +1784,7 @@ grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned
 # Returning branches do not leak moved-state into paths that continue.
 ./build/ylang build tests/owned-string-returning-branches.yl -o build/test-owned-string-returning-branches >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-owned-string-returning-branches > build/owned-string-returning-branches.stdout 2> build/owned-string-returning-branches.stderr
-printf 'no-else\nif-else\nif-else\nmatch\nmatch\n' > build/owned-string-returning-branches.expected
+printf 'no-else\nif-else\nif-else\nwhile\nmatch\nmatch\n' > build/owned-string-returning-branches.expected
 diff -u build/owned-string-returning-branches.expected build/owned-string-returning-branches.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-returning-branches.stderr
 
