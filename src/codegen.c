@@ -1332,37 +1332,63 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                 break;
             }
             if (strcmp(expr->as.call.name, "ptr.write") == 0) {
+                bool sequence = call_needs_sequence(expr);
                 Expr *pointer = expr->as.call.args[0];
+                Expr *value = expr->as.call.args[1];
+                if (sequence) {
+                    sb_append(sb, "(");
+                    emit_temp_assignment(sb, expr, "arg0", pointer);
+                    sb_append(sb, ", ");
+                    emit_temp_assignment(sb, expr, "arg1", value);
+                    sb_append(sb, ", ");
+                }
                 if (pointer->type >= TYPE_COMPOSITE_BASE) {
                     sb_appendf(sb, "(*(yl_raw_ptr_check_%u(", (unsigned)pointer->type);
-                    emit_expr(sb, pointer);
+                    if (sequence) emit_temp_name(sb, expr, "arg0");
+                    else emit_expr(sb, pointer);
                     sb_append(sb, ", \"null pointer write\")) = ");
                 } else {
                     sb_append(sb, "(*(yl_mut_ptr_require_nonnull(");
-                    emit_expr(sb, pointer);
+                    if (sequence) emit_temp_name(sb, expr, "arg0");
+                    else emit_expr(sb, pointer);
                     sb_append(sb, ")) = ");
                 }
-                emit_expr(sb, expr->as.call.args[1]);
+                if (sequence) emit_temp_name(sb, expr, "arg1");
+                else emit_expr(sb, value);
                 sb_append(sb, ")");
+                if (sequence) sb_append(sb, ")");
                 break;
             }
             if (strcmp(expr->as.call.name, "ptr.offset") == 0) {
+                bool sequence = call_needs_sequence(expr);
                 Expr *pointer = expr->as.call.args[0];
+                Expr *offset = expr->as.call.args[1];
+                if (sequence) {
+                    sb_append(sb, "(");
+                    emit_temp_assignment(sb, expr, "arg0", pointer);
+                    sb_append(sb, ", ");
+                    emit_temp_assignment(sb, expr, "arg1", offset);
+                    sb_append(sb, ", ");
+                }
                 sb_append(sb, "(");
                 if (pointer->type >= TYPE_COMPOSITE_BASE) {
                     sb_appendf(sb, "yl_raw_ptr_check_%u(", (unsigned)pointer->type);
-                    emit_expr(sb, pointer);
+                    if (sequence) emit_temp_name(sb, expr, "arg0");
+                    else emit_expr(sb, pointer);
                     sb_append(sb, ", \"null pointer arithmetic\")");
                 } else {
                     sb_append(sb, pointer->type == TYPE_MUT_RAW_PTR_INT ?
                         "yl_mut_ptr_require_nonnull_for_offset(" :
                         "yl_ptr_require_nonnull_for_offset(");
-                    emit_expr(sb, pointer);
+                    if (sequence) emit_temp_name(sb, expr, "arg0");
+                    else emit_expr(sb, pointer);
                     sb_append(sb, ")");
                 }
                 sb_append(sb, " + ");
-                emit_expr(sb, expr->as.call.args[1]);
+                if (sequence) emit_temp_name(sb, expr, "arg1");
+                else emit_expr(sb, offset);
                 sb_append(sb, ")");
+                if (sequence) sb_append(sb, ")");
                 break;
             }
             bool sequence = call_needs_sequence(expr);
