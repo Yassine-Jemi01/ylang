@@ -3550,9 +3550,11 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             if ((stmt->kind == STMT_BREAK && checker->break_depth == 0) ||
                 (stmt->kind == STMT_CONTINUE && checker->loop_depth == 0)) {
                 diagnostic(c, stmt->token, "error", "E2052",
-                           stmt->kind == STMT_BREAK ? "break is only valid inside a loop." :
+                           stmt->kind == STMT_BREAK ? "break is only valid inside a loop or switch." :
                                                       "continue is only valid inside a loop.",
-                           "Place this statement inside loop(), while, or for.");
+                           stmt->kind == STMT_BREAK
+                               ? "Place break inside a loop or switch."
+                               : "Place continue inside loop(), while, or for.");
             }
             break;
         case STMT_RETURN: {
