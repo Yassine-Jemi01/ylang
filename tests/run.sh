@@ -2703,6 +2703,34 @@ EOF
 printf 'skip\n1\ntail\n2\ntail\n' > build/switch-for-continue.expected
 diff -u build/switch-for-continue.expected build/switch-for-continue.out
 
+# A continue arm does not reach the post-switch join. The only path reaching
+# the return initializes result, so definite-initialization analysis must accept it.
+cat > build/switch-continue-flow.yl <<'EOF'
+function choose(int selector) -> int {
+    let mut int result;
+    while (selector >= 0) {
+        switch (selector) {
+            case 1:
+                result = 42;
+                break;
+            default:
+                continue;
+        }
+        return result;
+    }
+    return 0;
+}
+function main() -> int {
+    print(choose(1));
+    return 0;
+}
+EOF
+./build/ylang check build/switch-continue-flow.yl >/dev/null
+./build/ylang build build/switch-continue-flow.yl -o build/test-switch-continue-flow >/dev/null
+./build/test-switch-continue-flow > build/switch-continue-flow.out
+printf '42\\n' > build/switch-continue-flow.expected
+diff -u build/switch-continue-flow.expected build/switch-continue-flow.out
+
 # break in a switch outside a loop is valid and cleans arm-local owned values.
 cat > build/switch-owned-break.yl <<'EOF'
 function main() -> int {
