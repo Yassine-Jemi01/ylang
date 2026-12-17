@@ -3295,7 +3295,16 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             }
             checker->loop_depth++;
             checker->break_depth++;
+            /* A loop body is its own lexical scope even when it is a single
+               statement rather than an explicit block.  In particular, a
+               reference declared as the body statement must not leak into
+               the condition-false exit path. */
+            Scope *while_body_scope = scope_new(c, checker->scope);
+            Scope *while_scope = checker->scope;
+            checker->scope = while_body_scope;
             check_stmt(checker, stmt->as.while_stmt.body);
+            scope_release_borrows(while_body_scope);
+            checker->scope = while_scope;
             checker->loop_depth--;
             checker->break_depth--;
             if (stmt_can_fallthrough(stmt->as.while_stmt.body) ||
@@ -3343,7 +3352,15 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             }
             checker->loop_depth++;
             checker->break_depth++;
+            /* End body-local borrows before the for increment expression.
+               This also gives single-statement bodies the same scope rules
+               as braced blocks. */
+            Scope *for_body_scope = scope_new(c, checker->scope);
+            Scope *for_scope = checker->scope;
+            checker->scope = for_body_scope;
             check_stmt(checker, stmt->as.for_stmt.body);
+            scope_release_borrows(for_body_scope);
+            checker->scope = for_scope;
             bool body_falls_through =
                 stmt_can_fallthrough(stmt->as.for_stmt.body) ||
                 stmt_contains_loop_continue(stmt->as.for_stmt.body);
