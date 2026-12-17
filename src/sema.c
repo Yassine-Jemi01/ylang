@@ -24,7 +24,7 @@ typedef struct {
     bool allow_array_name;
     Module *module;
     unsigned unsafe_depth;
-    bool allow_borrow_initializer;
+    bool allow_borrow_expression;
 } Checker;
 
 static Scope *scope_new(Compiler *c, Scope *parent)
@@ -175,6 +175,15 @@ static VarDecl *sema_member_root_variable(Expr *expr)
     }
     if (!expr || expr->kind != EXPR_NAME) return NULL;
     return expr->as.name.variable;
+}
+
+static VarDecl *sema_place_root_variable(Expr *expr)
+{
+    if (!expr) return NULL;
+    if (expr->kind == EXPR_NAME) return expr->as.name.variable;
+    if (expr->kind == EXPR_MEMBER) return sema_member_root_variable(expr);
+    if (expr->kind == EXPR_INDEX) return expr->as.index.variable;
+    return NULL;
 }
 
 static Function *module_local_function(Module *module, const char *name)
@@ -1058,7 +1067,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                 }
             }
             if (op == TOKEN_AMPERSAND) {
-                if (!checker->allow_borrow_initializer) {
+                if (!checker->allow_borrow_expression) {
                     diagnostic(c, expr->token, "error", "E2193",
                                "A borrow must initialize a local reference binding in this stage.",
                                "Write 'let reference: &T = &value;' or 'let reference: &mut T = &mut value;'.");
@@ -1077,11 +1086,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                     return expr->type;
                 }
                 YType place_type = check_expr(checker, place);
-                VarDecl *owner = place->kind == EXPR_NAME ?
-                    place->as.name.variable :
-                    place->kind == EXPR_MEMBER ?
-                        sema_member_root_variable(place) :
-                        place->as.index.variable;
+                VarDecl *owner = sema_place_root_variable(place);
                 if (place_type == TYPE_ERROR || !owner || owner->is_global) {
                     diagnostic(c, expr->token, "error", "E2194",
                                "Borrowing requires an initialized local variable.",
@@ -1115,6 +1120,8 @@ static YType check_expr(Checker *checker, Expr *expr)
                     }
                     owner->shared_borrows++;
                 }
+                expr->borrowed_owner = owner;
+                expr->borrow_acquired = true;
                 expr->type = ylang_type_make_reference(c, place_type,
                                                        expr->is_mutable_borrow);
                 return expr->type;
@@ -2298,15 +2305,25 @@ static YType check_expr(Checker *checker, Expr *expr)
                 Expr *arg = expr->as.call.args[i];
                 bool array_parameter = i < shared && function->params[i]->is_array;
                 bool previous_allow_array = checker->allow_array_name;
+                bool previous_allow_borrow = checker->allow_borrow_expression;
                 checker->allow_array_name = array_parameter;
+                checker->allow_borrow_expression =
+                    i < shared &&
+                    ylang_type_reference_element(c, function->params[i]->type) != TYPE_ERROR &&
+                    arg->kind == EXPR_UNARY &&
+                    arg->as.unary.op.type == TOKEN_AMPERSAND;
                 YType arg_type = check_expr(checker, arg);
                 checker->allow_array_name = previous_allow_array;
+                checker->allow_borrow_expression = previous_allow_borrow;
                 if (i >= shared || arg_type == TYPE_ERROR) continue;
                 VarDecl *param = function->params[i];
                 YType current_referent = ylang_type_reference_element(c, arg_type);
                 if (current_referent != TYPE_ERROR) {
-                    VarDecl *current_binding = arg->kind == EXPR_NAME ?
-                        arg->as.name.variable : NULL;
+                    VarDecl *current_binding =
+                        arg->kind == EXPR_UNARY &&
+                        arg->as.unary.op.type == TOKEN_AMPERSAND ?
+                            arg->borrowed_owner :
+                        arg->kind == EXPR_NAME ? arg->as.name.variable : NULL;
                     VarDecl *current_owner = current_binding && current_binding->borrowed_from ?
                         current_binding->borrowed_from : current_binding;
                     bool current_exclusive =
@@ -2317,8 +2334,12 @@ static YType check_expr(Checker *checker, Expr *expr)
                         YType previous_referent =
                             ylang_type_reference_element(c, previous_type);
                         if (previous_referent == TYPE_ERROR) continue;
-                        VarDecl *previous_binding = previous_arg->kind == EXPR_NAME ?
-                            previous_arg->as.name.variable : NULL;
+                        VarDecl *previous_binding =
+                            previous_arg->kind == EXPR_UNARY &&
+                            previous_arg->as.unary.op.type == TOKEN_AMPERSAND ?
+                                previous_arg->borrowed_owner :
+                            previous_arg->kind == EXPR_NAME ?
+                                previous_arg->as.name.variable : NULL;
                         VarDecl *previous_owner = previous_binding && previous_binding->borrowed_from ?
                             previous_binding->borrowed_from : previous_binding;
                         bool previous_exclusive =
@@ -2406,6 +2427,20 @@ static YType check_expr(Checker *checker, Expr *expr)
                     diagnostic(c, arg->token, "error", "E2042",
                                "Function argument type mismatch.", suggestion);
                 }
+            }
+            for (size_t i = 0; i < expr->as.call.count; i++) {
+                Expr *argument = expr->as.call.args[i];
+                if (!argument || argument->kind != EXPR_UNARY ||
+                    argument->as.unary.op.type != TOKEN_AMPERSAND ||
+                    !argument->borrow_acquired || !argument->borrowed_owner) continue;
+                VarDecl *owner = argument->borrowed_owner;
+                if (argument->is_mutable_borrow) {
+                    owner->mutably_borrowed = false;
+                } else if (owner->shared_borrows > 0U) {
+                    owner->shared_borrows--;
+                }
+                argument->borrow_acquired = false;
+                argument->borrowed_owner = NULL;
             }
             expr->type = function->return_type;
             return expr->type;
@@ -2694,9 +2729,11 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                            "Use a value type such as int, float, bool, char, or string.");
             }
             if (var->initializer) {
-                checker->allow_borrow_initializer = true;
+                checker->allow_borrow_expression =
+                    var->initializer->kind == EXPR_UNARY &&
+                    var->initializer->as.unary.op.type == TOKEN_AMPERSAND;
                 YType init_type = check_expr(checker, var->initializer);
-                checker->allow_borrow_initializer = false;
+                checker->allow_borrow_expression = false;
                 if (is_fixed_integer_type(var->type) &&
                     var->initializer->kind == EXPR_INT) {
                     if (!fit_fixed_integer_literal(c, var->initializer, var->type)) {
@@ -2777,9 +2814,8 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     Expr *initializer = var->initializer;
                     if (initializer && initializer->kind == EXPR_UNARY &&
                         initializer->as.unary.op.type == TOKEN_AMPERSAND &&
-                        initializer->as.unary.right &&
-                        initializer->as.unary.right->kind == EXPR_NAME) {
-                        VarDecl *owner = initializer->as.unary.right->as.name.variable;
+                        initializer->borrow_acquired) {
+                        VarDecl *owner = initializer->borrowed_owner;
                         var->borrowed_from = owner;
                         var->is_reference_binding = true;
                         var->is_mutable_reference =
