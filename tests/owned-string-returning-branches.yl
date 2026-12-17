@@ -1,0 +1,36 @@
+enum Choice { First, Second }
+
+function main() -> int {
+    let owned_string no_else_source = string.own("no-else");
+    if (false) {
+        let owned_string discarded = move(no_else_source);
+        print(discarded);
+        return 0;
+    }
+    print(no_else_source);
+
+    let owned_string if_source = string.own("if-else");
+    if (false) {
+        let owned_string discarded_if = move(if_source);
+        print(discarded_if);
+        return 0;
+    } else {
+        print(if_source);
+    }
+    print(if_source);
+
+    let Choice choice = Choice.Second;
+    let owned_string match_source = string.own("match");
+    match (choice) {
+        Choice.First -> {
+            let owned_string discarded_match = move(match_source);
+            print(discarded_match);
+            return 0;
+        }
+        Choice.Second -> {
+            print(match_source);
+        }
+    }
+    print(match_source);
+    return 0;
+}
