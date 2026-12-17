@@ -274,6 +274,9 @@ class CliStateTests(unittest.TestCase):
             starter = root / "starter" / "exercise.yl"
             exercise.write_text("learner changes\n", encoding="utf-8")
             starter.write_text("original starter\n", encoding="utf-8")
+            if os.name != "nt":
+                exercise.chmod(0o600)
+                starter.chmod(0o640)
             config = Path(directory) / "config"
             progress_path = config / "progress.json"
             with mock.patch.object(ylanglings, "ROOT", Path(directory)), mock.patch.object(
@@ -289,6 +292,8 @@ class CliStateTests(unittest.TestCase):
                         "starter": "starter/exercise.yl",
                     }])
                 self.assertEqual(exercise.read_text(encoding="utf-8"), "original starter\n")
+                if os.name != "nt":
+                    self.assertEqual(exercise.stat().st_mode & 0o777, 0o640)
                 self.assertEqual(ylanglings.load_progress(), {"completed": []})
                 self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
 
