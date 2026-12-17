@@ -26,7 +26,7 @@ The intended grammar is recursive:
 **mut T
 ```
 
-Examples:
+Examples use the current C-style struct field declarations and positional constructors:
 
 ```yl
 let count: int = 7;
@@ -36,11 +36,11 @@ let mut score: int = 10;
 let writable: *mut int = ptr.address_of_mut(score);
 
 struct Vec2 {
-    x: float,
-    y: float
+    float x;
+    float y;
 }
 
-let mut point: Vec2 = Vec2 { x: 1.0, y: 2.0 };
+let mut point: Vec2 = Vec2(1.0, 2.0);
 let point_ptr: *Vec2 = ptr.address_of(point);
 ```
 
@@ -93,19 +93,19 @@ YLang should not add classes, inheritance, implicit constructors, or automatic v
 
 ```yl
 struct Position {
-    x: float,
-    y: float
+    float x;
+    float y;
 }
 
 struct Velocity {
-    x: float,
-    y: float
+    float x;
+    float y;
 }
 
 struct Player {
-    position: Position,
-    velocity: Velocity,
-    health: i32
+    Position position;
+    Velocity velocity;
+    i32 health;
 }
 ```
 
@@ -155,8 +155,8 @@ Reuse data by embedding named fields, and reuse behavior by calling ordinary fun
 
 ```yl
 struct Transform {
-    position: Position,
-    velocity: Velocity
+    Position position;
+    Velocity velocity;
 }
 
 fn void move_transform(transform: &mut Transform, dt: float) {
@@ -169,16 +169,19 @@ fn void move_transform(transform: &mut Transform, dt: float) {
 
 This is intentionally boring at runtime: a struct is a C struct and a function is a C function.
 
-## 4. Proposed implementation order
+## 4. Implementation status for YLang 2.4
 
-1. Generalize the compiler's pointer type representation to `Pointer<T, mutability>`; retain existing `*int` behavior as compatibility tests.
-2. Extend `ptr.address_of`, `ptr.address_of_mut`, `ptr.deref`, `ptr.write`, and `ptr.offset` to all currently storable, non-void types.
-3. Add pointers to structs, enums, tuples, fixed arrays, and nested pointers; add negative tests for mismatched types and mutability.
-4. Generalize null inference and pointer equality.
-5. Add pointer formatting and C emission tests across GCC and Clang, plus ASan/UBSan coverage.
-6. Stabilize explicit references `&T` and `&mut T` as a separate, safer borrowing layer; do not equate references with raw pointers.
-7. Implement Units in stages: associated functions with explicit receivers, then compile-time traits and constrained generic functions/types, then the approved operator traits.
-8. Promote the syntax into the canonical language spec and book only after implementation, diagnostics, GCC/Clang tests, and sanitizer checks pass.
+The frozen 2.4 candidate already implements and tests:
+
+1. Interned typed raw-pointer types keyed by pointee type and mutability, including recursive nested pointers.
+2. `ptr.address_of`, `ptr.address_of_mut`, `ptr.deref`, `ptr.write`, and `ptr.offset` for scalar/fixed-width values, enums, non-owning structs and tuples, string views, HTTP task/stream handles, and nested raw pointers.
+3. Addressing named local/global values and struct/tuple fields; temporary addresses, owned storage, dynamic arrays, and pointers to aggregates containing owned storage are rejected.
+4. Contextual typed `null`, pointer equality, exact-pointee type checking, and the one-way `*mut T` to `*T` view conversion.
+5. Typed C aliases, nested const qualification, null traps, left-to-right intrinsic argument evaluation, GCC/Clang execution, negative diagnostics, and sanitizer coverage.
+
+Raw-pointer dereference, write, and offset remain explicitly `unsafe`. This is not a lifetime, provenance, alignment, bounds, or alias checker. Safe lexical references `&T` / `&mut T` are a separate promoted subset with their own conservative borrow checks.
+
+The following remain deferred: pointer formatting, unrelated-pointer casts, automatic safety analysis, generic functions/types, traits, `impl` blocks, associated functions, and operator overloading. These proposals do not expand the frozen 2.4 release contract.
 
 ## 5. Non-goals for this milestone
 
