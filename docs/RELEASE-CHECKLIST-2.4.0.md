@@ -43,12 +43,18 @@ This checklist governs the first stable YLang 2.4.0 release. It does not authori
 - [ ] Obtain explicit release authorization.
 - [ ] Merge the approved release PR to `main`, then tag and publish the exact tested commit.
 
-## Last completed evidence snapshot (superseded; not the final release candidate)
+## Current evidence snapshot (not a completed release gate)
 
-The earlier documentation/source head `1a26dbc8abd947b032a02fd4e171cf7514253df2` passed GitHub Actions CI run [49806173097](https://github.com/Yassine-Jemi01/ylang/actions/runs/49806173097), Nix Flake run [49806173239](https://github.com/Yassine-Jemi01/ylang/actions/runs/49806173239), and CircleCI build-and-test plus sanitizer statuses. Those results validate that exact SHA only and do not validate the later stabilization fixes, regression tests, or documentation updates.
+The current integration candidate is tracked in [draft PR #154](https://github.com/Yassine-Jemi01/ylang/pull/154), targeting `main`. The branch is `release/2.4-integration-candidate`; its current source head before this checklist update is `97919b720a575595f4243f8871d3a18885147a65`. This checklist update itself must be included in the next candidate SHA and all required workflows must be rerun for that exact SHA.
 
-The current stabilization head before this checklist refresh is `6f0c8ba164b16a4397ec2bc9638aac7cefd81ec5`. Its GitHub Actions CI run [50139622127](https://github.com/Yassine-Jemi01/ylang/actions/runs/50139622127), Nix Flake run [50139621894](https://github.com/Yassine-Jemi01/ylang/actions/runs/50139621894), and CircleCI statuses are being re-run. This checklist refresh is itself a documentation change and requires fresh same-head verification after commit. Keep the corresponding validation boxes unchecked until those runs complete successfully.
+Evidence from the preceding source snapshot `f8dcc0af39b6dba2ac9f11d68d84bee52eb5e0a2` (not the current candidate):
+- GitHub Actions Nix Flake run [50141411512](https://github.com/Yassine-Jemi01/ylang/actions/runs/50141411512) succeeded, including the flake build/tests, packaged CLI, Nix profile entry point, and optional runtime checks.
+- CircleCI `build-and-test` and `sanitizer-tests` commit statuses were successful.
+- GitHub Actions CI run [50141411474](https://github.com/Yassine-Jemi01/ylang/actions/runs/50141411474) was still running when superseded. Zed Tree-sitter, website integrity, editor diagnostics, and YSPM package-artifact jobs had succeeded; Linux GCC/Clang, macOS, Windows, and FreeBSD validation had not all completed on that snapshot.
+- YSPM draft PR #11 head `bf99d69aaad9afba8b25b7d83148f804b5576764` passed its Go 1.23, Go 1.25, and staticcheck workflows. It remains unmerged and still requires clean-system installation/upgrade smoke testing.
 
-The integration attempt is tracked in [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149). It is Draft and currently has merge conflicts; do not merge it until those conflicts are resolved and the complete validation matrix passes.
+The integration candidate now pins the YLang package smoke workflow to that hardened YSPM PR head and includes the version-matched release checklist in the YSPM package. The candidate's latest GitHub Actions CI and Nix Flake runs are [50143129245](https://github.com/Yassine-Jemi01/ylang/actions/runs/50143129245) and [50143129222](https://github.com/Yassine-Jemi01/ylang/actions/runs/50143129222); both are pending/running and are not evidence of success yet.
 
-**Publication rule:** YLang 2.4.0 is not released until every required gate above is checked on the final exact candidate commit and the owner explicitly authorizes publication.
+The older [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149) is a stale draft integration attempt based on an older development head and has merge conflicts. PR #154 is the current integration candidate; neither PR is authorized to merge or publish.
+
+**Publication rule:** keep all validation boxes unchecked until every required gate passes on the exact final candidate SHA, the resulting diff has independent review, and the owner explicitly authorizes publication.
