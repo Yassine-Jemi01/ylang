@@ -45,7 +45,7 @@ The current foundation deliberately rejects cases that require interprocedural o
 - Reassigning a reference binding while it is live.
 - Borrowing through raw pointers or FFI boundaries.
 - Creating borrow expressions except as the initializer of a local reference binding.
-- Reassigning or copying mutable reference bindings; explicit reborrowing is a later milestone.
+- Reassigning or copying mutable reference bindings; explicit local reborrowing is a later milestone.
 
 Function parameters may use `&T` and `&mut T`. The call-site borrow must remain valid for the entire synchronous call. Extern-C signatures do not accept YLang reference types in the first milestone.
 
