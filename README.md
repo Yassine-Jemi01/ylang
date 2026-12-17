@@ -21,7 +21,7 @@ The 2.4 milestone includes:
 
 - A redesigned declaration syntax with explicit mutability and fixed-width integers.
 - Structs, unit enums, exhaustive `match`, tuples, and bounded arrays.
-- Explicit ownership/move checks and the documented bounded unsafe `*int` / `*mut int` subset; general borrowing and composite pointers are deferred. See the roadmap for exact limits.
+- Explicit ownership/move checks, a conservative local lexical `&T` / `&mut T` subset, and the documented bounded unsafe `*int` / `*mut int` subset. General lifetime analysis and composite pointers are deferred. See the roadmap for exact limits.
 - Standard-library modules for strings, files, JSON, HTTP, binary I/O, terminal UI, and more.
 - Optional GUI, game, and voice runtimes.
 - VS Code, Neovim, and Zed editor integrations.
