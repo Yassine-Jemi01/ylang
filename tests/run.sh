@@ -816,6 +816,65 @@ else
 fi
 grep -Fq "null pointer arithmetic" build/raw-pointer-null-offset.out
 
+# Nested mutable pointers, whole-struct writes, and pointer equality inside tuples.
+cat > build/raw-pointer-nested-and-aggregate.yl <<'EOF'
+struct Point {
+    int x;
+    int y;
+}
+fn int main() {
+    mut point: Point = Point(1, 2);
+    let point_pointer: *mut Point = ptr.address_of_mut(point);
+    unsafe {
+        ptr.write(point_pointer, Point(9, 10));
+        let copied: Point = ptr.deref(point_pointer);
+        print(copied.x, copied.y);
+    }
+
+    mut value: int = 41;
+    mut inner: *mut int = ptr.address_of_mut(value);
+    let outer: *mut (*mut int) = ptr.address_of_mut(inner);
+    unsafe {
+        ptr.write(outer, null);
+        if (ptr.deref(outer) == null) {
+            print("nested-null-ok");
+        }
+        ptr.write(outer, inner);
+        print(ptr.deref(ptr.deref(outer)));
+    }
+
+    let first: (*int, int) = (ptr.address_of(value), 1);
+    let second: (*int, int) = (ptr.address_of(value), 1);
+    if (first == second) {
+        print("tuple-pointer-equality-ok");
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-nested-and-aggregate.yl >/dev/null
+./build/ylang build build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate >/dev/null
+cat > build/raw-pointer-nested-and-aggregate.expected <<'EOF'
+9 10
+nested-null-ok
+41
+tuple-pointer-equality-ok
+EOF
+./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out
+diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
+
+# A null element in an inferred tuple has no type context and must be rejected.
+cat > build/tuple-null-without-context.yl <<'EOF'
+fn int main() {
+    let invalid: (*int, int) = (null, 1);
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-null-without-context.yl > build/tuple-null-without-context.out 2>&1; then
+    echo "FAIL: tuple literal inferred an untyped null element" >&2
+    exit 1
+fi
+grep -Fq "A null literal needs an explicit raw-pointer type context" build/tuple-null-without-context.out
+
 # Fixed-width integer types use exact C representations and reject implicit narrowing.
 ./build/ylang check tests/fixed-width.yl >/dev/null
 ./build/ylang build tests/fixed-width.yl -o build/test-fixed-width >/dev/null
