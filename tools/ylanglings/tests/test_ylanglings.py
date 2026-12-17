@@ -499,10 +499,6 @@ class CliStateTests(unittest.TestCase):
                     self.assertIsNone(legacy_binding.search(source), "legacy type-first binding remains")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_reset_does_not_change_exercise_when_progress_load_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "exercises"
@@ -527,3 +523,8 @@ if __name__ == "__main__":
                     }])
             self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\n")
             self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
+
+
+
+if __name__ == "__main__":
+    unittest.main()
