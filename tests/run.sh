@@ -1214,6 +1214,14 @@ EOF
 ./build/ylang build build/borrow-scope-release.yl -o build/borrow-scope-release >/dev/null
 [ "$(./build/borrow-scope-release)" = "12" ]
 
+ 
+# Branch and loop bodies release local borrows before the following statement.
+./build/ylang build tests/borrow-control-flow-scope.yl -o build/borrow-control-flow-scope >/dev/null
+[ "$(./build/borrow-control-flow-scope)" = "10
+10
+13" ]
+
+
 # A borrow created in the for initializer is released when the for scope ends.
 cat > build/for-initializer-borrow-release.yl <<'EOF'
 fn int main() {
