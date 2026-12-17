@@ -37,6 +37,7 @@
 - [Module System](reference/MODULE-SYSTEM-SPEC.md)
 - [Structs](reference/STRUCTS.md)
 - [Enums and Matching](reference/ENUMS.md)
+- [Ownership and Borrowing Contract](reference/OWNERSHIP-AND-BORROWING.md)
 - [Compiler Error Codes](reference/error-codes.md)
 - [GUI API Contract](reference/GUI-API-SPEC.md)
 
