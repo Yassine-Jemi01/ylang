@@ -131,11 +131,14 @@ jobs:
           install: >-
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-SDL2_mixer
             mingw-w64-x86_64-curl
             mingw-w64-x86_64-pkgconf
             make
             python
+      - name: Install SDL2_mixer from the refreshed MINGW64 repository
+        run: |
+          pacman -Syy --noconfirm
+          pacman -S --noconfirm --needed mingw64/mingw-w64-x86_64-SDL2_mixer
       - name: Verify generated runtime template
         run: make check-runtime-template PYTHON=python
       - name: Build compiler
