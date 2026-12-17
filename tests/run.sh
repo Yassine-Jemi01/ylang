@@ -1242,6 +1242,33 @@ EOF
 [ "$(./build/borrow-indexed-and-composite-places)" = "1 20 3
 40 5 60 7" ]
 
+# Shared references may read owning array elements without transferring ownership.
+cat > build/borrow-owned-array-element-shared.yl <<'EOF'
+fn int main() {
+    let owned_string values[] = [string.own("alpha")];
+    let reference: &owned_string = &values[0];
+    print(*reference);
+    return 0;
+}
+EOF
+./build/ylang build build/borrow-owned-array-element-shared.yl -o build/borrow-owned-array-element-shared >/dev/null
+[ "$(./build/borrow-owned-array-element-shared)" = "alpha" ]
+
+# Mutable references to owning array elements remain rejected until element drop glue exists.
+cat > build/borrow-owned-array-element-mutable-rejected.yl <<'EOF'
+fn int main() {
+    let mut owned_string values[] = [string.own("alpha")];
+    let reference: &mut owned_string = &mut values[0];
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/borrow-owned-array-element-mutable-rejected.yl > build/borrow-owned-array-element-mutable-rejected.out 2>&1; then
+    echo "FAIL: mutable borrow of an owning array element was accepted" >&2
+    exit 1
+fi
+grep -Fq "Mutable element borrows are not supported for owning arrays yet." build/borrow-owned-array-element-mutable-rejected.out
+
 # Borrowing one indexed element conservatively locks the whole array owner.
 cat > build/borrow-indexed-owner-mutation-rejected.yl <<'EOF'
 fn int main() {
