@@ -281,6 +281,7 @@ jobs:
           package_path="$(find build/ylang-yspm -name '*.yspkg' -type f -print -quit)"
           test -n "$package_path"
           tar -tzf "$package_path" > build/ylang-yspm/package-files.txt
+          version="$(tr -d '\r\n' < VERSION)"
           for expected in \
             "metadata.json" \
             "root/usr/bin/ylang" \
@@ -292,7 +293,7 @@ jobs:
             "root/usr/share/doc/ylang/ROADMAP-2.3.0.md" \
             "root/usr/share/doc/ylang/RELEASE-CHECKLIST-2.3.0.md" \
             "root/usr/share/doc/ylang/POST-RELEASE-CHECKLIST-2.3.0.md" \
-            "root/usr/share/doc/ylang/RELEASE-CHECKLIST-$VERSION.md" \
+            "root/usr/share/doc/ylang/RELEASE-CHECKLIST-$version.md" \
             "root/usr/share/doc/ylang/JSON.md" \
             "root/usr/share/doc/ylang/HTTP-STREAMING.md" \
             "root/usr/share/doc/ylang/CLI.md" \
