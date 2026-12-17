@@ -28,6 +28,15 @@ def main():
         "    print(tui.width());\n"
         "    print(tui.height());\n"
         "    print(tui.read_key());\n"
+        "    tui.set_fg(196);\n"
+        "    tui.set_bg(17);\n"
+        "    tui.reset_style();\n"
+        "    tui.clear_line();\n"
+        "    tui.scroll(2);\n"
+        "    tui.scroll(-1);\n"
+        "    tui.bell();\n"
+        "    if (tui.set_fg(256)) { return 2; }\n"
+        "    print(tui.last_error());\n"
         "    tui.shutdown();\n"
         "    return 0;\n"
         "}\n",
@@ -94,6 +103,14 @@ def main():
         values = re.findall(r"(?m)^(-?\d+)\r?$", text)
         if values[-3:] != ["80", "24", "1001"]:
             raise SystemExit(f"TUI dimensions/key mismatch: {text!r}")
+        expected_sequences = (
+            b"\\x1b[38;5;196m", b"\\x1b[48;5;17m", b"\\x1b[0m",
+            b"\\x1b[2K", b"\\x1b[2S", b"\\x1b[1T", b"\\x07",
+        )
+        if not all(sequence in output for sequence in expected_sequences):
+            raise SystemExit(f"TUI style/scroll output mismatch: {output!r}")
+        if "foreground color must be between 0 and 255" not in text:
+            raise SystemExit(f"TUI invalid color was not rejected: {text!r}")
         restored = termios.tcgetattr(slave)
         mask = termios.ICANON | termios.ECHO
         if (restored[3] & mask) != (original[3] & mask):
