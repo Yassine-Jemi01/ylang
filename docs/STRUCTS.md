@@ -49,7 +49,7 @@ An owning struct has one owner. Construct its owning fields from fresh owned exp
 - Construct with positional arguments in declaration order, for example `Point(2, 7)`.
 - Field reads and assignments are supported for named mutable struct variables, including chained access through nested structs. The root variable must be mutable.
 - Owning structs cannot be shallow-copied, assigned wholesale, or partially moved by extracting an owned field. Use `move(name)` to transfer the whole struct.
-- Fixed-size arrays of owning structs, tuples containing owned values, global owning structs, and arrays of owning struct parameters remain unsupported.
+- Fixed-size arrays of owning structs, tuples containing owned values, global owning structs, dynamic-array fields, and arrays of owning struct parameters remain unsupported.
 - Non-owning structs retain ordinary value assignment. Recursive by-value fields, methods, inheritance, generic structs, field defaults, and named constructor arguments are not part of this subset.
 - Ownership and cleanup for structs are supported by the C backend; other backends are not claimed.
 - This feature is part of the YLang 2.4 development scope and remains outside the stable 2.3 compatibility contract. See the [2.4 completion roadmap](ROADMAP-2.4.0.md).

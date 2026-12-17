@@ -3716,7 +3716,7 @@ grep -q 'E2118' build/owned-string-global.out
 # Owning fields and nested owning structs transfer and drop recursively.
 ./build/ylang build tests/owned-string-struct-field.yl -o build/test-owned-string-struct-field >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-owned-string-struct-field > build/owned-string-struct-field.stdout 2> build/owned-string-struct-field.stderr
-printf '7 6 3\n7 6 3\n' > build/owned-string-struct-field.expected
+printf '10 11\n7 6 3\n7 6 3\n' > build/owned-string-struct-field.expected
 diff -u build/owned-string-struct-field.expected build/owned-string-struct-field.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-struct-field.stderr
 

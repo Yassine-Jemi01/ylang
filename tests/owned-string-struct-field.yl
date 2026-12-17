@@ -19,6 +19,15 @@ function inspect_envelope(Envelope envelope) -> int {
     return 0;
 }
 
+function make_returned_owner() -> Owner {
+    let Owner owner = Owner(10, string.own("return-move"));
+    return move(owner);
+}
+
+function forward_owner(Owner owner) -> Owner {
+    return move(owner);
+}
+
 fn void cleanup_on_void_return() {
     let Envelope local = Envelope(
         Owner(8, string.own("void-inner")),
@@ -49,6 +58,8 @@ function main() -> int {
     cleanup_on_void_return();
     cleanup_on_value_return();
     cleanup_on_loop_exits();
+    let Owner returned = forward_owner(make_returned_owner());
+    print(returned.id, string.length(returned.value));
     let mut Envelope envelope = make_envelope();
     envelope.inner.value = owned_string.upper(envelope.inner.value);
     print(envelope.inner.id, string.length(envelope.inner.value), string.length(envelope.label));
