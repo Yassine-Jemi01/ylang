@@ -9,7 +9,8 @@ This checklist governs the first stable YLang 2.4.0 release. It does not authori
 - [x] Tuples are bounded to the documented 2–64 element value subset; destructuring and aggregate drop glue are excluded.
 - [x] Array support is limited to the documented move-only `Array<int>` API; generic arrays, slices, nested arrays, indexing syntax, globals, and aggregate fields are excluded.
 - [x] C ABI FFI is import-only within the documented supported types; exports, generated headers, aggregate ABI, callbacks, variadics, and project linker metadata are excluded.
-- [x] Raw pointers are the documented non-owning `int` subset; this is not a borrow checker and provides no automatic null/provenance/alignment/bounds/alias/lifetime analysis.
+- [x] Raw pointers are a separate unsafe facility from safe references; their documented subset has no automatic provenance/alignment/bounds/alias/lifetime analysis.
+- [x] General lexical references (`&T` / `&mut T`) are deferred from the frozen 2.4 scope. The candidate implementation from the 2.5 ownership work is not a release requirement; do not claim a general borrow checker in 2.4.
 - [x] Stable compatibility is preserved: `VERSION` remains `2.3.0` until a separately authorized release.
 
 ## Integration and review
