@@ -1252,7 +1252,12 @@ static YType check_expr(Checker *checker, Expr *expr)
             for (size_t i = 0; i < expr->as.tuple.count; i++) {
                 Expr *item = expr->as.tuple.items[i];
                 YType item_type = check_expr(checker, item);
-                if (item_type == TYPE_VOID) {
+                if (item_type == TYPE_NULL) {
+                    diagnostic(c, item->token, "error", "E2172",
+                               "A null literal needs an explicit raw-pointer type context and cannot be inferred inside a tuple.",
+                               "Declare a typed pointer variable initialized to null, then place that variable in the tuple.");
+                    valid = false;
+                } else if (item_type == TYPE_VOID) {
                     diagnostic(c, item->token, "error", "E2172",
                                "A void expression cannot be stored in a tuple.",
                                "Use a value-producing expression for every tuple element.");
