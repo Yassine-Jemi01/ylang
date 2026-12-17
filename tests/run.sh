@@ -1291,6 +1291,27 @@ EOF
 [ "$(./build/move-after-borrow-scope)" = "owned
 owned" ]
 
+# Struct fields are borrowable places; the whole containing struct stays exclusively borrowed.
+cat > build/borrow-struct-field.yl <<'EOF'
+struct BorrowPoint {
+    int x;
+    int y;
+}
+fn int main() {
+    let mut point: BorrowPoint = BorrowPoint { x: 3, y: 4 };
+    {
+        let x_reference: &mut int = &mut point.x;
+        *x_reference = 9;
+        print(*x_reference);
+    }
+    print(point.x, point.y);
+    return 0;
+}
+EOF
+./build/ylang build build/borrow-struct-field.yl -o build/borrow-struct-field >/dev/null
+[ "$(./build/borrow-struct-field)" = "9
+9 4" ]
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
