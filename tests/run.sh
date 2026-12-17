@@ -1205,6 +1205,26 @@ if ./build/ylang check build/reference-return-rejected.yl > build/reference-retu
 fi
 grep -Fq "Functions cannot return safe references in this stage." build/reference-return-rejected.out
 
+# A mutable reference cannot be duplicated across two parameters of one call.
+cat > build/duplicate-mutable-reference-arguments.yl <<'EOF'
+fn int update_both(first: &mut int, second: &mut int) {
+    *first = 1;
+    *second = 2;
+    return 0;
+}
+fn int main() {
+    let mut value: int = 0;
+    let reference: &mut int = &mut value;
+    update_both(reference, reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/duplicate-mutable-reference-arguments.yl > build/duplicate-mutable-reference-arguments.out 2>&1; then
+    echo "FAIL: duplicate exclusive reference arguments were accepted" >&2
+    exit 1
+fi
+grep -Fq "A function call cannot receive overlapping exclusive references." build/duplicate-mutable-reference-arguments.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
