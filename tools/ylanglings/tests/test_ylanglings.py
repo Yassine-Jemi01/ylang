@@ -304,8 +304,8 @@ class CliStateTests(unittest.TestCase):
             (root / "starter").mkdir()
             exercise = root / "exercise.yl"
             starter = root / "starter" / "exercise.yl"
-            exercise.write_text("learner changes\\n", encoding="utf-8")
-            starter.write_text("original starter\\n", encoding="utf-8")
+            exercise.write_text("learner changes\n", encoding="utf-8")
+            starter.write_text("original starter\n", encoding="utf-8")
             config = Path(directory) / "config"
             progress_path = config / "progress.json"
             with mock.patch.object(ylanglings, "ROOT", Path(directory)), mock.patch.object(
@@ -324,7 +324,7 @@ class CliStateTests(unittest.TestCase):
                             "file": "exercise.yl",
                             "starter": "starter/exercise.yl",
                         }])
-                self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\\n")
+                self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\n")
                 self.assertEqual(ylanglings.load_progress(), {"completed": [1]})
                 self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
                 self.assertEqual(list(root.glob(".ylanglings-rollback-*.tmp")), [])
@@ -504,8 +504,8 @@ if __name__ == "__main__":
             (root / "starter").mkdir()
             exercise = root / "exercise.yl"
             starter = root / "starter" / "exercise.yl"
-            exercise.write_text("learner changes\\n", encoding="utf-8")
-            starter.write_text("original starter\\n", encoding="utf-8")
+            exercise.write_text("learner changes\n", encoding="utf-8")
+            starter.write_text("original starter\n", encoding="utf-8")
             config = Path(directory) / "config"
             with mock.patch.object(ylanglings, "ROOT", Path(directory)), mock.patch.object(
                 ylanglings, "EXERCISES", root
@@ -519,5 +519,5 @@ if __name__ == "__main__":
                         "file": "exercise.yl",
                         "starter": "starter/exercise.yl",
                     }])
-            self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\\n")
+            self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\n")
             self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
