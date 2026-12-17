@@ -415,3 +415,27 @@ jobs:
           test -s website/learn/reference/SECURITY.html
       - name: Validate website
         run: python3 tools/check_website.py
+
+
+  freebsd-native:
+    name: FreeBSD native compiler and runtime tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build and test inside FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: |
+            pkg install -y gmake pkgconf sdl2 sdl2_mixer curl nasm python3
+          run: |
+            freebsd-version
+            uname -m
+            gmake check-runtime-template PYTHON=python3
+            gmake clean all CC=clang PYTHON=python3
+            gmake gui gui-example game2d-example CC=clang PYTHON=python3
+            gmake tui-example CC=clang PYTHON=python3
+            gmake voice voice-example voice-test CC=clang PYTHON=python3
+            gmake test CC=clang PYTHON=python3
+            gmake sanitize CC=clang PYTHON=python3
