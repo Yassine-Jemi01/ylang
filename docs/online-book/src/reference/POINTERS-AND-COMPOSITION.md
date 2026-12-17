@@ -17,7 +17,7 @@ This proposal extends YLang's existing C-backed model without turning it into an
 
 ### Type syntax
 
-The intended grammar is recursive:
+The supported pointer type grammar is recursive:
 
 ```yl
 *T
@@ -54,13 +54,13 @@ The compiler interns pointer types by the pair `(pointee type, mutability)`, rat
 - `*T` never coerces to `*mut T`.
 - No implicit casts between different pointee types.
 - Any reinterpretation/cast between unrelated pointer types must use a clearly named explicit unsafe operation, not a normal cast.
-- Pointer equality compares addresses; ordering comparisons are not provided in the initial design.
+- Pointer equality compares addresses; ordering comparisons are not supported in the current subset.
 
 ### Null and operations
 
 `null` is valid for any raw pointer type when context determines the pointee type. It remains invalid for non-pointer values. Context is provided by a typed pointer binding, a pointer parameter, a pointer return type, a pointer comparison, or `ptr.write` when the pointee is itself a pointer. A tuple literal does not propagate the type of its eventual destination into individual elements: bind a null pointer to a typed local first, then place that local in the tuple.
 
-The initial API remains explicit and typed:
+The API remains explicit and typed:
 
 ```yl
 unsafe {
