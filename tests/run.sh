@@ -2825,6 +2825,28 @@ printf '42\nkept\n11\n' > build/switch-return-flow.expected
 diff -u build/switch-return-flow.expected build/switch-return-flow.out
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/switch-return-flow.err
 
+# A return after break is unreachable and must not satisfy a non-void function.
+cat > build/switch-unreachable-return.yl <<'EOF'
+function invalid(int selector) -> int {
+    switch (selector) {
+        case 1:
+            break;
+            return 10;
+        default:
+            break;
+            return 20;
+    }
+}
+function main() -> int {
+    return invalid(1);
+}
+EOF
+if ./build/ylang check build/switch-unreachable-return.yl > build/switch-unreachable-return.out 2>&1; then
+    echo "FAIL: unreachable returns after switch breaks satisfied function return analysis" >&2
+    exit 1
+fi
+grep -q 'E2062' build/switch-unreachable-return.out
+
 # Without default, the unmatched path must retain the uninitialized state.
 cat > build/switch-no-default-init.yl <<'EOF'
 function maybe_initialized(int selector) -> int {
