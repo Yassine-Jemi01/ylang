@@ -960,6 +960,33 @@ EOF
 ./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out
 diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
 
+# Taking addresses of direct and nested tuple elements must preserve the exact place.
+cat > build/raw-pointer-tuple-field-address.yl <<'EOF'
+fn int main() {
+    mut pair: (int, int) = (1, 2);
+    mut nested: ((int, bool), int) = ((3, true), 4);
+    let pair_second: *mut int = ptr.address_of_mut(pair.1);
+    let nested_first: *mut int = ptr.address_of_mut(nested.0.0);
+    unsafe {
+        ptr.write(pair_second, 20);
+        ptr.write(nested_first, 30);
+        print(ptr.deref(pair_second));
+        print(ptr.deref(nested_first));
+    }
+    print(pair.0, pair.1, nested.0.0, nested.1);
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-tuple-field-address.yl >/dev/null
+./build/ylang build build/raw-pointer-tuple-field-address.yl -o build/raw-pointer-tuple-field-address >/dev/null
+cat > build/raw-pointer-tuple-field-address.expected <<'EOF'
+20
+30
+1 20 30 4
+EOF
+./build/raw-pointer-tuple-field-address > build/raw-pointer-tuple-field-address.out
+diff -u build/raw-pointer-tuple-field-address.expected build/raw-pointer-tuple-field-address.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
