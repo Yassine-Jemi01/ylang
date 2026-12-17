@@ -329,8 +329,9 @@ def command_reset(number, manifest):
     try:
         previous_content = target.read_bytes()
         previous_mode = target.stat().st_mode & 0o777
+        starter_mode = starter.stat().st_mode & 0o777
     except OSError as error:
-        raise SystemExit(f"Could not read current exercise before reset: {error}") from error
+        raise SystemExit(f"Could not read exercise files before reset: {error}") from error
     temporary_path = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -342,6 +343,7 @@ def command_reset(number, manifest):
                 shutil.copyfileobj(source, temporary)
             temporary.flush()
             os.fsync(temporary.fileno())
+        os.chmod(temporary_path, starter_mode)
         os.replace(temporary_path, target)
     except OSError as error:
         raise SystemExit(f"Could not restore exercise starter: {error}") from error
