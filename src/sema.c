@@ -2657,6 +2657,48 @@ static bool stmt_ends_current_block(Stmt *stmt)
     }
 }
 
+/* A continue path does not fall through its lexical block, but it does
+   reach the enclosing loop's condition/increment. Include its ownership state
+   when joining the loop exit; do not confuse it with a return-only body. */
+static bool stmt_contains_loop_continue(Stmt *stmt)
+{
+    if (!stmt) return false;
+    switch (stmt->kind) {
+        case STMT_CONTINUE:
+            return true;
+        case STMT_BLOCK:
+            for (size_t i = 0; i < stmt->as.block.count; i++) {
+                Stmt *item = stmt->as.block.items[i];
+                if (stmt_contains_loop_continue(item)) return true;
+                if (stmt_ends_current_block(item) ||
+                    !stmt_can_fallthrough(item)) return false;
+            }
+            return false;
+        case STMT_IF:
+            return stmt_contains_loop_continue(stmt->as.if_stmt.then_branch) ||
+                   stmt_contains_loop_continue(stmt->as.if_stmt.else_branch);
+        case STMT_MATCH:
+            for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++) {
+                if (stmt_contains_loop_continue(stmt->as.match_stmt.arms[i]->body))
+                    return true;
+            }
+            return false;
+        case STMT_SWITCH:
+            for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
+                if (stmt_contains_loop_continue(stmt->as.switch_stmt.arms[i]->body))
+                    return true;
+            }
+            return false;
+        /* A continue inside a nested loop targets that nested loop. */
+        case STMT_LOOP:
+        case STMT_WHILE:
+        case STMT_FOR:
+            return false;
+        default:
+            return false;
+    }
+}
+
 static bool stmt_guarantees_return(Stmt *stmt)
 {
     if (!stmt) return false;
@@ -3254,7 +3296,8 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             check_stmt(checker, stmt->as.while_stmt.body);
             checker->loop_depth--;
             checker->break_depth--;
-            if (stmt_can_fallthrough(stmt->as.while_stmt.body)) {
+            if (stmt_can_fallthrough(stmt->as.while_stmt.body) ||
+                stmt_contains_loop_continue(stmt->as.while_stmt.body)) {
                 for (size_t i = 0; i < n; i++) {
                     c->all_vars[i]->moved = before_moved[i] || c->all_vars[i]->moved;
                     c->all_vars[i]->initialized = before[i] && !c->all_vars[i]->moved;
@@ -3300,7 +3343,8 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             checker->break_depth++;
             check_stmt(checker, stmt->as.for_stmt.body);
             bool body_falls_through =
-                stmt_can_fallthrough(stmt->as.for_stmt.body);
+                stmt_can_fallthrough(stmt->as.for_stmt.body) ||
+                stmt_contains_loop_continue(stmt->as.for_stmt.body);
             if (stmt->as.for_stmt.increment) {
                 Expr *previous_assignment = checker->allowed_assignment;
                 checker->allowed_assignment =
