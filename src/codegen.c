@@ -2148,7 +2148,8 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
                     emit_indent(out, indent);
                     fputs("fputs(\" \", stdout);\n", out);
                 }
-                if (expr->type == TYPE_OWNED_STRING && expr->kind != EXPR_NAME) {
+                if (expr->type == TYPE_OWNED_STRING && expr->kind != EXPR_NAME &&
+                    !expr->is_borrowed_value) {
                     char temporary[96];
                     (void)snprintf(temporary, sizeof(temporary), "yl_print_owned_%zu_%zu_%zu",
                                    stmt->token.line, stmt->token.column, i);
@@ -2301,7 +2302,8 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
         case STMT_EXPR:
             if (stmt->as.expression &&
                 stmt->as.expression->type == TYPE_OWNED_STRING &&
-                stmt->as.expression->kind != EXPR_ASSIGN) {
+                stmt->as.expression->kind != EXPR_ASSIGN &&
+                !stmt->as.expression->is_borrowed_value) {
                 char temporary[96];
                 (void)snprintf(temporary, sizeof(temporary), "yl_discard_owned_%zu_%zu",
                                stmt->token.line, stmt->token.column);
