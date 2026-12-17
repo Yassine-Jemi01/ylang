@@ -492,6 +492,8 @@ static const GuiBuiltin gui_builtins[] = {
     {"gui.draw_line", 7, TYPE_BOOL, {TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT}},
     {"gui.draw_outline_rect", 7, TYPE_BOOL, {TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT}},
     {"gui.draw_point", 5, TYPE_BOOL, {TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT}},
+    {"gui.draw_circle", 6, TYPE_BOOL, {TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT}},
+    {"gui.fill_circle", 6, TYPE_BOOL, {TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT}},
     {"gui.present", 0, TYPE_BOOL, {TYPE_VOID}},
     {"gui.last_error", 0, TYPE_STRING, {TYPE_VOID}},
     {"gui.close", 0, TYPE_VOID, {TYPE_VOID}},
