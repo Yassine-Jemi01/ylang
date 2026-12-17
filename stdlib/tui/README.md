@@ -21,6 +21,11 @@ From the repository root, run `make tui-example` to build the keyboard-driven, r
 | `tui.hide_cursor()` / `tui.show_cursor()` | `bool` | Control cursor visibility |
 | `tui.sleep_ms(milliseconds)` | `bool` | Sleep without busy-waiting |
 | `tui.last_error()` | `string` | Return the most recent TUI error |
+| `tui.set_fg(color)` / `tui.set_bg(color)` | `bool` | Set a 256-color foreground or background (0–255). |
+| `tui.reset_style()` | `bool` | Restore default text attributes and colors. |
+| `tui.clear_line()` | `bool` | Clear the current terminal line. |
+| `tui.scroll(lines)` | `bool` | Scroll the viewport; positive moves up, negative moves down. |
+| `tui.bell()` | `bool` | Send the terminal bell character. |
 
 ## Key codes
 
