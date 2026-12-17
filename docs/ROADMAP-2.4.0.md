@@ -85,16 +85,11 @@ The checks below apply to one exact release-candidate commit. Passing an earlier
 
 ## Current verification snapshot
 
-Previous candidate evidence only; none of these results completes the release gate for a later commit.
+The exact current candidate SHA and same-head GitHub Actions, Nix Flake, and CircleCI run IDs are maintained in [draft PR #154](https://github.com/Yassine-Jemi01/ylang/pull/154). Previous candidate runs are historical evidence only; none completes a gate for a later SHA.
 
-The previous integration candidate was `f66f5267e9177cf2756a5cc71ebe813ad34ab5a5` (PR #154). The current documentation/roadmap update creates a newer candidate and requires fresh same-head CI.
+YSPM draft PR #11 is pinned by the candidate package workflow at `cc2b6d6aa61b37269d040ef6be0a4c7f80a09926`. That revision passed Go 1.23, Go 1.25, and Staticcheck. Its integration tests cover release/ABI migration, explicit-install state, user config preservation, repository persistence across restart, and rollback after a failing postinstall hook. The YLang package job builds this exact YSPM revision and tests package install/use/remove plus repository dependency/upgrade/autoremove in an isolated root.
 
-- GitHub Actions CI run [50145897101](https://github.com/Yassine-Jemi01/ylang/actions/runs/50145897101): website integrity, Zed Tree-sitter, editor diagnostics, and YLang package build/inspection/install/remove/dependency-upgrade lifecycle jobs succeeded. Linux GCC/Clang, Windows, FreeBSD, and macOS jobs were still running or queued when this snapshot was taken.
-- GitHub Actions Nix Flake run [50145897127](https://github.com/Yassine-Jemi01/ylang/actions/runs/50145897127): still running its optional-runtime build checks.
-- CircleCI `build-and-test` succeeded on the previous candidate; `sanitizer-tests` was still pending.
-- YSPM draft PR #11 head `cc2b6d6aa61b37269d040ef6be0a4c7f80a09926` passed Go 1.23, Go 1.25, and Staticcheck. YSPM now includes local-repository release-upgrade success/rollback tests. The YLang package CI above used that exact YSPM head.
-- Stable `VERSION` remains `2.3.0`; no `v2.4.0` tag or GitHub release exists yet.
-- PR #154 is a Draft targeting `main` and is mergeable. PR #149 is superseded. The candidate already contains generalized typed raw-pointer implementation and regression coverage; PR #152 is a stale, separate draft and must not be merged into this candidate.
+Stable `VERSION` remains `2.3.0`. As of this candidate review, no `v2.4.0` tag or GitHub release exists; recheck before publication. PR #154 remains Draft and targets `main`. PR #137 and PR #149 are superseded; PR #152 is a stale overlapping pointer draft and must not be merged into the candidate.
 
 ## Tracking
 
