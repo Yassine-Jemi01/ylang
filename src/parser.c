@@ -909,7 +909,10 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
 
     Expr *left;
     Token op = p->current;
-    if (match(p, TOKEN_MINUS) || match(p, TOKEN_NOT) || match(p, TOKEN_BANG) || match(p, TOKEN_TILDE) || match(p, TOKEN_AWAIT)) {
+    if (match(p, TOKEN_MINUS) || match(p, TOKEN_NOT) ||
+        match(p, TOKEN_BANG) || match(p, TOKEN_TILDE) ||
+        match(p, TOKEN_AWAIT) || match(p, TOKEN_AMPERSAND) ||
+        match(p, TOKEN_STAR)) {
         op = p->previous;
         Expr *right = parse_precedence(p, 12);
         left = new_expr(p->compiler, EXPR_UNARY, op);
