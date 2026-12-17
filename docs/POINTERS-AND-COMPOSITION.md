@@ -1,6 +1,6 @@
 # YLang 2.4 Pointer and Trait Design
 
-Status: implementation contract for unfinished YLang 2.4 work. The current compiler still supports only the documented `*int` / `*mut int` C-backend subset. The generalized pointer, generic, trait, and `impl` rules below are release targets, not claims that the compiler already implements them.
+Status: this branch adds generalized raw-pointer support to the YLang 2.4 C backend. Pointer types are interned by pointee type and mutability, with scalar, enum, struct, tuple, string-view, and nested-pointer pointees. Generic functions/types, traits, and `impl` remain separate unfinished work; this document does not claim those features are implemented.
 
 This proposal extends YLang's existing C-backed model without turning it into an object-oriented runtime. The guiding rule is: **data layout, ownership, dispatch, and allocation must remain visible in source code.**
 
@@ -13,7 +13,7 @@ This proposal extends YLang's existing C-backed model without turning it into an
 - Preserve a straightforward C backend and readable generated C.
 - Reject features that require an implicit runtime or unclear ownership.
 
-## 2. General raw pointers (2.4 implementation target)
+## 2. General raw pointers
 
 ### Type syntax
 
@@ -36,15 +36,15 @@ let mut score: int = 10;
 let writable: *mut int = ptr.address_of_mut(score);
 
 struct Vec2 {
-    x: float,
-    y: float
+    float x;
+    float y;
 }
 
-let mut point: Vec2 = Vec2 { x: 1.0, y: 2.0 };
+let mut point: Vec2 = Vec2(1.0, 2.0);
 let point_ptr: *Vec2 = ptr.address_of(point);
 ```
 
-The compiler should intern pointer types by the pair `(pointee type, mutability)`, rather than adding a new enum constant for every pointed-to type. Pointer-to-pointer types are ordinary recursive pointer types, subject to the existing maximum type nesting limit.
+The compiler interns pointer types by the pair `(pointee type, mutability)`, rather than adding a new enum constant for every pointed-to type. Pointer-to-pointer types are ordinary recursive pointer types, subject to the existing maximum type nesting limit.
 
 ### Mutability and conversions
 
@@ -58,30 +58,30 @@ The compiler should intern pointer types by the pair `(pointee type, mutability)
 
 ### Null and operations
 
-`null` is valid for any raw pointer type when context determines the pointee type. It remains invalid for non-pointer values.
+`null` is valid for any raw pointer type when context determines the pointee type. It remains invalid for non-pointer values. Context is provided by a typed pointer binding, a pointer parameter, a pointer return type, a pointer comparison, or `ptr.write` when the pointee is itself a pointer. A tuple literal does not propagate the type of its eventual destination into individual elements: bind a null pointer to a typed local first, then place that local in the tuple.
 
 The initial API remains explicit and typed:
 
 ```yl
 unsafe {
-    let value: int = ptr.read(read_only);
+    let value: int = ptr.deref(read_only);
     ptr.write(writable, 11);
     let next: *mut int = ptr.offset(writable, 1);
 }
 ```
 
-The generalized API must infer the result type from the pointer. `ptr.read(*T)` returns `T`; `ptr.write(*mut T, T)` stores a matching `T`; `ptr.offset(*T, int)` returns the same pointer type. Null checks can trap null use, but cannot prove lifetime, provenance, alignment, aliasing, or bounds. Those remain the caller's responsibility inside `unsafe`.
+The API infers the result type from the pointer. `ptr.deref(*T)` returns `T`; `ptr.write(*mut T, T)` stores a value whose type exactly matches `T`; `ptr.offset(*T, int)` returns the same pointer type and uses C element-scaled pointer arithmetic. Address creation accepts named variables and struct/tuple fields, never temporaries. Null checks can trap null use, but cannot prove lifetime, provenance, alignment, aliasing, or bounds. Those remain the caller's responsibility inside `unsafe`.
 
 ### Address-of
 
 - `ptr.address_of(value)` returns `*T`.
 - `ptr.address_of_mut(value)` returns `*mut T` and requires a mutable place.
 - Taking an address does not extend the source lifetime.
-- The first implementation should accept named local/global variables and struct fields only; temporary expressions are rejected.
+- The implementation accepts named local/global variables and struct or tuple fields only; temporary expressions are rejected.
 
 ### C representation
 
-The backend maps `*T` to `const T_c *` and `*mut T` to `T_c *`, using the same C representation selected for `T`. It must handle const qualification correctly for pointer-to-pointer types and must never generate incompatible pointer conversions merely to silence a warning.
+The backend emits typed pointer aliases using the C representation selected for `T`. It preserves const qualification at each pointer level, including pointer-to-pointer and pointer-to-string cases; it does not use unrelated-pointer casts to silence compiler warnings.
 
 ## 3. YLang composition: explicit behavior instead of OOP
 

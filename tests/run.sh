@@ -426,6 +426,9 @@ fn int read_pointer(pointer: *int) {
 fn *int identity_pointer(pointer: *int) {
     return pointer;
 }
+fn *int expose_readonly(pointer: *mut int) {
+    return pointer;
+}
 fn *int empty_pointer() {
     return null;
 }
@@ -444,15 +447,19 @@ fn int main() {
     let mutable_pointer: *mut int = ptr.address_of_mut(value);
     let immutable_pointer: *int = mutable_pointer;
     let forwarded: *int = identity_pointer(immutable_pointer);
-    if (mutable_pointer == forwarded) {
-        print(read_pointer(forwarded));
+    let returned_readonly: *int = expose_readonly(mutable_pointer);
+    if (mutable_pointer == forwarded && mutable_pointer == returned_readonly) {
+        print(read_pointer(mutable_pointer));
+    }
+    if (mutable_pointer != null) {
+        print("non-null comparison");
     }
     return 0;
 }
 EOF
 ./build/ylang check build/raw-pointer-functions.yl >/dev/null
 ./build/ylang build build/raw-pointer-functions.yl -o build/raw-pointer-functions >/dev/null
-[ "$(./build/raw-pointer-functions)" = "$(printf 'null argument\nnull return\n41')" ]
+[ "$(./build/raw-pointer-functions)" = "$(printf 'null argument\nnull return\n41\nnon-null comparison')" ]
 
 cat > build/raw-pointer-mutability-reject.yl <<'EOF'
 fn void requires_mut(pointer: *mut int) {
@@ -552,6 +559,491 @@ if ./build/ylang check build/raw-pointer-offset-no-unsafe.yl > build/raw-pointer
     exit 1
 fi
 grep -Fq "E2170" build/raw-pointer-offset-no-unsafe.out
+
+# General raw pointers: fixed-width scalar, enum, struct, tuple, nested pointer and fields.
+cat > build/general-raw-pointers.yl <<'EOF'
+enum Direction { North, East, South, West }
+struct Point {
+    int x;
+    int y;
+}
+fn *Point point_identity(pointer: *Point) {
+    return pointer;
+}
+fn int main() {
+    mut small: i32 = 12;
+    let small_ptr: *mut i32 = ptr.address_of_mut(small);
+    unsafe {
+        ptr.write(small_ptr, i32(22));
+        let offset_ptr: *mut i32 = ptr.offset(small_ptr, 0);
+        print(ptr.deref(offset_ptr));
+    }
+
+    mut direction: Direction = Direction.North;
+    let direction_ptr: *mut Direction = ptr.address_of_mut(direction);
+    unsafe {
+        ptr.write(direction_ptr, Direction.East);
+        if (ptr.deref(direction_ptr) == Direction.East) {
+            print("enum-ok");
+        }
+    }
+
+    mut point: Point = Point(3, 4);
+    let point_ptr: *Point = point_identity(ptr.address_of(point));
+    let field_ptr: *mut int = ptr.address_of_mut(point.x);
+    unsafe {
+        let point_copy: Point = ptr.deref(point_ptr);
+        print(point_copy.x, point_copy.y);
+        ptr.write(field_ptr, 8);
+    }
+    print(point.x);
+
+    mut pair: (int, int) = (5, 9);
+    let pair_ptr: *mut (int, int) = ptr.address_of_mut(pair);
+    unsafe {
+        ptr.write(pair_ptr, (7, 11));
+        let pair_copy: (int, int) = ptr.deref(pair_ptr);
+        print(pair_copy.0, pair_copy.1);
+    }
+
+    mut integer: int = 31;
+    let inner: *mut int = ptr.address_of_mut(integer);
+    let outer: **mut int = ptr.address_of(inner);
+    mut nested_ok: bool = false;
+    unsafe {
+        nested_ok = ptr.deref(outer) == inner;
+    }
+    print(nested_ok);
+
+    let null_point: *Point = null;
+    if (null_point == null) {
+        print("typed-null-ok");
+    }
+
+    mut label: string = "before";
+    let label_ptr: *mut string = ptr.address_of_mut(label);
+    unsafe {
+        ptr.write(label_ptr, "after");
+    }
+    print(label);
+    return 0;
+}
+EOF
+./build/ylang check build/general-raw-pointers.yl >/dev/null
+./build/ylang build build/general-raw-pointers.yl -o build/general-raw-pointers >/dev/null
+cat > build/general-raw-pointers.expected <<'EOF'
+22
+enum-ok
+3 4
+8
+7 11
+true
+typed-null-ok
+after
+EOF
+./build/general-raw-pointers > build/general-raw-pointers.out
+diff -u build/general-raw-pointers.expected build/general-raw-pointers.out
+
+cat > build/raw-pointer-owned-target-reject.yl <<'EOF'
+fn void invalid_pointer(value: *owned_string) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-target-reject.yl > build/raw-pointer-owned-target-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted owned_string storage" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-owned-target-reject.out
+
+# A struct that contains owned storage is not a valid raw-pointer target either.
+cat > build/raw-pointer-owned-struct-reject.yl <<'EOF'
+struct OwnedBox {
+    Array<int> values;
+}
+fn void invalid_box(value: *OwnedBox) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-struct-reject.yl > build/raw-pointer-owned-struct-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted a struct containing owned storage" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-owned-struct-reject.out
+
+# Dynamic arrays own their storage and cannot be exposed as raw-pointer targets.
+cat > build/raw-pointer-owned-array-reject.yl <<'EOF'
+fn void invalid_array(value: *Array<int>) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-array-reject.yl > build/raw-pointer-owned-array-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted an owning dynamic array" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-owned-array-reject.out
+
+# Self-referential pointer fields are revalidated after all struct fields are known.
+cat > build/raw-pointer-self-owned-struct-reject.yl <<'EOF'
+struct OwnedNode {
+    *OwnedNode next;
+    Array<int> values;
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-self-owned-struct-reject.yl > build/raw-pointer-self-owned-struct-reject.out 2>&1; then
+    echo "FAIL: self-pointer bypassed the owning-field target restriction" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-self-owned-struct-reject.out
+
+# A self-referential non-owning node remains valid and usable.
+cat > build/raw-pointer-self-struct.yl <<'EOF'
+struct Node {
+    *Node next;
+    int value;
+}
+fn int main() {
+    let empty_next: *Node = null;
+    mut first: Node = Node(empty_next, 11);
+    mut second: Node = Node(empty_next, 22);
+    let next_slot: *mut *Node = ptr.address_of_mut(first.next);
+    let second_pointer: *Node = ptr.address_of(second);
+    unsafe {
+        ptr.write(next_slot, second_pointer);
+        let linked_pointer: *Node = first.next;
+        let linked_node: Node = ptr.deref(linked_pointer);
+        print(linked_node.value);
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-self-struct.yl >/dev/null
+./build/ylang build build/raw-pointer-self-struct.yl -o build/raw-pointer-self-struct >/dev/null
+[ "$(./build/raw-pointer-self-struct)" = "22" ]
+
+# Address creation rejects temporaries rather than returning dangling pointers.
+cat > build/raw-pointer-temporary-address-reject.yl <<'EOF'
+fn int make_value() {
+    return 7;
+}
+fn int main() {
+    let pointer: *int = ptr.address_of(make_value());
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-temporary-address-reject.yl > build/raw-pointer-temporary-address-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted the address of a temporary" >&2
+    exit 1
+fi
+grep -Fq "E2164" build/raw-pointer-temporary-address-reject.out
+
+cat > build/raw-pointer-mismatched-pointee.yl <<'EOF'
+fn int main() {
+    mut small: i32 = 4;
+    let pointer: *mut i32 = ptr.address_of_mut(small);
+    let incompatible: *int = pointer;
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-mismatched-pointee.yl > build/raw-pointer-mismatched-pointee.out 2>&1; then
+    echo "FAIL: raw pointer conversion accepted different pointee types" >&2
+    exit 1
+fi
+grep -Fq "Variable initializer type mismatch" build/raw-pointer-mismatched-pointee.out
+
+cat > build/raw-pointer-write-mismatched-value.yl <<'EOF'
+fn int main() {
+    mut small: i32 = 4;
+    let pointer: *mut i32 = ptr.address_of_mut(small);
+    unsafe {
+        ptr.write(pointer, 4);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-write-mismatched-value.yl > build/raw-pointer-write-mismatched-value.out 2>&1; then
+    echo "FAIL: ptr.write accepted a value with a different pointee type" >&2
+    exit 1
+fi
+grep -Fq "ptr.write value type must exactly match the pointer's pointee type." build/raw-pointer-write-mismatched-value.out
+
+# Raw pointer intrinsic arguments retain YLang's left-to-right evaluation order.
+cat > build/raw-pointer-argument-order.yl <<'EOF'
+fn *mut int pointer_identity(pointer: *mut int) {
+    print("pointer");
+    return pointer;
+}
+fn int next_value() {
+    print("value");
+    return 99;
+}
+fn int next_offset() {
+    print("offset");
+    return 0;
+}
+fn int main() {
+    mut value: int = 1;
+    let pointer: *mut int = ptr.address_of_mut(value);
+    unsafe {
+        ptr.write(pointer_identity(pointer), next_value());
+        let offset_pointer: *mut int = ptr.offset(pointer_identity(pointer), next_offset());
+        print(ptr.deref(offset_pointer));
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-argument-order.yl >/dev/null
+./build/ylang build build/raw-pointer-argument-order.yl -o build/raw-pointer-argument-order >/dev/null
+cat > build/raw-pointer-argument-order.expected <<'EOF'
+pointer
+value
+pointer
+offset
+99
+EOF
+./build/raw-pointer-argument-order > build/raw-pointer-argument-order.out
+diff -u build/raw-pointer-argument-order.expected build/raw-pointer-argument-order.out
+
+# Mutable pointers may be viewed as immutable, but never the reverse.
+cat > build/raw-pointer-mutability-conversion.yl <<'EOF'
+fn int main() {
+    mut value: int = 17;
+    let writable: *mut int = ptr.address_of_mut(value);
+    let readable: *int = writable;
+    unsafe {
+        if (ptr.deref(readable) != 17) { return 1; }
+        ptr.write(writable, 18);
+        if (ptr.deref(readable) != 18) { return 2; }
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-mutability-conversion.yl >/dev/null
+./build/ylang build build/raw-pointer-mutability-conversion.yl -o build/raw-pointer-mutability-conversion >/dev/null
+./build/raw-pointer-mutability-conversion
+
+cat > build/raw-pointer-write-readonly-reject.yl <<'EOF'
+fn int main() {
+    let value: int = 7;
+    let pointer: *int = ptr.address_of(value);
+    unsafe {
+        ptr.write(pointer, 8);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-write-readonly-reject.yl > build/raw-pointer-write-readonly-reject.out 2>&1; then
+    echo "FAIL: ptr.write accepted an immutable raw pointer" >&2
+    exit 1
+fi
+grep -Fq "ptr.write requires a mutable raw pointer." build/raw-pointer-write-readonly-reject.out
+
+cat > build/raw-pointer-address-immutable-reject.yl <<'EOF'
+fn int main() {
+    let value: int = 7;
+    let pointer: *mut int = ptr.address_of_mut(value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-address-immutable-reject.yl > build/raw-pointer-address-immutable-reject.out 2>&1; then
+    echo "FAIL: ptr.address_of_mut accepted an immutable source" >&2
+    exit 1
+fi
+grep -Fq "E2165" build/raw-pointer-address-immutable-reject.out
+
+# Each typed pointer helper traps null before dereference, write, or arithmetic.
+cat > build/raw-pointer-null-deref.yl <<'EOF'
+fn int main() {
+    let pointer: *mut i32 = null;
+    unsafe { print(ptr.deref(pointer)); }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-deref.yl -o build/raw-pointer-null-deref >/dev/null
+if ./build/raw-pointer-null-deref > build/raw-pointer-null-deref.out 2>&1; then
+    echo "FAIL: null raw pointer dereference did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer dereference" build/raw-pointer-null-deref.out
+
+cat > build/raw-pointer-null-write.yl <<'EOF'
+fn int main() {
+    let pointer: *mut i32 = null;
+    unsafe { ptr.write(pointer, i32(1)); }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-write.yl -o build/raw-pointer-null-write >/dev/null
+if ./build/raw-pointer-null-write > build/raw-pointer-null-write.out 2>&1; then
+    echo "FAIL: null raw pointer write did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer write" build/raw-pointer-null-write.out
+
+cat > build/raw-pointer-null-offset.yl <<'EOF'
+fn int main() {
+    let pointer: *i32 = null;
+    unsafe {
+        let offset_pointer: *i32 = ptr.offset(pointer, 0);
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-offset.yl -o build/raw-pointer-null-offset >/dev/null
+if ./build/raw-pointer-null-offset > build/raw-pointer-null-offset.out 2>&1; then
+    echo "FAIL: null raw pointer arithmetic did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer arithmetic" build/raw-pointer-null-offset.out
+
+# Nested mutable pointers, whole-struct writes, and pointer equality inside tuples.
+cat > build/raw-pointer-nested-and-aggregate.yl <<'EOF'
+struct Point {
+    int x;
+    int y;
+}
+fn int main() {
+    mut point: Point = Point(1, 2);
+    let point_pointer: *mut Point = ptr.address_of_mut(point);
+    unsafe {
+        ptr.write(point_pointer, Point(9, 10));
+        let copied: Point = ptr.deref(point_pointer);
+        print(copied.x, copied.y);
+    }
+
+    mut value: int = 41;
+    mut inner: *mut int = ptr.address_of_mut(value);
+    let original_inner: *mut int = inner;
+    let outer: *mut *mut int = ptr.address_of_mut(inner);
+    unsafe {
+        ptr.write(outer, null);
+        if (ptr.deref(outer) == null) {
+            print("nested-null-ok");
+        }
+        ptr.write(outer, original_inner);
+        print(ptr.deref(ptr.deref(outer)));
+    }
+
+    let first: (*int, int) = (ptr.address_of(value), 1);
+    let second: (*int, int) = (ptr.address_of(value), 1);
+    if (first == second) {
+        print("tuple-pointer-equality-ok");
+    }
+
+    let typed_null: *int = null;
+    let null_pair: (*int, int) = (typed_null, 1);
+    let null_pair_copy: (*int, int) = (typed_null, 1);
+    if (null_pair == null_pair_copy) {
+        print("typed-null-tuple-ok");
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-nested-and-aggregate.yl >/dev/null
+./build/ylang build build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate >/dev/null
+cat > build/raw-pointer-nested-and-aggregate.expected <<'EOF'
+9 10
+nested-null-ok
+41
+tuple-pointer-equality-ok
+typed-null-tuple-ok
+EOF
+./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out
+diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
+
+# Taking addresses of direct and nested tuple elements must preserve the exact place.
+cat > build/raw-pointer-tuple-field-address.yl <<'EOF'
+fn int main() {
+    mut pair: (int, int) = (1, 2);
+    mut nested: ((int, bool), int) = ((3, true), 4);
+    let pair_second: *mut int = ptr.address_of_mut(pair.1);
+    let nested_first: *mut int = ptr.address_of_mut(nested.0.0);
+    unsafe {
+        ptr.write(pair_second, 20);
+        ptr.write(nested_first, 30);
+        print(ptr.deref(pair_second));
+        print(ptr.deref(nested_first));
+    }
+    print(pair.0, pair.1, nested.0.0, nested.1);
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-tuple-field-address.yl >/dev/null
+./build/ylang build build/raw-pointer-tuple-field-address.yl -o build/raw-pointer-tuple-field-address >/dev/null
+cat > build/raw-pointer-tuple-field-address.expected <<'EOF'
+20
+30
+1 20 30 4
+EOF
+./build/raw-pointer-tuple-field-address > build/raw-pointer-tuple-field-address.out
+diff -u build/raw-pointer-tuple-field-address.expected build/raw-pointer-tuple-field-address.out
+
+# Typed nested pointers preserve pointee constness at every C typedef level.
+cat > build/raw-pointer-nested-qualification.yl <<'EOF'
+fn int main() {
+    mut value: int = 10;
+    mut slot: *int = ptr.address_of(value);
+    let slot_pointer: *mut *int = ptr.address_of_mut(slot);
+    unsafe {
+        let recovered: *int = ptr.deref(slot_pointer);
+        print(recovered == slot);
+        print(ptr.deref(recovered));
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-nested-qualification.yl >/dev/null
+./build/ylang build build/raw-pointer-nested-qualification.yl -o build/raw-pointer-nested-qualification >/dev/null
+cat > build/raw-pointer-nested-qualification.expected <<'EOF'
+true
+10
+EOF
+./build/raw-pointer-nested-qualification > build/raw-pointer-nested-qualification.out
+diff -u build/raw-pointer-nested-qualification.expected build/raw-pointer-nested-qualification.out
+
+# Nonzero pointer arithmetic may reach one-past an object and return within it.
+cat > build/raw-pointer-offset-roundtrip.yl <<'EOF'
+struct PointerOffsetCell {
+    int value;
+}
+fn int main() {
+    let mut cell: PointerOffsetCell = PointerOffsetCell(73);
+    let pointer: *mut PointerOffsetCell = ptr.address_of_mut(cell);
+    unsafe {
+        let one_past: *mut PointerOffsetCell = ptr.offset(pointer, 1);
+        let back: *mut PointerOffsetCell = ptr.offset(one_past, -1);
+        print(ptr.deref(back).value);
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-offset-roundtrip.yl >/dev/null
+./build/ylang build build/raw-pointer-offset-roundtrip.yl -o build/raw-pointer-offset-roundtrip >/dev/null
+printf '73\n' > build/raw-pointer-offset-roundtrip.expected
+./build/raw-pointer-offset-roundtrip > build/raw-pointer-offset-roundtrip.out
+diff -u build/raw-pointer-offset-roundtrip.expected build/raw-pointer-offset-roundtrip.out
+
+# A null element in an inferred tuple has no type context and must be rejected.
+cat > build/tuple-null-without-context.yl <<'EOF'
+fn int main() {
+    let invalid: (*int, int) = (null, 1);
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-null-without-context.yl > build/tuple-null-without-context.out 2>&1; then
+    echo "FAIL: tuple literal inferred an untyped null element" >&2
+    exit 1
+fi
+grep -Fq "A null literal needs an explicit raw-pointer type context" build/tuple-null-without-context.out
 
 # Fixed-width integer types use exact C representations and reject implicit narrowing.
 ./build/ylang check tests/fixed-width.yl >/dev/null

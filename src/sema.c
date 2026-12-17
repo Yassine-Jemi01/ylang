@@ -130,6 +130,7 @@ static bool sema_equality_supported(Compiler *compiler, YType type, unsigned dep
     if (depth > 64U) return false;
     if (type == TYPE_ERROR || type == TYPE_VOID) return false;
     if (type == TYPE_STRUCT_BASE || ylang_type_is_struct(compiler, type)) return false;
+    if (ylang_type_is_raw_pointer(compiler, type)) return true;
     CompositeType *composite = ylang_type_composite(compiler, type);
     if (!composite) return true;
     if (composite->kind != COMPOSITE_TUPLE) return false;
@@ -286,16 +287,14 @@ static bool ffi_abi_type(YType type)
 
 static bool fit_fixed_integer_literal(Compiler *c, Expr *expr, YType target);
 
-static bool is_raw_pointer_type(YType type)
+static bool is_raw_pointer_type(Compiler *compiler, YType type)
 {
-    return type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT;
+    return ylang_type_is_raw_pointer(compiler, type);
 }
 
-/* A mutable raw pointer may be viewed as an immutable pointer, never vice versa. */
-static bool is_pointer_compatible(YType target, YType source)
+static bool is_pointer_compatible(Compiler *compiler, YType target, YType source)
 {
-    return target == source ||
-           (target == TYPE_RAW_PTR_INT && source == TYPE_MUT_RAW_PTR_INT);
+    return ylang_type_pointer_compatible(compiler, target, source);
 }
 
 static bool is_string_type(YType type)
@@ -790,6 +789,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                                    "A void expression cannot be inserted into an f-string.",
                                    "Use a value-returning expression inside '{...}'.");
                     }
+                    if ((ylang_type_is_composite(c, type) &&
+                         !ylang_type_is_raw_pointer(c, type)) ||
+                        ylang_type_is_struct(c, type)) {
+                        diagnostic(c, part->expression->token, "error", "E2013",
+                                   "This aggregate value cannot be inserted into an f-string.",
+                                   "Interpolate a scalar, string, or raw pointer value instead.");
+                    }
                     if (expr_contains_call_or_assignment(part->expression)) {
                         diagnostic(c, part->expression->token, "error", "E2014",
                                    "Function calls and assignments are not allowed inside f-string interpolations yet.",
@@ -942,10 +948,10 @@ static YType check_expr(Checker *checker, Expr *expr)
                            "Assigning an owned_string variable would copy ownership.",
                            "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
             }
-            if (right == TYPE_NULL && is_raw_pointer_type(target_type)) {
+            if (right == TYPE_NULL && is_raw_pointer_type(c, target_type)) {
                 right = target_type;
                 right_expr->type = target_type;
-            } else if (is_pointer_compatible(target_type, right) &&
+            } else if (is_pointer_compatible(c, target_type, right) &&
                        target_type != right) {
                 right = target_type;
                 right_expr->type = target_type;
@@ -1160,27 +1166,31 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             if (op == TOKEN_EQUAL_EQUAL || op == TOKEN_BANG_EQUAL) {
-                if (left == TYPE_NULL && is_raw_pointer_type(right)) {
+                if (left == TYPE_NULL && is_raw_pointer_type(c, right)) {
                     left = right;
                     expr->as.binary.left->type = right;
-                } else if (right == TYPE_NULL && is_raw_pointer_type(left)) {
+                } else if (right == TYPE_NULL && is_raw_pointer_type(c, left)) {
                     right = left;
                     expr->as.binary.right->type = left;
                 }
-                if (is_pointer_compatible(left, right) && left != right) {
+                if (is_pointer_compatible(c, left, right) && left != right) {
                     right = left;
                     expr->as.binary.right->type = left;
-                } else if (is_pointer_compatible(right, left) && left != right) {
+                } else if (is_pointer_compatible(c, right, left) && left != right) {
                     left = right;
                     expr->as.binary.left->type = right;
                 }
                 bool comparable_string_pair = is_string_type(left) && is_string_type(right);
+                bool pointer_pair = is_raw_pointer_type(c, left) &&
+                                    is_raw_pointer_type(c, right) && left == right;
+                expr->is_raw_pointer_comparison = pointer_pair;
                 bool tuple_pair = left == right && ylang_type_is_tuple(c, left) &&
                                   sema_equality_supported(c, left, 0U);
                 bool struct_pair = left == right && ylang_type_is_struct(c, left);
-                if ((!comparable_string_pair && !tuple_pair && left != right) ||
+                if ((!comparable_string_pair && !tuple_pair && !pointer_pair &&
+                     left != right) ||
                     left == TYPE_VOID || ylang_type_is_struct(c, left) ||
-                    (ylang_type_is_composite(c, left) && !tuple_pair)) {
+                    (ylang_type_is_composite(c, left) && !tuple_pair && !pointer_pair)) {
                     diagnostic(c, expr->token, "error", "E2036",
                                struct_pair
                                    ? "Struct values do not support equality comparisons yet."
@@ -1242,7 +1252,12 @@ static YType check_expr(Checker *checker, Expr *expr)
             for (size_t i = 0; i < expr->as.tuple.count; i++) {
                 Expr *item = expr->as.tuple.items[i];
                 YType item_type = check_expr(checker, item);
-                if (item_type == TYPE_VOID) {
+                if (item_type == TYPE_NULL) {
+                    diagnostic(c, item->token, "error", "E2172",
+                               "A null literal needs an explicit raw-pointer type context and cannot be inferred inside a tuple.",
+                               "Declare a typed pointer variable initialized to null, then place that variable in the tuple.");
+                    valid = false;
+                } else if (item_type == TYPE_VOID) {
                     diagnostic(c, item->token, "error", "E2172",
                                "A void expression cannot be stored in a tuple.",
                                "Use a value-producing expression for every tuple element.");
@@ -1492,75 +1507,105 @@ static YType check_expr(Checker *checker, Expr *expr)
                     strcmp(name, "ptr.address_of_mut") == 0) {
                     if (expr->as.call.count != 1U) {
                         diagnostic(c, expr->token, "error", "E2164",
-                                   "Pointer address creation expects exactly one variable.",
-                                   "Use ptr.address_of(name) or ptr.address_of_mut(name).");
-                    } else {
-                        Expr *arg = expr->as.call.args[0];
-                        YType arg_type = check_expr(checker, arg);
-                        VarDecl *source = arg->kind == EXPR_NAME ?
-                            arg->as.name.variable : NULL;
-                        if (arg_type != TYPE_INT || !source) {
-                            diagnostic(c, arg->token, "error", "E2164",
-                                       "Raw pointers currently support named int variables only.",
-                                       "Pass a named int variable by address.");
-                        }
-                        if (strcmp(name, "ptr.address_of_mut") == 0 &&
-                            (!source || source->is_const)) {
-                            diagnostic(c, arg->token, "error", "E2165",
-                                       "A mutable raw pointer requires a mutable int variable.",
-                                       "Declare the variable with mut or let mut.");
-                        }
-                        expr->type = strcmp(name, "ptr.address_of_mut") == 0 ?
-                            TYPE_MUT_RAW_PTR_INT : TYPE_RAW_PTR_INT;
+                                   "Pointer address creation expects exactly one addressable place.",
+                                   "Use ptr.address_of(value) or ptr.address_of_mut(value) with a named variable or field.");
+                        expr->type = TYPE_ERROR;
                         return expr->type;
                     }
-                    expr->type = TYPE_ERROR;
+                    Expr *arg = expr->as.call.args[0];
+                    YType arg_type = check_expr(checker, arg);
+                    VarDecl *source = sema_member_root_variable(arg);
+                    bool mutable_pointer = strcmp(name, "ptr.address_of_mut") == 0;
+                    if (arg_type == TYPE_ERROR) {
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
+                    }
+                    if (!source || !ylang_type_is_valid_raw_pointer_target(c, arg_type)) {
+                        diagnostic(c, arg->token, "error", "E2164",
+                                   "Raw pointers require a named variable or field with a non-owning storable type.",
+                                   "Take the address of a scalar, enum, struct, tuple, or another raw pointer; temporaries and owned values are not addressable.");
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
+                    }
+                    if (mutable_pointer && source->is_const) {
+                        diagnostic(c, arg->token, "error", "E2165",
+                                   "A mutable raw pointer requires a mutable source place.",
+                                   "Declare the root variable with mut before taking a mutable pointer.");
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
+                    }
+                    expr->type = ylang_type_make_raw_pointer(c, arg_type, mutable_pointer);
                     return expr->type;
                 }
                 if (strcmp(name, "ptr.deref") == 0) {
                     if (expr->as.call.count != 1U) {
                         diagnostic(c, expr->token, "error", "E2166",
                                    "ptr.deref expects exactly one raw pointer.",
-                                   "Pass an int raw pointer.");
-                    } else {
-                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
-                        if (pointer_type != TYPE_RAW_PTR_INT &&
-                            pointer_type != TYPE_MUT_RAW_PTR_INT && pointer_type != TYPE_ERROR) {
-                            diagnostic(c, expr->as.call.args[0]->token, "error", "E2166",
-                                       "ptr.deref requires an int raw pointer.",
-                                       "Use ptr.address_of or ptr.address_of_mut first.");
-                        }
-                        if (pointer_type != TYPE_ERROR && checker->unsafe_depth == 0U) {
-                            diagnostic(c, expr->token, "error", "E2167",
-                                       "Raw pointer dereference is only allowed inside unsafe.",
-                                       "Place the dereference in an unsafe { ... } block.");
-                        }
+                                   "Pass a value returned by ptr.address_of or ptr.address_of_mut.");
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
                     }
-                    expr->type = TYPE_INT;
+                    YType pointer_type = check_expr(checker, expr->as.call.args[0]);
+                    bool valid_pointer = is_raw_pointer_type(c, pointer_type);
+                    if (!valid_pointer && pointer_type != TYPE_ERROR) {
+                        diagnostic(c, expr->as.call.args[0]->token, "error", "E2166",
+                                   "ptr.deref requires a raw pointer.",
+                                   "Pass a value returned by ptr.address_of or ptr.address_of_mut.");
+                    }
+                    if (valid_pointer && checker->unsafe_depth == 0U) {
+                        diagnostic(c, expr->token, "error", "E2167",
+                                   "Raw pointer dereference is only allowed inside unsafe.",
+                                   "Place the dereference in an unsafe { ... } block.");
+                    }
+                    expr->type = valid_pointer ?
+                        ylang_type_pointer_element(c, pointer_type) : TYPE_ERROR;
                     return expr->type;
                 }
                 if (strcmp(name, "ptr.write") == 0) {
                     if (expr->as.call.count != 2U) {
                         diagnostic(c, expr->token, "error", "E2168",
-                                   "ptr.write expects a mutable pointer and an int value.",
+                                   "ptr.write expects a mutable pointer and a matching value.",
                                    "Use ptr.write(pointer, value).");
-                    } else {
-                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
-                        YType value_type = check_expr(checker, expr->as.call.args[1]);
-                        if (pointer_type != TYPE_MUT_RAW_PTR_INT && pointer_type != TYPE_ERROR)
-                            diagnostic(c, expr->as.call.args[0]->token, "error", "E2168",
-                                       "ptr.write requires a mutable int raw pointer.",
-                                       "Create the pointer with ptr.address_of_mut.");
-                        if (value_type != TYPE_INT && value_type != TYPE_ERROR)
-                            diagnostic(c, expr->as.call.args[1]->token, "error", "E2168",
-                                       "ptr.write requires an int value.",
-                                       "Pass an int value to the pointer.");
-                        if (pointer_type != TYPE_ERROR && checker->unsafe_depth == 0U)
-                            diagnostic(c, expr->token, "error", "E2167",
-                                       "Raw pointer writes are only allowed inside unsafe.",
-                                       "Place the write in an unsafe { ... } block.");
+                        expr->type = TYPE_ERROR;
+                        return expr->type;
                     }
-                    expr->type = TYPE_VOID;
+                    Expr *pointer_arg = expr->as.call.args[0];
+                    Expr *value_arg = expr->as.call.args[1];
+                    YType pointer_type = check_expr(checker, pointer_arg);
+                    YType value_type = check_expr(checker, value_arg);
+                    bool valid_pointer = is_raw_pointer_type(c, pointer_type);
+                    bool valid = valid_pointer &&
+                                 ylang_type_pointer_is_mutable(c, pointer_type);
+                    YType pointee = valid_pointer ?
+                        ylang_type_pointer_element(c, pointer_type) : TYPE_ERROR;
+                    if (!valid && pointer_type != TYPE_ERROR) {
+                        diagnostic(c, pointer_arg->token, "error", "E2168",
+                                   "ptr.write requires a mutable raw pointer.",
+                                   "Create it with ptr.address_of_mut and do not convert away its mutability.");
+                    }
+                    if (value_type == TYPE_NULL && is_raw_pointer_type(c, pointee)) {
+                        value_type = pointee;
+                        value_arg->type = pointee;
+                    } else if (is_pointer_compatible(c, pointee, value_type) &&
+                               pointee != value_type) {
+                        value_type = pointee;
+                        value_arg->type = pointee;
+                    }
+                    if (valid_pointer && value_type != TYPE_ERROR &&
+                        value_type != pointee) {
+                        diagnostic(c, value_arg->token, "error", "E2168",
+                                   "ptr.write value type must exactly match the pointer's pointee type.",
+                                   "Pass a value with the same type as the pointer target.");
+                        valid = false;
+                    } else if (value_type == TYPE_ERROR) {
+                        valid = false;
+                    }
+                    if (valid_pointer && checker->unsafe_depth == 0U) {
+                        diagnostic(c, expr->token, "error", "E2167",
+                                   "Raw pointer writes are only allowed inside unsafe.",
+                                   "Place the write in an unsafe { ... } block.");
+                    }
+                    expr->type = valid ? TYPE_VOID : TYPE_ERROR;
                     return expr->type;
                 }
                 if (strcmp(name, "ptr.offset") == 0) {
@@ -1568,26 +1613,25 @@ static YType check_expr(Checker *checker, Expr *expr)
                         diagnostic(c, expr->token, "error", "E2169",
                                    "ptr.offset expects a raw pointer and an int offset.",
                                    "Use ptr.offset(pointer, count).");
-                    } else {
-                        YType pointer_type = check_expr(checker, expr->as.call.args[0]);
-                        YType offset_type = check_expr(checker, expr->as.call.args[1]);
-                        bool valid_pointer_type = pointer_type == TYPE_RAW_PTR_INT ||
-                                                  pointer_type == TYPE_MUT_RAW_PTR_INT;
-                        if ((!valid_pointer_type && pointer_type != TYPE_ERROR) ||
-                            (offset_type != TYPE_INT && offset_type != TYPE_ERROR)) {
-                            diagnostic(c, expr->token, "error", "E2169",
-                                       "ptr.offset requires an int raw pointer and int offset.",
-                                       "Use ptr.offset(pointer, count).");
-                        }
-                        if (valid_pointer_type && checker->unsafe_depth == 0U) {
-                            diagnostic(c, expr->token, "error", "E2170",
-                                       "Raw pointer offset is only allowed inside unsafe.",
-                                       "Place ptr.offset(...) inside unsafe { ... } and keep the result within the same object or one-past it.");
-                        }
-                        expr->type = pointer_type;
+                        expr->type = TYPE_ERROR;
                         return expr->type;
                     }
-                    expr->type = TYPE_ERROR;
+                    YType pointer_type = check_expr(checker, expr->as.call.args[0]);
+                    YType offset_type = check_expr(checker, expr->as.call.args[1]);
+                    bool valid_pointer = is_raw_pointer_type(c, pointer_type);
+                    bool valid = valid_pointer && offset_type == TYPE_INT;
+                    if ((!valid_pointer && pointer_type != TYPE_ERROR) ||
+                        (offset_type != TYPE_INT && offset_type != TYPE_ERROR)) {
+                        diagnostic(c, expr->token, "error", "E2169",
+                                   "ptr.offset requires a raw pointer and an int offset.",
+                                   "Use ptr.offset(pointer, count).");
+                    }
+                    if (valid_pointer && checker->unsafe_depth == 0U) {
+                        diagnostic(c, expr->token, "error", "E2170",
+                                   "Raw pointer offset is only allowed inside unsafe.",
+                                   "Place ptr.offset(...) inside unsafe { ... } and keep the result within the same object or one-past it.");
+                    }
+                    expr->type = valid ? pointer_type : TYPE_ERROR;
                     return expr->type;
                 }
             }
@@ -2107,13 +2151,13 @@ static YType check_expr(Checker *checker, Expr *expr)
                 checker->allow_array_name = previous_allow_array;
                 if (i >= shared || arg_type == TYPE_ERROR) continue;
                 VarDecl *param = function->params[i];
-                if (arg_type == TYPE_NULL && is_raw_pointer_type(param->type)) {
+                if (arg_type == TYPE_NULL && is_raw_pointer_type(c, param->type)) {
                     arg_type = param->type;
                     arg->type = param->type;
-                }
-                if (param->type == TYPE_RAW_PTR_INT && arg_type == TYPE_MUT_RAW_PTR_INT) {
-                    arg_type = TYPE_RAW_PTR_INT;
-                    arg->type = TYPE_RAW_PTR_INT;
+                } else if (is_pointer_compatible(c, param->type, arg_type) &&
+                           param->type != arg_type) {
+                    arg_type = param->type;
+                    arg->type = param->type;
                 }
                 if (is_fixed_integer_type(param->type) &&
                     (arg->kind == EXPR_INT || arg->kind == EXPR_UNARY) &&
@@ -2489,13 +2533,13 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     }
                     init_type = var->type;
                 }
-                if (init_type == TYPE_NULL && is_raw_pointer_type(var->type)) {
+                if (init_type == TYPE_NULL && is_raw_pointer_type(c, var->type)) {
                     init_type = var->type;
                     var->initializer->type = var->type;
-                } else if (var->type == TYPE_RAW_PTR_INT &&
-                           init_type == TYPE_MUT_RAW_PTR_INT) {
-                    init_type = TYPE_RAW_PTR_INT;
-                    var->initializer->type = TYPE_RAW_PTR_INT;
+                } else if (is_pointer_compatible(c, var->type, init_type) &&
+                           var->type != init_type) {
+                    init_type = var->type;
+                    var->initializer->type = var->type;
                 }
                 if (init_type != TYPE_ERROR && init_type != var->type) {
                     char suggestion[256];
@@ -2533,11 +2577,7 @@ static void check_stmt(Checker *checker, Stmt *stmt)
         case STMT_PRINT:
             for (size_t i = 0; i < stmt->as.print.count; i++) {
                 YType type = check_expr(checker, stmt->as.print.args[i]);
-                if (type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT) {
-                    diagnostic(c, stmt->as.print.args[i]->token, "error", "E2170",
-                               "Raw pointer values cannot be printed directly.",
-                               "Dereference the pointer inside unsafe to print its int value.");
-                } else if (type == TYPE_VOID) {
+                if (type == TYPE_VOID) {
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2050",
                                "print() cannot print a void expression.",
                                "Print a value or change the function to return one.");
@@ -2549,7 +2589,8 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2079",
                                "print() does not format struct values directly.",
                                "Print individual fields or add an explicit formatting function.");
-                } else if (ylang_type_is_composite(c, type)) {
+                } else if (ylang_type_is_composite(c, type) &&
+                           !ylang_type_is_raw_pointer(c, type)) {
                     diagnostic(c, stmt->as.print.args[i]->token, "error", "E2079",
                                "print() does not format composite values directly.",
                                "Print individual tuple elements or formatted values instead.");
@@ -2894,13 +2935,13 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     fit_fixed_integer_literal(c, stmt->as.return_value, expected)) {
                     actual = expected;
                 }
-                if (actual == TYPE_NULL && is_raw_pointer_type(expected)) {
+                if (actual == TYPE_NULL && is_raw_pointer_type(c, expected)) {
                     actual = expected;
                     stmt->as.return_value->type = expected;
-                }
-                if (expected == TYPE_RAW_PTR_INT && actual == TYPE_MUT_RAW_PTR_INT) {
-                    actual = TYPE_RAW_PTR_INT;
-                    stmt->as.return_value->type = TYPE_RAW_PTR_INT;
+                } else if (is_pointer_compatible(c, expected, actual) &&
+                           expected != actual) {
+                    actual = expected;
+                    stmt->as.return_value->type = expected;
                 }
                 if (expected == TYPE_VOID) {
                     diagnostic(c, stmt->token, "error", "E2054",

@@ -318,15 +318,17 @@ static YType parse_type_impl(Parser *p)
         return ylang_type_make_tuple(p->compiler, elements, count);
     }
     if (match(p, TOKEN_STAR)) {
+        Token pointer_token = p->previous;
         bool mutable_pointer = match(p, TOKEN_MUT);
         YType pointee = parse_type(p);
-        if (pointee != TYPE_INT) {
-            diagnostic(p->compiler, p->previous, "error", "E2163",
-                       "Raw pointers are currently supported only for int.",
-                       "Use *int or *mut int.");
+        if (pointee == TYPE_ERROR) return TYPE_ERROR;
+        if (!ylang_type_is_valid_raw_pointer_target(p->compiler, pointee)) {
+            diagnostic(p->compiler, pointer_token, "error", "E2163",
+                       "A raw pointer cannot target void, null, owned values, or types containing owned storage.",
+                       "Point to a storable scalar, enum, struct, tuple, or another raw pointer.");
             return TYPE_ERROR;
         }
-        return mutable_pointer ? TYPE_MUT_RAW_PTR_INT : TYPE_RAW_PTR_INT;
+        return ylang_type_make_raw_pointer(p->compiler, pointee, mutable_pointer);
     }
     Token token = consume(p, TOKEN_IDENTIFIER,
         "Expected a type name such as 'int', 'fixed-width integer', 'float', 'bool', 'char', 'chr', 'byte', 'string', or 'void'.",
@@ -1650,6 +1652,50 @@ static EnumDecl *parse_enum(Parser *p, Token enum_token)
     return enumeration;
 }
 
+static void parser_validate_raw_pointer_targets(Compiler *compiler,
+                                                 YType type, Token token,
+                                                 unsigned depth)
+{
+    if (depth > 64U) return;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    if (!composite) return;
+
+    switch (composite->kind) {
+        case COMPOSITE_RAW_POINTER:
+            if (!ylang_type_is_valid_raw_pointer_target(
+                    compiler, composite->element)) {
+                diagnostic(compiler, token, "error", "E2163",
+                           "A raw pointer cannot target void, null, owned values, or types containing owned storage.",
+                           "Point to a storable scalar, enum, struct, tuple, or another raw pointer.");
+            }
+            /* A pointer may itself point to another pointer or a tuple that
+               contains pointers. Revalidate those nested types after any
+               recursively declared struct has finished collecting fields. */
+            parser_validate_raw_pointer_targets(compiler, composite->element,
+                                                token, depth + 1U);
+            break;
+        case COMPOSITE_TUPLE:
+            for (size_t i = 0; i < composite->element_count; i++) {
+                parser_validate_raw_pointer_targets(compiler,
+                    composite->elements[i], token, depth + 1U);
+            }
+            break;
+        case COMPOSITE_OPTION:
+        case COMPOSITE_SLICE:
+        case COMPOSITE_REFERENCE:
+        case COMPOSITE_DYNAMIC_ARRAY:
+            parser_validate_raw_pointer_targets(compiler, composite->element,
+                                                token, depth + 1U);
+            break;
+        case COMPOSITE_RESULT:
+            parser_validate_raw_pointer_targets(compiler, composite->element,
+                                                token, depth + 1U);
+            parser_validate_raw_pointer_targets(compiler, composite->second,
+                                                token, depth + 1U);
+            break;
+    }
+}
+
 static StructDecl *parse_struct(Parser *p, Token struct_token)
 {
     Token name_token = consume(p, TOKEN_IDENTIFIER,
@@ -1731,6 +1777,13 @@ static StructDecl *parse_struct(Parser *p, Token struct_token)
     }
     consume(p, TOKEN_RIGHT_BRACE, "Expected '}' after struct fields.",
             "Close the struct declaration with '}'.");
+    /* A self-pointer is parsed before the struct's remaining fields exist.
+       Revalidate pointer targets now that the full field list is available. */
+    for (size_t i = 0; i < structure->field_count; i++) {
+        StructField *field = structure->fields[i];
+        parser_validate_raw_pointer_targets(p->compiler, field->type,
+                                            field->token, 0U);
+    }
     (void)match(p, TOKEN_SEMICOLON);
     return structure;
 }

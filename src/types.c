@@ -102,30 +102,129 @@ bool ylang_type_is_tuple(Compiler *c, YType type)
     return composite && composite->kind == COMPOSITE_TUPLE;
 }
 
-bool ylang_type_contains_owned_storage(Compiler *c, YType type)
+static bool type_contains_owned_storage_inner(Compiler *c, YType type,
+                                               unsigned depth)
 {
+    if (depth > 64U) return true;
+    if (type == TYPE_OWNED_STRING) return true;
     CompositeType *composite = ylang_type_composite(c, type);
-    if (!composite) return type == TYPE_OWNED_STRING;
-    switch (composite->kind) {
-        case COMPOSITE_TUPLE:
-            for (size_t i = 0; i < composite->element_count; i++) {
-                if (ylang_type_contains_owned_storage(c, composite->elements[i]))
-                    return true;
-            }
-            return false;
-        case COMPOSITE_DYNAMIC_ARRAY:
-            return true;
-        case COMPOSITE_OPTION:
-        case COMPOSITE_RESULT:
-            if (ylang_type_contains_owned_storage(c, composite->element)) return true;
-            if (composite->kind == COMPOSITE_RESULT &&
-                ylang_type_contains_owned_storage(c, composite->second)) return true;
-            return false;
-        case COMPOSITE_SLICE:
-        case COMPOSITE_REFERENCE:
-            return false;
+    if (composite) {
+        switch (composite->kind) {
+            case COMPOSITE_TUPLE:
+                for (size_t i = 0; i < composite->element_count; i++) {
+                    if (type_contains_owned_storage_inner(
+                            c, composite->elements[i], depth + 1U)) return true;
+                }
+                return false;
+            case COMPOSITE_DYNAMIC_ARRAY:
+                return true;
+            case COMPOSITE_OPTION:
+            case COMPOSITE_RESULT:
+                if (type_contains_owned_storage_inner(
+                        c, composite->element, depth + 1U)) return true;
+                if (composite->kind == COMPOSITE_RESULT &&
+                    type_contains_owned_storage_inner(
+                        c, composite->second, depth + 1U)) return true;
+                return false;
+            case COMPOSITE_SLICE:
+            case COMPOSITE_REFERENCE:
+            case COMPOSITE_RAW_POINTER:
+                return false;
+        }
+    }
+    StructDecl *structure = find_struct_for_type(c, type);
+    if (structure) {
+        for (size_t i = 0; i < structure->field_count; i++) {
+            if (type_contains_owned_storage_inner(
+                    c, structure->fields[i]->type, depth + 1U)) return true;
+        }
     }
     return false;
+}
+
+bool ylang_type_contains_owned_storage(Compiler *c, YType type)
+{
+    return type_contains_owned_storage_inner(c, type, 0U);
+}
+
+YType ylang_type_make_raw_pointer(Compiler *compiler, YType pointee,
+                                  bool is_mutable)
+{
+    if (!compiler || !ylang_type_is_valid_raw_pointer_target(compiler, pointee))
+        return TYPE_ERROR;
+    for (size_t i = 0; i < compiler->composite_count; i++) {
+        CompositeType *existing = compiler->composites[i];
+        if (existing->kind == COMPOSITE_RAW_POINTER &&
+            existing->element == pointee &&
+            existing->is_mutable == is_mutable) return existing->type;
+    }
+    CompositeType *composite = arena_alloc(&compiler->arena, sizeof(*composite));
+    composite->kind = COMPOSITE_RAW_POINTER;
+    composite->element = pointee;
+    composite->is_mutable = is_mutable;
+    if (ylang_type_register_composite(compiler, composite) < 0) return TYPE_ERROR;
+    return composite->type;
+}
+
+bool ylang_type_is_raw_pointer(Compiler *compiler, YType type)
+{
+    if (type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT) return true;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    return composite && composite->kind == COMPOSITE_RAW_POINTER;
+}
+
+bool ylang_type_pointer_is_mutable(Compiler *compiler, YType type)
+{
+    if (type == TYPE_MUT_RAW_PTR_INT) return true;
+    if (type == TYPE_RAW_PTR_INT) return false;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    return composite && composite->kind == COMPOSITE_RAW_POINTER &&
+           composite->is_mutable;
+}
+
+YType ylang_type_pointer_element(Compiler *compiler, YType type)
+{
+    if (type == TYPE_RAW_PTR_INT || type == TYPE_MUT_RAW_PTR_INT) return TYPE_INT;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    return composite && composite->kind == COMPOSITE_RAW_POINTER ?
+           composite->element : TYPE_ERROR;
+}
+
+bool ylang_type_pointer_compatible(Compiler *compiler, YType target, YType source)
+{
+    if (!ylang_type_is_raw_pointer(compiler, target) ||
+        !ylang_type_is_raw_pointer(compiler, source)) return false;
+    if (target == source) return true;
+    return ylang_type_pointer_element(compiler, target) ==
+               ylang_type_pointer_element(compiler, source) &&
+           !ylang_type_pointer_is_mutable(compiler, target) &&
+           ylang_type_pointer_is_mutable(compiler, source);
+}
+
+bool ylang_type_is_valid_raw_pointer_target(Compiler *compiler, YType type)
+{
+    if (!compiler || type == TYPE_ERROR || type == TYPE_VOID ||
+        type == TYPE_NULL || type == TYPE_OWNED_STRING) return false;
+    if (ylang_type_contains_owned_storage(compiler, type)) return false;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    if (composite) {
+        return composite->kind == COMPOSITE_TUPLE ||
+               composite->kind == COMPOSITE_RAW_POINTER;
+    }
+    if (find_struct_for_type(compiler, type)) return true;
+    if (find_enum_for_type(compiler, type)) return true;
+    switch (type) {
+        case TYPE_INT: case TYPE_FLOAT: case TYPE_BOOL:
+        case TYPE_CHAR: case TYPE_CHR: case TYPE_STRING:
+        case TYPE_BORROWED_STRING: case TYPE_HTTP_TASK:
+        case TYPE_HTTP_STREAM: case TYPE_BYTE:
+        case TYPE_I8: case TYPE_I16: case TYPE_I32: case TYPE_I64:
+        case TYPE_U8: case TYPE_U16: case TYPE_U32: case TYPE_U64:
+        case TYPE_RAW_PTR_INT: case TYPE_MUT_RAW_PTR_INT:
+            return true;
+        default:
+            return false;
+    }
 }
 
 static void append_type_name(Compiler *compiler, YType type, StringBuilder *sb,
@@ -175,6 +274,10 @@ static void append_type_name(Compiler *compiler, YType type, StringBuilder *sb,
                 sb_append(sb, ", ");
                 append_type_name(compiler, composite->second, sb, depth + 1U);
                 sb_append(sb, ">");
+                break;
+            case COMPOSITE_RAW_POINTER:
+                sb_append(sb, composite->is_mutable ? "*mut " : "*");
+                append_type_name(compiler, composite->element, sb, depth + 1U);
                 break;
         }
         return;

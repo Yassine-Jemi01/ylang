@@ -60,6 +60,7 @@ static bool is_c_string_type(YType type)
 
 static const char *format_for_type(YType type)
 {
+    if (type >= TYPE_COMPOSITE_BASE) return "%p";
     switch (type) {
         case TYPE_INT: return "%lld";
         case TYPE_FLOAT: return "%.17g";
@@ -720,6 +721,13 @@ static void emit_fstring_expr(StringBuilder *sb, Expr *expr)
                     sb_append(&args, "(const char *)("); emit_expr(&args, embedded); sb_append(&args, ")");
                     break;
                 case TYPE_VOID: case TYPE_ERROR: break;
+                default:
+                    if (embedded->type >= TYPE_COMPOSITE_BASE) {
+                        sb_append(&args, "(const void *)(");
+                        emit_expr(&args, embedded);
+                        sb_append(&args, ")");
+                    }
+                    break;
             }
         }
     }
@@ -1303,31 +1311,84 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
             if (strcmp(expr->as.call.name, "ptr.address_of") == 0 ||
                 strcmp(expr->as.call.name, "ptr.address_of_mut") == 0) {
                 Expr *arg = expr->as.call.args[0];
-                VarDecl *source = arg && arg->kind == EXPR_NAME ?
-                    arg->as.name.variable : NULL;
-                if (source) sb_appendf(sb, "&%s", source->c_name);
-                else sb_append(sb, "((int64_t *)0)");
+                sb_append(sb, "&(");
+                emit_expr(sb, arg);
+                sb_append(sb, ")");
                 break;
             }
             if (strcmp(expr->as.call.name, "ptr.deref") == 0) {
-                sb_append(sb, "(*(");
-                sb_append(sb, expr->as.call.args[0]->type == TYPE_MUT_RAW_PTR_INT ?
-                    "yl_mut_ptr_require_nonnull(" : "yl_ptr_require_nonnull(");
-                emit_expr(sb, expr->as.call.args[0]); sb_append(sb, ")))");
+                Expr *pointer = expr->as.call.args[0];
+                if (pointer->type >= TYPE_COMPOSITE_BASE) {
+                    sb_appendf(sb, "(*yl_raw_ptr_check_%u(", (unsigned)pointer->type);
+                    emit_expr(sb, pointer);
+                    sb_append(sb, ", \"null pointer dereference\"))");
+                } else {
+                    sb_append(sb, "(*(");
+                    sb_append(sb, pointer->type == TYPE_MUT_RAW_PTR_INT ?
+                        "yl_mut_ptr_require_nonnull(" : "yl_ptr_require_nonnull(");
+                    emit_expr(sb, pointer);
+                    sb_append(sb, ")))");
+                }
                 break;
             }
             if (strcmp(expr->as.call.name, "ptr.write") == 0) {
-                sb_append(sb, "(*(yl_mut_ptr_require_nonnull(");
-                emit_expr(sb, expr->as.call.args[0]);
-                sb_append(sb, ")) = "); emit_expr(sb, expr->as.call.args[1]); sb_append(sb, ")");
+                bool sequence = call_needs_sequence(expr);
+                Expr *pointer = expr->as.call.args[0];
+                Expr *value = expr->as.call.args[1];
+                if (sequence) {
+                    sb_append(sb, "(");
+                    emit_temp_assignment(sb, expr, "arg0", pointer);
+                    sb_append(sb, ", ");
+                    emit_temp_assignment(sb, expr, "arg1", value);
+                    sb_append(sb, ", ");
+                }
+                if (pointer->type >= TYPE_COMPOSITE_BASE) {
+                    sb_appendf(sb, "(*(yl_raw_ptr_check_%u(", (unsigned)pointer->type);
+                    if (sequence) emit_temp_name(sb, expr, "arg0");
+                    else emit_expr(sb, pointer);
+                    sb_append(sb, ", \"null pointer write\")) = ");
+                } else {
+                    sb_append(sb, "(*(yl_mut_ptr_require_nonnull(");
+                    if (sequence) emit_temp_name(sb, expr, "arg0");
+                    else emit_expr(sb, pointer);
+                    sb_append(sb, ")) = ");
+                }
+                if (sequence) emit_temp_name(sb, expr, "arg1");
+                else emit_expr(sb, value);
+                sb_append(sb, ")");
+                if (sequence) sb_append(sb, ")");
                 break;
             }
             if (strcmp(expr->as.call.name, "ptr.offset") == 0) {
+                bool sequence = call_needs_sequence(expr);
+                Expr *pointer = expr->as.call.args[0];
+                Expr *offset = expr->as.call.args[1];
+                if (sequence) {
+                    sb_append(sb, "(");
+                    emit_temp_assignment(sb, expr, "arg0", pointer);
+                    sb_append(sb, ", ");
+                    emit_temp_assignment(sb, expr, "arg1", offset);
+                    sb_append(sb, ", ");
+                }
                 sb_append(sb, "(");
-                sb_append(sb, expr->as.call.args[0]->type == TYPE_MUT_RAW_PTR_INT ?
-                    "yl_mut_ptr_require_nonnull_for_offset(" : "yl_ptr_require_nonnull_for_offset(");
-                emit_expr(sb, expr->as.call.args[0]);
-                sb_append(sb, ") + "); emit_expr(sb, expr->as.call.args[1]); sb_append(sb, ")");
+                if (pointer->type >= TYPE_COMPOSITE_BASE) {
+                    sb_appendf(sb, "yl_raw_ptr_check_%u(", (unsigned)pointer->type);
+                    if (sequence) emit_temp_name(sb, expr, "arg0");
+                    else emit_expr(sb, pointer);
+                    sb_append(sb, ", \"null pointer arithmetic\")");
+                } else {
+                    sb_append(sb, pointer->type == TYPE_MUT_RAW_PTR_INT ?
+                        "yl_mut_ptr_require_nonnull_for_offset(" :
+                        "yl_ptr_require_nonnull_for_offset(");
+                    if (sequence) emit_temp_name(sb, expr, "arg0");
+                    else emit_expr(sb, pointer);
+                    sb_append(sb, ")");
+                }
+                sb_append(sb, " + ");
+                if (sequence) emit_temp_name(sb, expr, "arg1");
+                else emit_expr(sb, offset);
+                sb_append(sb, ")");
+                if (sequence) sb_append(sb, ")");
                 break;
             }
             bool sequence = call_needs_sequence(expr);
@@ -1508,14 +1569,18 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                 sb_append(sb, "(strcmp("); emit_expr(sb, left); sb_append(sb, ", "); emit_expr(sb, right);
                 sb_append(sb, ") "); sb_append(sb, op == TOKEN_EQUAL_EQUAL ? "== 0)" : "!= 0)");
             } else if ((op == TOKEN_EQUAL_EQUAL || op == TOKEN_BANG_EQUAL) &&
-                       left->type >= TYPE_COMPOSITE_BASE) {
+                       left->type >= TYPE_COMPOSITE_BASE &&
+                       !expr->is_raw_pointer_comparison) {
                 /* Tuple equality is emitted by the constructor-free generated helper.
-                   The type id is encoded in the YType value even without compiler data. */
+                   Wrap the call: control-flow emission relies on binary expressions
+                   carrying their own parentheses. */
+                sb_append(sb, "(");
                 sb_appendf(sb, "%syl_tuple_eq_%u(",
                            op == TOKEN_BANG_EQUAL ? "!" : "",
                            (unsigned)left->type);
                 emit_expr(sb, left); sb_append(sb, ", ");
                 emit_expr(sb, right); sb_append(sb, ")");
+                sb_append(sb, ")");
             } else {
                 sb_append(sb, "("); emit_expr(sb, left); sb_append(sb, " ");
                 switch (op) {
@@ -1684,9 +1749,16 @@ static void emit_indent(FILE *out, unsigned indent)
     for (unsigned i = 0; i < indent; i++) fputs("    ", out);
 }
 
-static void emit_print_value(FILE *out, Expr *expr, unsigned indent)
+static void emit_print_value(FILE *out, Compiler *compiler, Expr *expr,
+                             unsigned indent)
 {
     emit_indent(out, indent);
+    if (ylang_type_is_raw_pointer(compiler, expr->type)) {
+        fputs("printf(\"%p\", (const void *)(", out);
+        emit_expr_to_file(out, expr);
+        fputs("));\\n", out);
+        return;
+    }
     switch (expr->type) {
         case TYPE_STRING:
         case TYPE_BORROWED_STRING:
@@ -1744,7 +1816,8 @@ static void emit_print_value(FILE *out, Expr *expr, unsigned indent)
     }
 }
 
-static void emit_fstring_print(FILE *out, Expr *expr, unsigned indent)
+static void emit_fstring_print(FILE *out, Compiler *compiler, Expr *expr,
+                               unsigned indent)
 {
     for (size_t i = 0; i < expr->as.fstring.count; i++) {
         FPart *part = &expr->as.fstring.parts[i];
@@ -1768,7 +1841,7 @@ static void emit_fstring_print(FILE *out, Expr *expr, unsigned indent)
                 if (formatted.data) fputs(formatted.data, out);
                 sb_destroy(&formatted);
             } else {
-                emit_print_value(out, part->expression, indent);
+                emit_print_value(out, compiler, part->expression, indent);
             }
         }
     }
@@ -2080,9 +2153,9 @@ static void emit_stmt(CodegenContext *ctx, Stmt *stmt, unsigned indent)
                     emit_indent(out, indent);
                     fprintf(out, "yl_release(%s);\n", temporary);
                 } else if (expr->kind == EXPR_FSTRING) {
-                    emit_fstring_print(out, expr, indent);
+                    emit_fstring_print(out, c, expr, indent);
                 } else {
-                    emit_print_value(out, expr, indent);
+                    emit_print_value(out, c, expr, indent);
                 }
             }
             emit_indent(out, indent); fputs("putchar('\\n');\n", out);
@@ -2272,6 +2345,7 @@ static bool codegen_equality_supported(Compiler *c, YType type, unsigned depth)
     if (depth > 64U) return false;
     if (type == TYPE_ERROR || type == TYPE_VOID) return false;
     if (ylang_type_is_struct(c, type)) return false;
+    if (ylang_type_is_raw_pointer(c, type)) return true;
     CompositeType *composite = ylang_type_composite(c, type);
     if (!composite) return true;
     if (composite->kind != COMPOSITE_TUPLE) return false;
@@ -2304,6 +2378,26 @@ static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
                 }
                 fputs("};\n\n", out);
                 break;
+            case COMPOSITE_RAW_POINTER: {
+                emit_type_definition_dfs(c, out, composite->element,
+                                         struct_state, composite_state);
+                if (composite->element == TYPE_STRING ||
+                    composite->element == TYPE_BORROWED_STRING) {
+                    if (composite->is_mutable)
+                        fprintf(out, "typedef const char **%s;\n\n",
+                                composite->c_name);
+                    else
+                        fprintf(out, "typedef const char * const *%s;\n\n",
+                                composite->c_name);
+                } else if (composite->is_mutable) {
+                    fprintf(out, "typedef %s *%s;\n\n",
+                            c_base_type(c, composite->element), composite->c_name);
+                } else {
+                    fprintf(out, "typedef const %s *%s;\n\n",
+                            c_base_type(c, composite->element), composite->c_name);
+                }
+                break;
+            }
             case COMPOSITE_DYNAMIC_ARRAY:
                 /* Array<int> is represented by an owning int64_t handle. */
                 break;
@@ -2359,13 +2453,31 @@ static void append_tuple_equality_expr(StringBuilder *sb, Compiler *c,
     }
 }
 
+static void emit_raw_pointer_helpers(Compiler *c, FILE *out)
+{
+    for (size_t i = 0; i < c->composite_count; i++) {
+        CompositeType *composite = c->composites[i];
+        if (composite->kind != COMPOSITE_RAW_POINTER) continue;
+        fprintf(out,
+                "static inline %s yl_raw_ptr_check_%u(%s pointer, "
+                "const char *operation) {\n"
+                "    if (!pointer) yl_runtime_error(operation);\n"
+                "    return pointer;\n"
+                "}\n",
+                composite->c_name, (unsigned)composite->type,
+                composite->c_name);
+    }
+    if (c->composite_count) fputc('\n', out);
+}
+
 bool generate_c(Compiler *c, const char *path)
 {
     /* Do not emit fake C layouts for composite kinds that lack a complete
        parser, semantic, runtime, ownership, and code-generation path. */
     for (size_t i = 0; i < c->composite_count; i++) {
         CompositeType *composite = c->composites[i];
-        if (composite->kind == COMPOSITE_TUPLE) continue;
+        if (composite->kind == COMPOSITE_TUPLE ||
+            composite->kind == COMPOSITE_RAW_POINTER) continue;
         if (composite->kind == COMPOSITE_DYNAMIC_ARRAY &&
             composite->element == TYPE_INT) continue;
         fprintf(stderr,
@@ -2400,6 +2512,7 @@ bool generate_c(Compiler *c, const char *path)
     }
     for (size_t i = 0; i < c->composite_count; i++) {
         CompositeType *composite = c->composites[i];
+        if (composite->kind == COMPOSITE_RAW_POINTER) continue;
         fprintf(out, "typedef struct %s %s;\n",
                 composite->c_name, composite->c_name);
     }
@@ -2418,6 +2531,7 @@ bool generate_c(Compiler *c, const char *path)
     }
     free(struct_state);
     free(composite_state);
+    emit_raw_pointer_helpers(c, out);
     for (size_t i = 0; i < c->composite_count; i++) {
         CompositeType *composite = c->composites[i];
         if (composite->kind != COMPOSITE_TUPLE ||
