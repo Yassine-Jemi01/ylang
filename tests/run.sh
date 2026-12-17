@@ -678,6 +678,144 @@ if ./build/ylang check build/raw-pointer-write-mismatched-value.yl > build/raw-p
 fi
 grep -Fq "ptr.write value type must exactly match the pointer's pointee type." build/raw-pointer-write-mismatched-value.out
 
+# Raw pointer intrinsic arguments retain YLang's left-to-right evaluation order.
+cat > build/raw-pointer-argument-order.yl <<'EOF'
+fn *mut int pointer_identity(pointer: *mut int) {
+    print("pointer");
+    return pointer;
+}
+fn int next_value() {
+    print("value");
+    return 99;
+}
+fn int next_offset() {
+    print("offset");
+    return 0;
+}
+fn int main() {
+    mut value: int = 1;
+    let pointer: *mut int = ptr.address_of_mut(value);
+    unsafe {
+        ptr.write(pointer_identity(pointer), next_value());
+        let offset_pointer: *mut int = ptr.offset(pointer_identity(pointer), next_offset());
+        print(ptr.deref(offset_pointer));
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-argument-order.yl >/dev/null
+./build/ylang build build/raw-pointer-argument-order.yl -o build/raw-pointer-argument-order >/dev/null
+cat > build/raw-pointer-argument-order.expected <<'EOF'
+pointer
+value
+pointer
+offset
+99
+EOF
+./build/raw-pointer-argument-order > build/raw-pointer-argument-order.out
+diff -u build/raw-pointer-argument-order.expected build/raw-pointer-argument-order.out
+
+# Mutable pointers may be viewed as immutable, but never the reverse.
+cat > build/raw-pointer-mutability-conversion.yl <<'EOF'
+fn int main() {
+    mut value: int = 17;
+    let writable: *mut int = ptr.address_of_mut(value);
+    let readable: *int = writable;
+    unsafe {
+        if (ptr.deref(readable) != 17) { return 1; }
+        ptr.write(writable, 18);
+        if (ptr.deref(readable) != 18) { return 2; }
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-mutability-conversion.yl >/dev/null
+./build/ylang build build/raw-pointer-mutability-conversion.yl -o build/raw-pointer-mutability-conversion >/dev/null
+./build/raw-pointer-mutability-conversion
+
+cat > build/raw-pointer-write-readonly-reject.yl <<'EOF'
+fn int main() {
+    let value: int = 7;
+    let pointer: *int = ptr.address_of(value);
+    unsafe {
+        ptr.write(pointer, 8);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-write-readonly-reject.yl > build/raw-pointer-write-readonly-reject.out 2>&1; then
+    echo "FAIL: ptr.write accepted an immutable raw pointer" >&2
+    exit 1
+fi
+grep -Fq "ptr.write requires a mutable raw pointer." build/raw-pointer-write-readonly-reject.out
+
+cat > build/raw-pointer-address-immutable-reject.yl <<'EOF'
+fn int main() {
+    let value: int = 7;
+    let pointer: *mut int = ptr.address_of_mut(value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-address-immutable-reject.yl > build/raw-pointer-address-immutable-reject.out 2>&1; then
+    echo "FAIL: ptr.address_of_mut accepted an immutable source" >&2
+    exit 1
+fi
+grep -Fq "E2165" build/raw-pointer-address-immutable-reject.out
+
+# Each typed pointer helper traps null before dereference, write, or arithmetic.
+cat > build/raw-pointer-null-deref.yl <<'EOF'
+fn int main() {
+    let pointer: *mut i32 = null;
+    unsafe { print(ptr.deref(pointer)); }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-deref.yl -o build/raw-pointer-null-deref >/dev/null
+if ./build/raw-pointer-null-deref > build/raw-pointer-null-deref.out 2>&1; then
+    echo "FAIL: null raw pointer dereference did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer dereference" build/raw-pointer-null-deref.out
+
+cat > build/raw-pointer-null-write.yl <<'EOF'
+fn int main() {
+    let pointer: *mut i32 = null;
+    unsafe { ptr.write(pointer, i32(1)); }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-write.yl -o build/raw-pointer-null-write >/dev/null
+if ./build/raw-pointer-null-write > build/raw-pointer-null-write.out 2>&1; then
+    echo "FAIL: null raw pointer write did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer write" build/raw-pointer-null-write.out
+
+cat > build/raw-pointer-null-offset.yl <<'EOF'
+fn int main() {
+    let pointer: *i32 = null;
+    unsafe {
+        let offset_pointer: *i32 = ptr.offset(pointer, 0);
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-offset.yl -o build/raw-pointer-null-offset >/dev/null
+if ./build/raw-pointer-null-offset > build/raw-pointer-null-offset.out 2>&1; then
+    echo "FAIL: null raw pointer arithmetic did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer arithmetic" build/raw-pointer-null-offset.out
+
 # Fixed-width integer types use exact C representations and reject implicit narrowing.
 ./build/ylang check tests/fixed-width.yl >/dev/null
 ./build/ylang build tests/fixed-width.yl -o build/test-fixed-width >/dev/null
