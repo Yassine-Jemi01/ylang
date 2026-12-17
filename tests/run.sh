@@ -223,6 +223,14 @@ grep -q 'E2130' build/voice-invalid.out
 grep -q 'E2132' build/voice-invalid.out
 
 ./build/ylang check tests/tui-builtins.yl >/dev/null
+./build/ylang build tests/tui-builtins.yl -o build/tui-builtins-smoke >/dev/null
+./build/ylang emit-c tests/tui-builtins.yl -o build/tui-builtins-generated.c >/dev/null
+grep -q 'yl_tui_set_fg' build/tui-builtins-generated.c
+grep -q 'yl_tui_set_bg' build/tui-builtins-generated.c
+grep -q 'yl_tui_reset_style' build/tui-builtins-generated.c
+grep -q 'yl_tui_clear_line' build/tui-builtins-generated.c
+grep -q 'yl_tui_scroll' build/tui-builtins-generated.c
+grep -q 'yl_tui_bell' build/tui-builtins-generated.c
 ./build/ylang check examples/tui-menu.yl >/dev/null
 ./build/ylang build examples/tui-menu.yl -o build/tui-menu-smoke >/dev/null
 python3 tests/run_tui_integration.py
