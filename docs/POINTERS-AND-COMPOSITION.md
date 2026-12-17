@@ -58,7 +58,7 @@ The compiler interns pointer types by the pair `(pointee type, mutability)`, rat
 
 ### Null and operations
 
-`null` is valid for any raw pointer type when context determines the pointee type. It remains invalid for non-pointer values.
+`null` is valid for any raw pointer type when context determines the pointee type. It remains invalid for non-pointer values. Context is provided by a typed pointer binding, a pointer parameter, a pointer return type, a pointer comparison, or `ptr.write` when the pointee is itself a pointer. A tuple literal does not propagate the type of its eventual destination into individual elements: bind a null pointer to a typed local first, then place that local in the tuple.
 
 The initial API remains explicit and typed:
 
