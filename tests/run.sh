@@ -658,7 +658,7 @@ grep -Fq "E2163" build/raw-pointer-owned-target-reject.out
 # A struct that contains owned storage is not a valid raw-pointer target either.
 cat > build/raw-pointer-owned-struct-reject.yl <<'EOF'
 struct OwnedBox {
-    owned_string content;
+    Array<int> values;
 }
 fn void invalid_box(value: *OwnedBox) {
 }
