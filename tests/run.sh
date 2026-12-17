@@ -1016,7 +1016,7 @@ struct PointerOffsetCell {
     int value;
 }
 fn int main() {
-    let mut cell: PointerOffsetCell = PointerOffsetCell { value: 73 };
+    let mut cell: PointerOffsetCell = PointerOffsetCell(73);
     let pointer: *mut PointerOffsetCell = ptr.address_of_mut(cell);
     unsafe {
         let one_past: *mut PointerOffsetCell = ptr.offset(pointer, 1);
@@ -1300,7 +1300,7 @@ struct BorrowPoint {
     int y;
 }
 fn int main() {
-    let mut point: BorrowPoint = BorrowPoint { x: 3, y: 4 };
+    let mut point: BorrowPoint = BorrowPoint(3, 4);
     {
         let x_reference: &mut int = &mut point.x;
         *x_reference = 9;
