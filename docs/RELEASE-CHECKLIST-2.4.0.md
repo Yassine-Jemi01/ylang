@@ -43,9 +43,11 @@ This checklist governs the first stable YLang 2.4.0 release. It does not authori
 - [ ] Obtain explicit release authorization.
 - [ ] Merge the approved release PR to `main`, then tag and publish the exact tested commit.
 
-## Current evidence snapshot (not the final release candidate)
+## Last completed evidence snapshot (superseded; not the final release candidate)
 
-The documentation/source head `1a26dbc8abd947b032a02fd4e171cf7514253df2` passed GitHub Actions CI run [49806173097](https://github.com/Yassine-Jemi01/ylang/actions/runs/49806173097) (all 9 jobs), Nix Flake run [49806173239](https://github.com/Yassine-Jemi01/ylang/actions/runs/49806173239), and CircleCI build-and-test plus sanitizer statuses. These results validate that exact SHA only. Any subsequent source or documentation commit requires a fresh same-head verification.
+The earlier documentation/source head `1a26dbc8abd947b032a02fd4e171cf7514253df2` passed GitHub Actions CI run [49806173097](https://github.com/Yassine-Jemi01/ylang/actions/runs/49806173097), Nix Flake run [49806173239](https://github.com/Yassine-Jemi01/ylang/actions/runs/49806173239), and CircleCI build-and-test plus sanitizer statuses. Those results validate that exact SHA only and do not validate the later stabilization fixes, regression tests, or documentation updates.
+
+The current stabilization head before this checklist refresh is `6f0c8ba164b16a4397ec2bc9638aac7cefd81ec5`. Its GitHub Actions CI run [50139622127](https://github.com/Yassine-Jemi01/ylang/actions/runs/50139622127), Nix Flake run [50139621894](https://github.com/Yassine-Jemi01/ylang/actions/runs/50139621894), and CircleCI statuses are being re-run. This checklist refresh is itself a documentation change and requires fresh same-head verification after commit. Keep the corresponding validation boxes unchecked until those runs complete successfully.
 
 The integration attempt is tracked in [PR #149](https://github.com/Yassine-Jemi01/ylang/pull/149). It is Draft and currently has merge conflicts; do not merge it until those conflicts are resolved and the complete validation matrix passes.
 
