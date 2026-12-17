@@ -826,7 +826,9 @@ fn int main() {
     mut point: Point = Point(1, 2);
     let point_pointer: *mut Point = ptr.address_of_mut(point);
     unsafe {
+        print("stage-point-before-write");
         ptr.write(point_pointer, Point(9, 10));
+        print("stage-point-before-deref");
         let copied: Point = ptr.deref(point_pointer);
         print(copied.x, copied.y);
     }
@@ -835,11 +837,15 @@ fn int main() {
     mut inner: *mut int = ptr.address_of_mut(value);
     let outer: *mut *mut int = ptr.address_of_mut(inner);
     unsafe {
+        print("stage-nested-before-null-write");
         ptr.write(outer, null);
+        print("stage-nested-before-outer-deref");
         if (ptr.deref(outer) == null) {
             print("nested-null-ok");
         }
+        print("stage-nested-before-restore");
         ptr.write(outer, inner);
+        print("stage-nested-before-double-deref");
         print(ptr.deref(ptr.deref(outer)));
     }
 
@@ -854,6 +860,7 @@ EOF
 ./build/ylang check build/raw-pointer-nested-and-aggregate.yl >/dev/null
 ./build/ylang emit-c build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate.c
 grep -n -C 2 'yl_tuple_eq_' build/raw-pointer-nested-and-aggregate.c
+grep -n -C 2 'null pointer dereference\|null pointer write' build/raw-pointer-nested-and-aggregate.c
 ./build/ylang build build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate >/dev/null
 cat > build/raw-pointer-nested-and-aggregate.expected <<'EOF'
 9 10
@@ -861,8 +868,12 @@ nested-null-ok
 41
 tuple-pointer-equality-ok
 EOF
-./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out
-diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
+if ./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out 2>&1; then
+    diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
+else
+    cat build/raw-pointer-nested-and-aggregate.out
+    exit 1
+fi
 
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
