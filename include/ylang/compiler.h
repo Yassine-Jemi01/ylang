@@ -113,6 +113,8 @@ struct Expr {
     bool is_min_int;
     bool is_raw_pointer_comparison;
     bool is_mutable_borrow;
+    bool borrow_acquired;
+    VarDecl *borrowed_owner;
     size_t codegen_id;
     union {
         struct { Expr *right; Token op; } unary;
