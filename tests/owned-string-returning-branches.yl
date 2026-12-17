@@ -19,6 +19,16 @@ function main() -> int {
     }
     print(if_source);
 
+    let owned_string else_return_source = string.own("else-return");
+    if (true) {
+        print(else_return_source);
+    } else {
+        let owned_string discarded_else = move(else_return_source);
+        print(discarded_else);
+        return 0;
+    }
+    print(else_return_source);
+
     let owned_string while_source = string.own("while");
     while (false) {
         let owned_string discarded_while = move(while_source);
