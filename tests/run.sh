@@ -4911,3 +4911,39 @@ EOF
 ./build/ylang build build/write-through-struct-reference.yl -o build/write-through-struct-reference >/dev/null
 [ "$(./build/write-through-struct-reference)" = "8 9" ]
 
+
+# Replacing an owned binding releases the previous allocation and transfers
+# the replacement without copying or leaking either owner.
+cat > build/owned-string-replacement.yl <<'EOF'
+function main() -> int {
+    let mut owned_string current = string.own("old");
+    let owned_string replacement = string.own("new");
+    current = move(replacement);
+    print(current);
+    return 0;
+}
+EOF
+./build/ylang build build/owned-string-replacement.yl -o build/owned-string-replacement >/dev/null
+YLANG_MEMORY_STATS=1 ./build/owned-string-replacement > build/owned-string-replacement.out 2> build/owned-string-replacement.err
+printf 'new\n' > build/owned-string-replacement.expected
+diff -u build/owned-string-replacement.expected build/owned-string-replacement.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-replacement.err
+
+# Ownership can pass through a callee and return to the caller exactly once.
+cat > build/owned-string-forward-return.yl <<'EOF'
+function relay(owned_string value) -> owned_string {
+    return move(value);
+}
+function main() -> int {
+    let owned_string original = string.own("transferred");
+    let owned_string result = relay(move(original));
+    print(result);
+    return 0;
+}
+EOF
+./build/ylang build build/owned-string-forward-return.yl -o build/owned-string-forward-return >/dev/null
+YLANG_MEMORY_STATS=1 ./build/owned-string-forward-return > build/owned-string-forward-return.out 2> build/owned-string-forward-return.err
+printf 'transferred\n' > build/owned-string-forward-return.expected
+diff -u build/owned-string-forward-return.expected build/owned-string-forward-return.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-forward-return.err
+
