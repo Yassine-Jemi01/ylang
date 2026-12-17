@@ -833,7 +833,7 @@ fn int main() {
 
     mut value: int = 41;
     mut inner: *mut int = ptr.address_of_mut(value);
-    let outer: *mut (*mut int) = ptr.address_of_mut(inner);
+    let outer: *mut *mut int = ptr.address_of_mut(inner);
     unsafe {
         ptr.write(outer, null);
         if (ptr.deref(outer) == null) {
