@@ -54,7 +54,7 @@ INSTALLED_DOCS="$INSTALL_ROOT/usr/share/doc/ylang"
 required_docs=(
     CHANGELOG.md
     "CHANGELOG-$VERSION.md"
-    RELEASE-CHECKLIST-2.3.0.md
+    "RELEASE-CHECKLIST-$VERSION.md"
     POST-RELEASE-CHECKLIST-2.3.0.md
     JSON.md
     HTTP-STREAMING.md
