@@ -15,13 +15,13 @@ YLang is written in C17. It compiles `.yl` source files to C and uses GCC or Cla
 
 ## YLang 2.4
 
-YLang 2.4 is the current feature-complete development milestone. The language work has reached its planned scope; development is now focused on bug fixing, edge-case testing, platform reliability, YSPM, and YLanglings. Future additions will be small, independently tested improvements rather than large language redesigns.
+YLang 2.4 is the current development milestone, and its planned feature scope is now frozen. Work is focused on bug fixing, edge-case testing, platform reliability, YSPM, and YLanglings. Future additions will be small, independently tested improvements rather than large language redesigns. The milestone is in stabilization; this announcement does not itself publish a stable release.
 
 The 2.4 milestone includes:
 
 - A redesigned declaration syntax with explicit mutability and fixed-width integers.
 - Structs, unit enums, exhaustive `match`, tuples, and bounded arrays.
-- Scoped ownership and borrowing foundations, plus typed raw pointers in the documented unsafe subset.
+- Ownership and borrowing foundations, and the documented unsafe raw-pointer subset. See the roadmap for the exact implemented limits.
 - Standard-library modules for strings, files, JSON, HTTP, binary I/O, terminal UI, and more.
 - Optional GUI, game, and voice runtimes.
 - VS Code, Neovim, and Zed editor integrations.
@@ -87,7 +87,7 @@ On macOS, use Homebrew GNU Make (`gmake`) instead of the system BSD Make.
 
 ## Project status
 
-YLang 2.4 is in its stabilization phase. The current focus is correctness, regression coverage, packaging, learning materials, and documentation. Large features such as general-purpose generics, traits, and a complete lifetime system are not part of the current 2.4 scope unless explicitly documented as implemented.
+YLang 2.4 is in its stabilization phase. Its feature scope is frozen; the current focus is correctness, regression coverage, packaging, learning materials, and documentation. General-purpose generics, traits, and a complete lifetime system are not part of the current 2.4 scope.
 
 YLang does not claim Rust-level memory safety and is not a security sandbox. Programs run with the permissions of the user who launches them.
 
