@@ -155,6 +155,11 @@ struct VarDecl {
     bool is_compile_time_const; /* const declaration: initializer must be compile-time evaluable. */
     bool initialized;
     bool moved; /* True after ownership is explicitly transferred with move(name). */
+    VarDecl *borrowed_from; /* Owner held alive by this lexical reference binding. */
+    unsigned shared_borrows;
+    bool mutably_borrowed;
+    bool is_reference_binding;
+    bool is_mutable_reference;
     bool is_global;
     bool is_array;
     bool has_explicit_array_length;
