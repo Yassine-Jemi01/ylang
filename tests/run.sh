@@ -1166,12 +1166,14 @@ fn int main() {
     let reader: &int = &number;
     let writer: &mut int = &mut number;
     print(inspect(reader));
+    print(inspect(writer));
     print(increment(writer));
     return 0;
 }
 EOF
 ./build/ylang build build/reference-parameters.yl -o build/reference-parameters >/dev/null
 [ "$(./build/reference-parameters)" = "40
+40
 41" ]
 
 # A nested lexical scope releases its borrow, allowing the owner to be used again.
