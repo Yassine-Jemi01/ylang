@@ -297,15 +297,6 @@ static bool is_pointer_compatible(Compiler *compiler, YType target, YType source
     return ylang_type_pointer_compatible(compiler, target, source);
 }
 
-static VarDecl *addressable_root_variable(Expr *expression)
-{
-    if (!expression) return NULL;
-    if (expression->kind == EXPR_NAME) return expression->as.name.variable;
-    if (expression->kind == EXPR_MEMBER)
-        return addressable_root_variable(expression->as.member.target);
-    return NULL;
-}
-
 static bool is_string_type(YType type)
 {
     return type == TYPE_STRING || type == TYPE_BORROWED_STRING ||
@@ -1192,6 +1183,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                 bool comparable_string_pair = is_string_type(left) && is_string_type(right);
                 bool pointer_pair = is_raw_pointer_type(c, left) &&
                                     is_raw_pointer_type(c, right) && left == right;
+                expr->is_raw_pointer_comparison = pointer_pair;
                 bool tuple_pair = left == right && ylang_type_is_tuple(c, left) &&
                                   sema_equality_supported(c, left, 0U);
                 bool struct_pair = left == right && ylang_type_is_struct(c, left);
@@ -1517,7 +1509,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                     }
                     Expr *arg = expr->as.call.args[0];
                     YType arg_type = check_expr(checker, arg);
-                    VarDecl *source = addressable_root_variable(arg);
+                    VarDecl *source = sema_member_root_variable(arg);
                     bool mutable_pointer = strcmp(name, "ptr.address_of_mut") == 0;
                     if (arg_type == TYPE_ERROR) {
                         expr->type = TYPE_ERROR;

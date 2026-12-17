@@ -111,6 +111,7 @@ struct Expr {
     Token token;
     YType type;
     bool is_min_int;
+    bool is_raw_pointer_comparison;
     size_t codegen_id;
     union {
         struct { Expr *right; Token op; } unary;
