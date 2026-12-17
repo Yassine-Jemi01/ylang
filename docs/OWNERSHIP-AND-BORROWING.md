@@ -29,7 +29,7 @@ fn void update(value: &mut int) {
 - `&T` is a shared immutable borrow. Any number of shared borrows may coexist.
 - `&mut T` is an exclusive mutable borrow. It may not overlap any other borrow of the same place.
 - References may be dereferenced with `*reference`; writes through `*reference` require `&mut T`.
-- References are non-owning and do not extend the owner's lifetime.
+- References are non-owning and do not extend the owner's lifetime. Dereferencing a reference to owned storage yields a borrowed view; it cannot be copied into a new owner, returned as an owner, or passed to an owning parameter. Clone explicitly when a new owner is required.
 - Raw pointers remain a separate unsafe facility. Safe references do not inherit raw-pointer unsafety.
 
 ## Initial safety boundary
