@@ -2616,6 +2616,12 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                            "Fixed-size array length does not match its initializer.",
                            "Provide exactly the number of elements declared in the array type.");
             }
+            if (var->is_global &&
+                ylang_type_reference_element(c, var->type) != TYPE_ERROR) {
+                diagnostic(c, var->token, "error", "E2202",
+                           "References cannot be stored in global bindings.",
+                           "Keep references local to a function and store an owned value globally.");
+            }
             if (var->type == TYPE_VOID) {
                 diagnostic(c, var->token, "error", "E2005",
                            "A variable cannot have type void.",
@@ -3056,6 +3062,11 @@ static void check_stmt(Checker *checker, Stmt *stmt)
             break;
         case STMT_RETURN: {
             YType expected = checker->function->return_type;
+            if (ylang_type_reference_element(c, expected) != TYPE_ERROR) {
+                diagnostic(c, stmt->token, "error", "E2203",
+                           "Functions cannot return safe references in this stage.",
+                           "Return an owned value, or let the caller create a borrow from its own local value.");
+            }
             if (!stmt->as.return_value) {
                 if (expected != TYPE_VOID) {
                     char suggestion[192];
