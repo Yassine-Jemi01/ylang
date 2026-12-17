@@ -697,6 +697,12 @@ static const char *builtin_c_name(const char *name)
     if (strcmp(name, "tui.show_cursor") == 0) return "yl_tui_show_cursor";
     if (strcmp(name, "tui.sleep_ms") == 0) return "yl_tui_sleep_ms";
     if (strcmp(name, "tui.last_error") == 0) return "yl_tui_last_error";
+    if (strcmp(name, "tui.set_fg") == 0) return "yl_tui_set_fg";
+    if (strcmp(name, "tui.set_bg") == 0) return "yl_tui_set_bg";
+    if (strcmp(name, "tui.reset_style") == 0) return "yl_tui_reset_style";
+    if (strcmp(name, "tui.clear_line") == 0) return "yl_tui_clear_line";
+    if (strcmp(name, "tui.scroll") == 0) return "yl_tui_scroll";
+    if (strcmp(name, "tui.bell") == 0) return "yl_tui_bell";
     if (strcmp(name, "io.read_line") == 0) return "yl_read_line";
     if (strcmp(name, "io.read_file") == 0) return "yl_read_file";
     if (strcmp(name, "io.write_file") == 0) return "yl_write_file";
