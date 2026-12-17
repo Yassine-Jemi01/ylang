@@ -682,6 +682,44 @@ if ./build/ylang check build/raw-pointer-owned-array-reject.yl > build/raw-point
 fi
 grep -Fq "E2163" build/raw-pointer-owned-array-reject.out
 
+# Self-referential pointer fields are revalidated after all struct fields are known.
+cat > build/raw-pointer-self-owned-struct-reject.yl <<'EOF'
+struct OwnedNode {
+    *OwnedNode next;
+    Array<int> values;
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-self-owned-struct-reject.yl > build/raw-pointer-self-owned-struct-reject.out 2>&1; then
+    echo "FAIL: self-pointer bypassed the owning-field target restriction" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-self-owned-struct-reject.out
+
+# A self-referential non-owning node remains valid and usable.
+cat > build/raw-pointer-self-struct.yl <<'EOF'
+struct Node {
+    *Node next;
+    int value;
+}
+fn int main() {
+    mut first: Node = Node(null, 11);
+    mut second: Node = Node(null, 22);
+    let next_slot: *mut *Node = ptr.address_of_mut(first.next);
+    let second_pointer: *Node = ptr.address_of(second);
+    unsafe {
+        ptr.write(next_slot, second_pointer);
+        let linked_pointer: *Node = first.next;
+        let linked_node: Node = ptr.deref(linked_pointer);
+        print(linked_node.value);
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-self-struct.yl >/dev/null
+./build/ylang build build/raw-pointer-self-struct.yl -o build/raw-pointer-self-struct >/dev/null
+[ "$(./build/raw-pointer-self-struct)" = "22" ]
+
 # Address creation rejects temporaries rather than returning dangling pointers.
 cat > build/raw-pointer-temporary-address-reject.yl <<'EOF'
 fn int make_value() {
