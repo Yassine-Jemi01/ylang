@@ -1163,9 +1163,11 @@ fn int increment(value: &mut int) {
 }
 fn int main() {
     let mut number: int = 40;
-    let reader: &int = &number;
+    {
+        let reader: &int = &number;
+        print(inspect(reader));
+    }
     let writer: &mut int = &mut number;
-    print(inspect(reader));
     print(inspect(writer));
     print(increment(writer));
     return 0;
