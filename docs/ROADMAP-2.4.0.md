@@ -1,6 +1,8 @@
-# YLang 2.4 experimental-feature completion gate
+# YLang 2.4.0 — Stabilization and release gate
 
-YLang 2.4 is not ready for a stable release while repository features are still described as experimental, partial, unsupported on promised targets, or dependent on unverified backend behavior.
+**Feature scope frozen:** 17 December 2026. YLang 2.4 is now in its stabilization phase. Work is focused on bug fixes, edge-case coverage, platform reliability, YSPM, YLanglings, and documentation. This checklist tracks the remaining implementation, validation, and publication gates; freezing the feature scope does not itself make 2.4 a stable release.
+
+YLang 2.4 must not be published as stable while any required feature is partial, unsupported on a promised target, or dependent on unverified backend behavior.
 
 Each area must end in one of two states: **Promoted** (implementation, semantics, tests, documentation, packaging, and supported-platform behavior are complete and reviewed) or **Removed/deferred** (removed from the 2.4 release surface, claims corrected, and scheduled for a later release). Deleting the word experimental is not completion.
 
