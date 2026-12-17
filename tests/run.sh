@@ -4878,7 +4878,7 @@ cmp build/unicode-chr-nul.expected build/unicode-chr-nul.out
 
 # Mutable reference parameters are writable, including compound assignments.
 cat > build/write-through-reference-parameter.yl <<'EOF'
-fn int update(&mut int value) {
+fn int update(value: &mut int) {
     *value = 40;
     *value += 2;
     return 0;
