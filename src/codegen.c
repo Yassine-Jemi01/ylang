@@ -2541,7 +2541,8 @@ bool generate_c(Compiler *c, const char *path)
     }
     for (size_t i = 0; i < c->composite_count; i++) {
         CompositeType *composite = c->composites[i];
-        if (composite->kind == COMPOSITE_RAW_POINTER) continue;
+        if (composite->kind == COMPOSITE_RAW_POINTER ||
+            composite->kind == COMPOSITE_REFERENCE) continue;
         fprintf(out, "typedef struct %s %s;\n",
                 composite->c_name, composite->c_name);
     }
