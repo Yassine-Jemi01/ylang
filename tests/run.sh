@@ -1781,6 +1781,13 @@ printf 'old reinitialized\n' > build/owned-string-reinitialize-after-move.expect
 diff -u build/owned-string-reinitialize-after-move.expected build/owned-string-reinitialize-after-move.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-reinitialize-after-move.stderr
 
+# Returning branches do not leak moved-state into paths that continue.
+./build/ylang build tests/owned-string-returning-branches.yl -o build/test-owned-string-returning-branches >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-returning-branches > build/owned-string-returning-branches.stdout 2> build/owned-string-returning-branches.stderr
+printf 'no-else\nif-else\nif-else\nmatch\nmatch\n' > build/owned-string-returning-branches.expected
+diff -u build/owned-string-returning-branches.expected build/owned-string-returning-branches.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-returning-branches.stderr
+
 # Opt-in runtime allocation diagnostics: the default program output must stay unchanged.
 ./build/ylang build tests/memory-stats.yl -o build/test-memory-stats >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-memory-stats > build/memory-stats.stdout 2> build/memory-stats.stderr
