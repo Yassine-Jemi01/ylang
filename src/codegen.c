@@ -1572,12 +1572,15 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                        left->type >= TYPE_COMPOSITE_BASE &&
                        !expr->is_raw_pointer_comparison) {
                 /* Tuple equality is emitted by the constructor-free generated helper.
-                   The type id is encoded in the YType value even without compiler data. */
+                   Wrap the call: control-flow emission relies on binary expressions
+                   carrying their own parentheses. */
+                sb_append(sb, "(");
                 sb_appendf(sb, "%syl_tuple_eq_%u(",
                            op == TOKEN_BANG_EQUAL ? "!" : "",
                            (unsigned)left->type);
                 emit_expr(sb, left); sb_append(sb, ", ");
                 emit_expr(sb, right); sb_append(sb, ")");
+                sb_append(sb, ")");
             } else {
                 sb_append(sb, "("); emit_expr(sb, left); sb_append(sb, " ");
                 switch (op) {
