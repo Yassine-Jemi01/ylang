@@ -206,6 +206,15 @@ bool ylgui_draw_point(YlguiWindow *window, int x, int y,
     return true;
 }
 
+static bool ylgui_circle_point(SDL_Renderer *renderer, int x, int y)
+{
+    if (SDL_RenderDrawPoint(renderer, x, y) != 0) {
+        set_sdl_error("Could not draw circle");
+        return false;
+    }
+    return true;
+}
+
 static int ylgui_integer_sqrt(int64_t value)
 {
     int64_t low = 0;
@@ -245,14 +254,16 @@ bool ylgui_draw_circle(YlguiWindow *window, int center_x, int center_y, int radi
     int y = 0;
     int decision = 1 - radius;
     while (x >= y) {
-        (void)SDL_RenderDrawPoint(window->renderer, center_x + x, center_y + y);
-        (void)SDL_RenderDrawPoint(window->renderer, center_x + y, center_y + x);
-        (void)SDL_RenderDrawPoint(window->renderer, center_x - y, center_y + x);
-        (void)SDL_RenderDrawPoint(window->renderer, center_x - x, center_y + y);
-        (void)SDL_RenderDrawPoint(window->renderer, center_x - x, center_y - y);
-        (void)SDL_RenderDrawPoint(window->renderer, center_x - y, center_y - x);
-        (void)SDL_RenderDrawPoint(window->renderer, center_x + y, center_y - x);
-        (void)SDL_RenderDrawPoint(window->renderer, center_x + x, center_y - y);
+        if (!ylgui_circle_point(window->renderer, center_x + x, center_y + y) ||
+            !ylgui_circle_point(window->renderer, center_x + y, center_y + x) ||
+            !ylgui_circle_point(window->renderer, center_x - y, center_y + x) ||
+            !ylgui_circle_point(window->renderer, center_x - x, center_y + y) ||
+            !ylgui_circle_point(window->renderer, center_x - x, center_y - y) ||
+            !ylgui_circle_point(window->renderer, center_x - y, center_y - x) ||
+            !ylgui_circle_point(window->renderer, center_x + y, center_y - x) ||
+            !ylgui_circle_point(window->renderer, center_x + x, center_y - y)) {
+            return false;
+        }
         y++;
         if (decision <= 0) decision += 2 * y + 1;
         else {
