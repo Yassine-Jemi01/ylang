@@ -686,7 +686,7 @@ grep -Fq "E2163" build/raw-pointer-owned-array-reject.out
 cat > build/raw-pointer-self-owned-struct-reject.yl <<'EOF'
 struct OwnedNode {
     *OwnedNode next;
-    Array<int> values;
+    owned_string value;
 }
 fn int main() { return 0; }
 EOF
