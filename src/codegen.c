@@ -2393,16 +2393,16 @@ static void emit_type_definition_dfs(Compiler *c, FILE *out, YType type,
                     composite->element == TYPE_BORROWED_STRING ||
                     composite->element == TYPE_OWNED_STRING) {
                     if (composite->is_mutable)
-                        fprintf(out, "typedef const char **%s;\\n\\n",
+                        fprintf(out, "typedef const char **%s;\n\n",
                                 composite->c_name);
                     else
-                        fprintf(out, "typedef const char * const *%s;\\n\\n",
+                        fprintf(out, "typedef const char * const *%s;\n\n",
                                 composite->c_name);
                 } else if (composite->is_mutable) {
-                    fprintf(out, "typedef %s *%s;\\n\\n",
+                    fprintf(out, "typedef %s *%s;\n\n",
                             c_base_type(c, composite->element), composite->c_name);
                 } else {
-                    fprintf(out, "typedef const %s *%s;\\n\\n",
+                    fprintf(out, "typedef const %s *%s;\n\n",
                             c_base_type(c, composite->element), composite->c_name);
                 }
                 break;
