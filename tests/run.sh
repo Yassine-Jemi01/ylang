@@ -3718,7 +3718,7 @@ done
 # Fixed-size local arrays may own fresh values and explicit moves; reads are borrowed.
 ./build/ylang build tests/owned-string-array.yl -o build/test-owned-string-array >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-owned-string-array > build/owned-string-array.stdout 2> build/owned-string-array.stderr
-printf 'first moved third-item\n' > build/owned-string-array.expected
+printf 'first moved third-item\n5\n' > build/owned-string-array.expected
 diff -u build/owned-string-array.expected build/owned-string-array.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-array.stderr
 

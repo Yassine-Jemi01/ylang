@@ -6,5 +6,6 @@ fn int main() {
         owned_string.concat("third", "-item")
     ];
     print(values[0], values[1], values[2]);
+    print(string.length(values[0]));
     return 0;
 }

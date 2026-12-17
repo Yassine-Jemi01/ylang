@@ -347,7 +347,7 @@ static bool is_movable_string_type(YType type)
 static bool is_owned_temporary_expression(Expr *expr)
 {
     return expr && expr->type == TYPE_OWNED_STRING &&
-           expr->kind != EXPR_NAME;
+           expr->kind != EXPR_NAME && !expr->is_borrowed_value;
 }
 
 static void diagnose_lost_owned_temporary(Compiler *compiler, Expr *expr)
