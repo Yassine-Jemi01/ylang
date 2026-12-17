@@ -292,6 +292,38 @@ class CliStateTests(unittest.TestCase):
                 self.assertEqual(ylanglings.load_progress(), {"completed": []})
                 self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
 
+    def test_reset_rolls_back_exercise_when_progress_save_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "exercises"
+            root.mkdir()
+            (root / "starter").mkdir()
+            exercise = root / "exercise.yl"
+            starter = root / "starter" / "exercise.yl"
+            exercise.write_text("learner changes\\n", encoding="utf-8")
+            starter.write_text("original starter\\n", encoding="utf-8")
+            config = Path(directory) / "config"
+            progress_path = config / "progress.json"
+            with mock.patch.object(ylanglings, "ROOT", Path(directory)), mock.patch.object(
+                ylanglings, "EXERCISES", root
+            ), mock.patch.object(ylanglings, "CONFIG", config), mock.patch.object(
+                ylanglings, "PROGRESS", progress_path
+            ):
+                ylanglings.save_progress({"completed": [1]})
+                with mock.patch.object(
+                    ylanglings, "save_progress",
+                    side_effect=SystemExit("simulated progress write failure"),
+                ):
+                    with self.assertRaisesRegex(SystemExit, "simulated progress write failure"):
+                        ylanglings.command_reset(1, [{
+                            "title": "Reset fixture",
+                            "file": "exercise.yl",
+                            "starter": "starter/exercise.yl",
+                        }])
+                self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\\n")
+                self.assertEqual(ylanglings.load_progress(), {"completed": [1]})
+                self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
+                self.assertEqual(list(root.glob(".ylanglings-rollback-*.tmp")), [])
+
     def test_list_shows_core_and_optional_exercises(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
