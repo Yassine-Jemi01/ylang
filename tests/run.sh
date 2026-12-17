@@ -1215,6 +1215,49 @@ EOF
 [ "$(./build/borrow-scope-release)" = "12" ]
 
  
+# References to array indices, tuple elements, and struct fields preserve the tracked place.
+cat > build/borrow-indexed-and-composite-places.yl <<'EOF'
+struct BorrowPoint {
+    int x;
+    int y;
+}
+fn int main() {
+    let mut int values[] = [1, 2, 3];
+    let mut pair: (int, int) = (4, 5);
+    let mut BorrowPoint point = BorrowPoint(6, 7);
+    {
+        let element: &mut int = &mut values[1];
+        let tuple_value: &mut int = &mut pair.0;
+        let field_value: &mut int = &mut point.x;
+        *element = 20;
+        *tuple_value = 40;
+        *field_value = 60;
+    }
+    print(values[0], values[1], values[2]);
+    print(pair.0, pair.1, point.x, point.y);
+    return 0;
+}
+EOF
+./build/ylang build build/borrow-indexed-and-composite-places.yl -o build/borrow-indexed-and-composite-places >/dev/null
+[ "$(./build/borrow-indexed-and-composite-places)" = "1 20 3
+40 5 60 7" ]
+
+# Borrowing one indexed element conservatively locks the whole array owner.
+cat > build/borrow-indexed-owner-mutation-rejected.yl <<'EOF'
+fn int main() {
+    let mut int values[] = [1, 2, 3];
+    let reference: &int = &values[0];
+    values[1] = 9;
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/borrow-indexed-owner-mutation-rejected.yl > build/borrow-indexed-owner-mutation-rejected.out 2>&1; then
+    echo "FAIL: mutating an array owner while an indexed element was borrowed was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to a value while it is borrowed." build/borrow-indexed-owner-mutation-rejected.out
+
 # Branch and loop bodies release local borrows before the following statement.
 ./build/ylang build tests/borrow-control-flow-scope.yl -o build/borrow-control-flow-scope >/dev/null
 [ "$(./build/borrow-control-flow-scope)" = "10
