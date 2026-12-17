@@ -353,8 +353,8 @@ function DevelopmentSection() {
             number="04"
             icon={<FiCpu />}
             title="Ownership and binary I/O"
-            description="The C backend includes move-and-cleanup owned strings and synchronous byte-oriented file and buffer APIs. General borrowing and lifetime checking are not included."
-            meta="C BACKEND · OWNED STRINGS"
+            description="The C backend includes move-and-cleanup owned strings, conservative local lexical `&T` / `&mut T` references, and synchronous byte-oriented file and buffer APIs. Returned references and non-lexical lifetime analysis are not supported."
+            meta="C BACKEND · OWNERSHIP · LEXICAL REFERENCES"
           />
           <FeatureCard
             number="05"
@@ -401,7 +401,7 @@ function InstallSection() {
           <h2>From source to<br /><span>your first build.</span></h2>
           <p>Build the compiler, check a program, then produce a native executable. The repository includes the compiler, tests, and language documentation.</p>
           <a className="text-link" href={BOOK}>Follow the getting-started guide <FiArrowUpRight aria-hidden="true" /></a>
-          <div className="install-note"><span className="note-mark">i</span><p>The C17 backend is the only supported code-generation workflow. The native debugger CLI wrapper is supported on Linux (GDB) and macOS (LLDB); Windows interactive debugging remains unsupported, and VS Code launches the terminal workflow rather than a Debug Adapter Protocol session. GUI/Game2D and Voice checks cover Linux headless/mock lifecycles only. FFI remains partial and import-only. General borrowing/lifetimes, full Windows parity, NixOS runtime validation, full YSPM security, FFI exports/aggregates/callbacks/variadics, generalized pointers, generics/traits/impl, general dynamic collections, and general async/concurrency remain incomplete or deferred as recorded in the 2.4 roadmap.</p></div>
+          <div className="install-note"><span className="note-mark">i</span><p>The C17 backend is the only supported code-generation workflow. The native debugger CLI wrapper is supported on Linux (GDB) and macOS (LLDB); Windows interactive debugging remains unsupported, and VS Code launches the terminal workflow rather than a Debug Adapter Protocol session. GUI/Game2D and Voice checks cover Linux headless/mock lifecycles only. FFI remains partial and import-only. Non-lexical lifetime analysis and escaping references, full Windows parity, NixOS runtime validation, full YSPM security, FFI exports/aggregates/callbacks/variadics, generalized pointers, generics/traits/impl, general dynamic collections, and general async/concurrency remain incomplete or deferred as recorded in the 2.4 roadmap.</p></div>
         </div>
         <div className="install-panel">
           <div className="install-panel-heading">
