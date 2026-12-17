@@ -1767,6 +1767,13 @@ printf 'iteration\ninner\nouter\n' > build/owned-string-loop-cleanup.expected
 diff -u build/owned-string-loop-cleanup.expected build/owned-string-loop-cleanup.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-loop-cleanup.stderr
 
+# Replacing an owned value releases the previous allocation, including move assignment.
+./build/ylang build tests/owned-string-reassignment.yl -o build/test-owned-string-reassignment >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-reassignment > build/owned-string-reassignment.stdout 2> build/owned-string-reassignment.stderr
+printf 'second\\nsource\\n' > build/owned-string-reassignment.expected
+diff -u build/owned-string-reassignment.expected build/owned-string-reassignment.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-reassignment.stderr
+
 # Opt-in runtime allocation diagnostics: the default program output must stay unchanged.
 ./build/ylang build tests/memory-stats.yl -o build/test-memory-stats >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-memory-stats > build/memory-stats.stdout 2> build/memory-stats.stderr
