@@ -353,6 +353,39 @@ YType ylang_type_make_dynamic_array(Compiler *compiler, YType element)
     return composite->type;
 }
 
+YType ylang_type_make_reference(Compiler *compiler, YType referent,
+                                  bool is_mutable)
+{
+    if (!compiler || referent == TYPE_ERROR || referent == TYPE_VOID ||
+        referent == TYPE_NULL) return TYPE_ERROR;
+    for (size_t i = 0; i < compiler->composite_count; i++) {
+        CompositeType *existing = compiler->composites[i];
+        if (existing->kind == COMPOSITE_REFERENCE &&
+            existing->element == referent &&
+            existing->is_mutable == is_mutable) return existing->type;
+    }
+    CompositeType *composite = arena_alloc(&compiler->arena, sizeof(*composite));
+    composite->kind = COMPOSITE_REFERENCE;
+    composite->element = referent;
+    composite->is_mutable = is_mutable;
+    if (ylang_type_register_composite(compiler, composite) < 0) return TYPE_ERROR;
+    return composite->type;
+}
+
+YType ylang_type_reference_element(Compiler *compiler, YType type)
+{
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    return composite && composite->kind == COMPOSITE_REFERENCE
+        ? composite->element : TYPE_ERROR;
+}
+
+bool ylang_type_reference_is_mutable(Compiler *compiler, YType type)
+{
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    return composite && composite->kind == COMPOSITE_REFERENCE &&
+           composite->is_mutable;
+}
+
 const char *ylang_c_base_type(Compiler *compiler, YType type)
 {
     CompositeType *composite = ylang_type_composite(compiler, type);
