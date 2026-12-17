@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-The next development milestone is planned to focus on the LLVM backend; no LLVM completion is included in 2.3.0.
+YLang 2.4.0 is in stabilization; its feature scope was frozen on 17 December 2026. Work is limited to bug fixes, platform and edge-case validation, YSPM, YLanglings, and documentation/site quality. YLang 2.4.0 is not yet a stable release. See [the 2.4 changelog](docs/CHANGELOG-2.4.0.md) and [stabilization roadmap](docs/ROADMAP-2.4.0.md). LLVM remains outside the frozen 2.4 scope.
 
 
 All notable changes to YLang are documented here. This project follows semantic versioning for future releases.
