@@ -105,8 +105,11 @@ module.exports = grammar({
 
     _type: $ => choice(
       $.primitive_type, $.type_identifier,
-      $.array_type, $.qualified_type
+      $.array_type, $.qualified_type,
+      $.reference_type, $.raw_pointer_type
     ),
+    reference_type: $ => seq("&", optional("mut"), $._type),
+    raw_pointer_type: $ => seq("*", optional("mut"), $._type),
     primitive_type: $ => choice(
       "int", "float", "bool", "char", "byte", "string",
       "borrowed_string", "owned_string", "void", "http_task", "http_stream"
@@ -139,7 +142,7 @@ module.exports = grammar({
       $.boolean
     ),
     assignment_expression: $ => prec.right(1, seq(
-      field("left", choice($.identifier, $.member_expression, $.index_expression)),
+      field("left", choice($.identifier, $.member_expression, $.index_expression, $.unary_expression)),
       field("operator", choice("=", "+=", "-=", "*=", "/=")),
       field("right", $._expression)
     )),
@@ -164,7 +167,11 @@ module.exports = grammar({
         ))
       ));
     },
-    unary_expression: $ => prec(13, seq(choice("!", "-", "~", "not"), $._expression)),
+    unary_expression: $ => prec(13, seq(
+      choice("!", "-", "~", "not", "&", "*"),
+      optional("mut"),
+      $._expression
+    )),
     await_expression: $ => prec(13, seq("await", $._expression)),
     call_expression: $ => prec(14, seq(
       field("function", choice($.identifier, $.member_expression, $.qualified_identifier)),
