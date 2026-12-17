@@ -1438,7 +1438,15 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
         }
         case EXPR_UNARY: {
             TokenType op = expr->as.unary.op.type;
-            if (op == TOKEN_AWAIT) {
+            if (op == TOKEN_AMPERSAND) {
+                sb_append(sb, "(&(");
+                emit_expr(sb, expr->as.unary.right);
+                sb_append(sb, "))");
+            } else if (op == TOKEN_STAR) {
+                sb_append(sb, "(*(");
+                emit_expr(sb, expr->as.unary.right);
+                sb_append(sb, "))");
+            } else if (op == TOKEN_AWAIT) {
                 sb_append(sb, "yl_http_await((int64_t)(");
                 emit_expr(sb, expr->as.unary.right);
                 sb_append(sb, "))");
