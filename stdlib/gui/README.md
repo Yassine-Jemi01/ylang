@@ -12,6 +12,8 @@ The optional GUI runtime is a small SDL2-backed C library.
 - `ylgui_draw_line(window, x1, y1, x2, y2, r, g, b)` — draw a line.
 - `ylgui_draw_outline_rect(window, x, y, width, height, r, g, b)` — draw a rectangle outline.
 - `ylgui_draw_point(window, x, y, r, g, b)` — draw one pixel.
+- `ylgui_draw_circle(window, center_x, center_y, radius, r, g, b)` — draw an outline circle.
+- `ylgui_fill_circle(window, center_x, center_y, radius, r, g, b)` — draw a filled circle.
 - `ylgui_present(window)` — present the frame.
 - `ylgui_window_destroy(window)` — release the window and renderer.
 - `ylgui_last_error()` — retrieve a readable error message.
