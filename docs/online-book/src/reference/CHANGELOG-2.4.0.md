@@ -85,7 +85,7 @@
 
 ## Deferred / not claimed complete
 
-- Promoted a conservative local lexical `&T` / `&mut T` reference subset with shared/exclusive borrow checks, reborrowing, synchronous reference parameters, and branch/loop/early-exit scope handling. Returned/stored/global/aggregate references, non-lexical lifetimes, disjoint-field analysis, and FFI references remain deferred ([#138](https://github.com/Yassine-Jemi01/ylang/issues/138)).
+- Beyond the promoted conservative local lexical `&T` / `&mut T` subset (shared/exclusive borrow checks, reborrowing, synchronous reference parameters, and branch/loop/early-exit scope handling), generalized borrowing remains deferred: returned/stored/global/aggregate references, non-lexical lifetimes, disjoint-field analysis, and FFI references are not supported ([#138](https://github.com/Yassine-Jemi01/ylang/issues/138)).
 - Full Windows platform parity and MSVC support ([#139](https://github.com/Yassine-Jemi01/ylang/issues/139)).
 - Verified Nix/NixOS build, install, and runtime behavior ([#140](https://github.com/Yassine-Jemi01/ylang/issues/140)).
 - Full YSPM dependency-resolution, repository, and upgrade lifecycle, including signing and rollback verification ([#141](https://github.com/Yassine-Jemi01/ylang/issues/141)).
