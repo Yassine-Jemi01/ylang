@@ -1495,6 +1495,21 @@ if ./build/ylang check build/replace-owned-through-reference.yl > build/replace-
 fi
 grep -Fq "Cannot replace owning storage through a reference yet." build/replace-owned-through-reference.out
 
+# References cannot be hidden inside nested tuple types.
+cat > build/nested-reference-storage-rejected.yl <<'EOF'
+fn int invalid(value: ((int, &int), bool)) {
+    return 0;
+}
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/nested-reference-storage-rejected.yl > build/nested-reference-storage-rejected.out 2>&1; then
+    echo "FAIL: nested reference inside tuple storage was accepted" >&2
+    exit 1
+fi
+grep -Fq "This type cannot currently be stored in a tuple." build/nested-reference-storage-rejected.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
