@@ -1448,6 +1448,24 @@ if ./build/ylang check build/mut-borrow-immutable-shared-parameter.yl > build/mu
 fi
 grep -Fq "Cannot mutably borrow an immutable binding." build/mut-borrow-immutable-shared-parameter.out
 
+# Copying a shared reference creates another tracked shared borrow.
+cat > build/copy-shared-reference.yl <<'EOF'
+fn int main() {
+    let value: int = 17;
+    let first: &int = &value;
+    {
+        let second: &int = first;
+        print(*second);
+    }
+    let third: &int = &value;
+    print(*first, *third);
+    return 0;
+}
+EOF
+./build/ylang build build/copy-shared-reference.yl -o build/copy-shared-reference >/dev/null
+[ "$(./build/copy-shared-reference)" = "17
+17 17" ]
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
