@@ -45,10 +45,10 @@ The current foundation deliberately rejects cases that require interprocedural o
 - A reference escaping the lexical scope of its source.
 - Reassigning a reference binding while it is live.
 - Borrowing through raw pointers or FFI boundaries.
-- Creating borrow expressions except as the initializer of a local reference binding.
+- Creating borrow expressions outside a local reference initializer or a synchronous function-call argument.
 - Reassigning or copying mutable reference bindings; explicit local reborrowing is a later milestone.
 
-Function parameters may use `&T` and `&mut T`. A mutable reference may be viewed as shared for a synchronous call expecting `&T`; the caller's exclusive binding remains live after the call. A call may not pass the same owner through overlapping exclusive reference parameters. Extern-C signatures do not accept YLang reference types in the first milestone.
+Function parameters may use `&T` and `&mut T`. Callers may pass an existing reference binding or borrow a local place directly (for example, `inspect(&value)` or `update(&mut value)`). Direct call-site borrows last only for the synchronous call. A mutable reference may be viewed as shared for a call expecting `&T`; the caller's exclusive binding remains live after the call. A call may not pass the same owner through overlapping exclusive reference parameters. Extern-C signatures do not accept YLang reference types in the first milestone.
 
 ## Borrow checking rules
 
