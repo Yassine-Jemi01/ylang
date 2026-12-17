@@ -426,6 +426,9 @@ fn int read_pointer(pointer: *int) {
 fn *int identity_pointer(pointer: *int) {
     return pointer;
 }
+fn *int expose_readonly(pointer: *mut int) {
+    return pointer;
+}
 fn *int empty_pointer() {
     return null;
 }
@@ -444,15 +447,19 @@ fn int main() {
     let mutable_pointer: *mut int = ptr.address_of_mut(value);
     let immutable_pointer: *int = mutable_pointer;
     let forwarded: *int = identity_pointer(immutable_pointer);
-    if (mutable_pointer == forwarded) {
-        print(read_pointer(forwarded));
+    let returned_readonly: *int = expose_readonly(mutable_pointer);
+    if (mutable_pointer == forwarded && mutable_pointer == returned_readonly) {
+        print(read_pointer(mutable_pointer));
+    }
+    if (mutable_pointer != null) {
+        print("non-null comparison");
     }
     return 0;
 }
 EOF
 ./build/ylang check build/raw-pointer-functions.yl >/dev/null
 ./build/ylang build build/raw-pointer-functions.yl -o build/raw-pointer-functions >/dev/null
-[ "$(./build/raw-pointer-functions)" = "$(printf 'null argument\nnull return\n41')" ]
+[ "$(./build/raw-pointer-functions)" = "$(printf 'null argument\nnull return\n41\nnon-null comparison')" ]
 
 cat > build/raw-pointer-mutability-reject.yl <<'EOF'
 fn void requires_mut(pointer: *mut int) {
