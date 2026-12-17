@@ -2584,7 +2584,7 @@ EOF
 ./build/ylang check build/switch-no-fallthrough.yl >/dev/null
 ./build/ylang build build/switch-no-fallthrough.yl -o build/test-switch-no-fallthrough >/dev/null
 ./build/test-switch-no-fallthrough > build/switch-no-fallthrough.out
-printf 'two\\nafter\\n' > build/switch-no-fallthrough.expected
+printf 'two\nafter\n' > build/switch-no-fallthrough.expected
 diff -u build/switch-no-fallthrough.expected build/switch-no-fallthrough.out
 
 # The public switch example must type-check, build, and execute as documented.
@@ -2728,7 +2728,7 @@ EOF
 ./build/ylang check build/switch-continue-flow.yl >/dev/null
 ./build/ylang build build/switch-continue-flow.yl -o build/test-switch-continue-flow >/dev/null
 ./build/test-switch-continue-flow > build/switch-continue-flow.out
-printf '42\\n' > build/switch-continue-flow.expected
+printf '42\n' > build/switch-continue-flow.expected
 diff -u build/switch-continue-flow.expected build/switch-continue-flow.out
 
 # break in a switch outside a loop is valid and cleans arm-local owned values.
