@@ -2565,6 +2565,28 @@ EOF
 printf 'two\neast\n1\n' > build/switch-basic.expected
 diff -u build/switch-basic.expected build/switch-basic.out
 
+# Switch arms terminate implicitly: no fallthrough, constant expressions are
+# accepted as labels, and default may appear before later case labels.
+cat > build/switch-no-fallthrough.yl <<'EOF'
+function main() -> int {
+    switch (2) {
+        case 1:
+            print("one");
+        default:
+            print("default");
+        case 1 + 1:
+            print("two");
+    }
+    print("after");
+    return 0;
+}
+EOF
+./build/ylang check build/switch-no-fallthrough.yl >/dev/null
+./build/ylang build build/switch-no-fallthrough.yl -o build/test-switch-no-fallthrough >/dev/null
+./build/test-switch-no-fallthrough > build/switch-no-fallthrough.out
+printf 'two\\nafter\\n' > build/switch-no-fallthrough.expected
+diff -u build/switch-no-fallthrough.expected build/switch-no-fallthrough.out
+
 # The public switch example must type-check, build, and execute as documented.
 ./build/ylang check examples/switch.yl >/dev/null
 ./build/ylang build examples/switch.yl -o build/test-switch-example >/dev/null
