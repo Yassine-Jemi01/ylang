@@ -3352,7 +3352,14 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     c->all_vars[j]->initialized = before[j];
                     c->all_vars[j]->moved = before_moved[j];
                 }
+                /* Match arms are independent lexical scopes even when their
+                   body is a single statement rather than an explicit block. */
+                Scope *outer_scope = checker->scope;
+                Scope *arm_scope = scope_new(c, outer_scope);
+                checker->scope = arm_scope;
                 check_stmt(checker, arm->body);
+                scope_release_borrows(arm_scope);
+                checker->scope = outer_scope;
                 if (!stmt_can_fallthrough(arm->body)) continue;
                 for (size_t j = 0; j < variable_count; j++) {
                     if (!has_fallthrough_arm) {

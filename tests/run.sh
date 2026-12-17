@@ -1178,6 +1178,26 @@ EOF
 40
 41" ]
 
+# Single-statement match arms each have their own lexical scope.
+# Reusing the same binding name in both arms is valid, and their borrows end
+# before the statement following match.
+cat > build/match-arm-borrow-scope.yl <<'EOF'
+enum BorrowChoice { First, Second }
+fn int main() {
+    let mut int value = 10;
+    let BorrowChoice choice = BorrowChoice.First;
+    match (choice) {
+        BorrowChoice.First -> let reference: &int = &value;
+        BorrowChoice.Second -> let reference: &int = &value;
+    }
+    value = 11;
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/match-arm-borrow-scope.yl -o build/match-arm-borrow-scope >/dev/null
+[ "$(./build/match-arm-borrow-scope)" = "11" ]
+
 # A nested lexical scope releases its borrow, allowing the owner to be used again.
 cat > build/borrow-scope-release.yl <<'EOF'
 fn int main() {
