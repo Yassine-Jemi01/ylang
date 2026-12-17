@@ -1479,6 +1479,22 @@ if ./build/ylang check build/global-reference-rejected.yl > build/global-referen
 fi
 grep -Fq "References cannot be stored in global bindings." build/global-reference-rejected.out
 
+# Replacing an owned string through a mutable reference is rejected until drop-aware assignment exists.
+cat > build/replace-owned-through-reference.yl <<'EOF'
+fn int main() {
+    let mut value: owned_string = string.own("old");
+    let reference: &mut owned_string = &mut value;
+    *reference = string.own("new");
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/replace-owned-through-reference.yl > build/replace-owned-through-reference.out 2>&1; then
+    echo "FAIL: owned storage replacement through a reference was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot replace owning storage through a reference yet." build/replace-owned-through-reference.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
