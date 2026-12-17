@@ -1069,8 +1069,8 @@ static YType check_expr(Checker *checker, Expr *expr)
             if (op == TOKEN_AMPERSAND) {
                 if (!checker->allow_borrow_expression) {
                     diagnostic(c, expr->token, "error", "E2193",
-                               "A borrow must initialize a local reference binding in this stage.",
-                               "Write 'let reference: &T = &value;' or 'let reference: &mut T = &mut value;'.");
+                               "A borrow expression requires a local reference initializer or synchronous call argument.",
+                               "Write 'let reference: &T = &value;', or pass '&value' to a function parameter of type '&T'.");
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
