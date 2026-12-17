@@ -1543,6 +1543,8 @@ grep -q 'ylgui_api_draw_rect' build/gui-generated.c
 grep -q 'ylgui_api_draw_line' build/gui-generated.c
 grep -q 'ylgui_api_draw_outline_rect' build/gui-generated.c
 grep -q 'ylgui_api_draw_point' build/gui-generated.c
+grep -q 'ylgui_api_draw_circle' build/gui-generated.c
+grep -q 'ylgui_api_fill_circle' build/gui-generated.c
 if ./build/ylang check tests/gui-type-error.yl > build/gui-type-error.out 2>&1; then
     echo "FAIL: GUI accepted a string for an integer color channel" >&2
     exit 1
