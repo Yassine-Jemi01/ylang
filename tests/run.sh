@@ -1227,6 +1227,37 @@ if ./build/ylang check build/duplicate-mutable-reference-arguments.yl > build/du
 fi
 grep -Fq "A function call cannot receive overlapping exclusive references." build/duplicate-mutable-reference-arguments.out
 
+# Shared references are read-only even when their owner is mutable.
+cat > build/write-through-shared-reference.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reference: &int = &value;
+    *reference = 11;
+    return 0;
+}
+EOF
+if ./build/ylang check build/write-through-shared-reference.yl > build/write-through-shared-reference.out 2>&1; then
+    echo "FAIL: write through a shared reference was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot write through a shared reference." build/write-through-shared-reference.out
+
+# Exclusive references are not copyable into another local binding.
+cat > build/copy-mutable-reference.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let first: &mut int = &mut value;
+    let second: &mut int = first;
+    print(*first, *second);
+    return 0;
+}
+EOF
+if ./build/ylang check build/copy-mutable-reference.yl > build/copy-mutable-reference.out 2>&1; then
+    echo "FAIL: mutable reference copy was accepted" >&2
+    exit 1
+fi
+grep -Fq "Mutable references cannot be copied into another binding." build/copy-mutable-reference.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
