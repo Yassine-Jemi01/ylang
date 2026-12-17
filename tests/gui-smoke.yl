@@ -14,6 +14,36 @@ function main() -> int {
         gui.shutdown();
         return 4;
     }
+    if (not gui.draw_line(0, 0, 63, 63, 255, 255, 255)) {
+        gui.close();
+        gui.shutdown();
+        return 1;
+    }
+    if (not gui.draw_outline_rect(4, 4, 56, 56, 80, 180, 220)) {
+        gui.close();
+        gui.shutdown();
+        return 1;
+    }
+    if (not gui.draw_point(32, 32, 255, 80, 80)) {
+        gui.close();
+        gui.shutdown();
+        return 1;
+    }
+    if (not gui.draw_circle(32, 32, 20, 255, 255, 0)) {
+        gui.close();
+        gui.shutdown();
+        return 1;
+    }
+    if (not gui.fill_circle(32, 32, 8, 20, 200, 120)) {
+        gui.close();
+        gui.shutdown();
+        return 1;
+    }
+    if (gui.draw_circle(32, 32, 0, 255, 255, 255)) {
+        gui.close();
+        gui.shutdown();
+        return 1;
+    }
     if (not gui.present()) {
         gui.close();
         gui.shutdown();

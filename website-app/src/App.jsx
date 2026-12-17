@@ -124,7 +124,7 @@ function Header() {
         </button>
         <nav className={`site-nav ${menuOpen ? 'site-nav--open' : ''}`} aria-label="Main navigation">
           <a href="#language" onClick={() => setMenuOpen(false)}>Language</a>
-          <a href="#preview" onClick={() => setMenuOpen(false)}>What’s included</a>
+          <a href="#preview" onClick={() => setMenuOpen(false)}>2.4 stabilization</a>
           <a href="#install" onClick={() => setMenuOpen(false)}>Get started</a>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
@@ -144,7 +144,7 @@ function Header() {
                   <a href={`${SITE}learn/reference/HTTP.html`}><FiCode /> HTTP & API requests <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}learn/reference/DEBUGGER.html`}><FiTerminal /> Debugger (experimental) <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`${SITE}learn/reference/DEBUGGER.html`}><FiTerminal /> Debugger CLI subset <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
                   <a href={`${SITE}learn/reference/CLI.html`}><FiTerminal /> CLI reference <FiArrowUpRight className="menu-external" /></a>
@@ -156,7 +156,13 @@ function Header() {
                   <a href={`${SITE}learn/reference/JSON.html`}><FiCode /> JSON support <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}learn/reference/CHANGELOG-2.3.0.html`}><FiLayers /> 2.3 release notes <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`${SITE}learn/reference/CHANGELOG-2.3.0.html`}><FiLayers /> 2.3 stable release notes <FiArrowUpRight className="menu-external" /></a>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className="resource-menu-item" asChild>
+                  <a href={`${SITE}learn/reference/CHANGELOG-2.4.0.html`}><FiLayers /> 2.4 development changelog <FiArrowUpRight className="menu-external" /></a>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className="resource-menu-item" asChild>
+                  <a href={`${SITE}learn/reference/ROADMAP-2.4.0.html`}><FiLayers /> 2.4 completion roadmap <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
@@ -312,56 +318,72 @@ function LanguageSection() {
 }
 
 
-function ExperimentalSection() {
+function DevelopmentSection() {
   return (
     <section className="section preview-section" id="preview">
       <div className="container">
         <div className="section-heading">
-          <p className="eyebrow"><span className="eyebrow-mark" /> 2.3 / RELEASED</p>
-          <h2>What’s included in 2.3.0.</h2>
-          <p>YLang 2.3.0 is now a stable release. These capabilities retain their documented experimental boundaries; read the guides before relying on them in production.</p>
+          <p className="eyebrow"><span className="eyebrow-mark" /> 2.4 / STABILIZATION</p>
+          <h2>More control. Clear boundaries.</h2>
+          <p>The planned YLang 2.4 feature scope is now frozen. Work is focused on bug fixes, edge cases, platform reliability, YSPM, and YLanglings. The stable 2.3.0 release remains available while 2.4 completes its stabilization and release checks.</p>
         </div>
         <div className="feature-grid preview-grid">
           <FeatureCard
             number="01"
-            icon={<FiLayers />}
-            title="HTTP and API requests"
-            description="Call HTTP/HTTPS endpoints with custom headers, request bodies, status codes, response headers, and bounded responses."
-            meta="EXPERIMENTAL · LIBCURL"
+            icon={<FiCheck />}
+            title="Explicit mutability"
+            description="Bindings declared with let are immutable by default. Use mut or let mut when reassignment is intended; immutable reassignment is rejected."
+            meta="LET · MUT · COMPILE-TIME CHECKS"
           />
           <FeatureCard
             number="02"
             icon={<FiCode />}
-            title="Async HTTP tasks"
-            description="Queue concurrent HTTP tasks, await their response bodies, or cancel requests before consuming the result."
-            meta="FIRST ASYNC SLICE"
+            title="Integer bitwise operators"
+            description="The C backend supports AND, OR, XOR, complement, and shifts with integer type checks, defined precedence, and checked shift counts."
+            meta="C BACKEND · INTEGER ONLY"
           />
           <FeatureCard
             number="03"
-            icon={<FiTerminal />}
-            title="Source-aware debugging"
-            description="Build with debug symbols and use GDB or LLDB with YLang source-line mappings from the command line."
-            meta="GDB · LLDB · CLI"
+            icon={<FiLayers />}
+            title="Structs and enums"
+            description="The documented subset includes typed structs, unit enums, and exhaustive matching. Payload variants, methods, and recursive by-value layouts are excluded."
+            meta="BOUNDED LANGUAGE SUBSET"
           />
           <FeatureCard
             number="04"
-            icon={<FiCode />}
-            title="JSON text API"
-            description="Parse, validate, inspect, escape, and format bounded JSON documents with native standard-library helpers."
-            meta="NATIVE JSON · 16 MiB LIMIT"
+            icon={<FiCpu />}
+            title="Ownership and binary I/O"
+            description="The C backend includes move-and-cleanup owned strings, conservative local lexical `&T` / `&mut T` references, and synchronous byte-oriented file and buffer APIs. Returned references and non-lexical lifetime analysis are not supported."
+            meta="C BACKEND · OWNERSHIP · LEXICAL REFERENCES"
           />
           <FeatureCard
             number="05"
+            icon={<FiCode />}
+            title="HTTP and JSON"
+            description="Use bounded libcurl HTTP tasks and pull streams alongside native JSON parsing and immutable raw-text builders. This is not general-purpose async/await."
+            meta="LIBCURL · JSON · BOUNDED TASKS"
+          />
+          <FeatureCard
+            number="06"
             icon={<FiMonitor />}
-            title="Measured tooling"
-            description="Run repeatable compile/runtime benchmarks, expand regression coverage, and use editor commands for diagnostics and debugging."
-            meta="BENCHMARKS · EDITORS"
+            title="GUI, Voice and editors"
+            description="The 2.4 test scope covers Linux SDL2 dummy-video GUI/Game2D and mock/headless Voice lifecycle paths. VS Code, Neovim and Tree-sitter integrations have defined tested surfaces; full Zed runtime packaging is deferred."
+            meta="HEADLESS TEST SCOPE · EDITOR TOOLING"
+          />
+          <FeatureCard
+            number="07"
+            icon={<FiTerminal />}
+            title="Native debugging"
+            description="Build with source-line directives, -O0, debug symbols and frame pointers, then launch GDB on Linux or LLDB on macOS. VS Code can start the same workflow in its integrated terminal."
+            meta="CLI WRAPPER · GDB / LLDB · NO DAP"
           />
         </div>
         <div className="preview-links">
-          <a className="text-link" href={SITE + 'learn/reference/HTTP.html'}>HTTP and async task guide <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/ROADMAP-2.4.0.html'}>2.4 completion roadmap <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.4.0.html'}>2.4 development changelog <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/HTTP.html'}>HTTP and streaming guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/JSON.html'}>JSON standard-library guide <FiArrowUpRight aria-hidden="true" /></a>
-          <a className="text-link" href={SITE + 'learn/reference/DEBUGGER.html'}>Debugger guide <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/DEBUGGER.html'}>Debugger CLI guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.3.0.html'}>YLang 2.3.0 release notes <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/SECURITY.html'}>Security model and HTTP defaults <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/PERFORMANCE.html'}>Performance benchmarks <FiArrowUpRight aria-hidden="true" /></a>
@@ -370,7 +392,6 @@ function ExperimentalSection() {
     </section>
   );
 }
-
 function InstallSection() {
   return (
     <section className="section install-section" id="install">
@@ -380,7 +401,7 @@ function InstallSection() {
           <h2>From source to<br /><span>your first build.</span></h2>
           <p>Build the compiler, check a program, then produce a native executable. The repository includes the compiler, tests, and language documentation.</p>
           <a className="text-link" href={BOOK}>Follow the getting-started guide <FiArrowUpRight aria-hidden="true" /></a>
-          <div className="install-note"><span className="note-mark">i</span><p>The default workflow uses the C backend. The NASM backend, GUI/Game2D APIs, and native Windows path are experimental.</p></div>
+          <div className="install-note"><span className="note-mark">i</span><p>The C17 backend is the only supported code-generation workflow. The native debugger CLI wrapper is supported on Linux (GDB) and macOS (LLDB); Windows interactive debugging remains unsupported, and VS Code launches the terminal workflow rather than a Debug Adapter Protocol session. GUI/Game2D and Voice checks cover Linux headless/mock lifecycles only. FFI remains partial and import-only. Non-lexical lifetime analysis and escaping references, full Windows parity, NixOS runtime validation, full YSPM security, FFI exports/aggregates/callbacks/variadics, generalized pointers, generics/traits/impl, general dynamic collections, and general async/concurrency remain incomplete or deferred as recorded in the 2.4 roadmap.</p></div>
         </div>
         <div className="install-panel">
           <div className="install-panel-heading">
@@ -477,7 +498,7 @@ export default function App() {
         <Hero />
         <ScrollReveal><Ecosystem /></ScrollReveal>
         <ScrollReveal><LanguageSection /></ScrollReveal>
-        <ScrollReveal><ExperimentalSection /></ScrollReveal>
+        <ScrollReveal><DevelopmentSection /></ScrollReveal>
         <ScrollReveal><InstallSection /></ScrollReveal>
         <ScrollReveal><NextSteps /></ScrollReveal>
       </main>

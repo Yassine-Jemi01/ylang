@@ -1,6 +1,6 @@
-function main() -> int {
-    let bool initialized = tui.init();
-    let bool okay = tui.width();
+fn int main() {
+    let initialized: bool = tui.init();
+    let okay: bool = tui.width();
     tui.shutdown();
     return 0;
 }

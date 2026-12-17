@@ -1,6 +1,6 @@
 # GUI and Game2D
 
-The optional GUI runtime uses SDL2. The Game2D helper module is a small, experimental layer for learning and simple 2D prototypes—not a general-purpose game engine.
+The optional GUI runtime uses SDL2. The Game2D helper module is a small layer for learning and simple 2D prototypes—not a general-purpose game engine.
 
 It provides helpers for window lifecycle, event polling, keyboard and mouse input, elapsed frame time, rectangle drawing, collision checks, and presentation. The repository includes a playable Dodge example. This chapter explains the setup and development workflow; the [Game2D Library Reference](reference/GAME2D.md) and [GUI API Contract](reference/GUI-API-SPEC.md) define the exact API and its limitations.
 
@@ -60,7 +60,7 @@ Keep the update logic separate from drawing where practical. This makes the game
 
 ## Understand the limitations
 
-Headless CI verifies type-checking, compilation, linking, and non-window helper behavior. It does not verify that a live window behaves correctly on every desktop, display server, or graphics driver. Test the game on a real graphical session before relying on it.
+The YLang 2.4 Linux CI runs `make gui-test` with SDL2's dummy video driver to exercise initialization, window creation, drawing, event polling, and cleanup without a physical display. This verifies the headless lifecycle only; it does not verify a live window on every desktop, display server, or graphics driver. Test the game on a real graphical session before relying on it.
 
 The library does not yet provide sprites, advanced animation, audio, a scene system, or a complete physics engine. Do not assume it is a replacement for a mature game engine. Check the API contract for supported functions and the exact behavior of window and event operations.
 

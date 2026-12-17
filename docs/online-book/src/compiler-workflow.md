@@ -48,19 +48,6 @@ Generated C can help you understand the compilation pipeline or investigate a co
 
 When inspecting output, ask a focused question: Was the source expression translated as expected? Is a function call missing? Did a value get converted before it was passed onward? If the generated C appears wrong, preserve the smallest YLang program that reproduces the issue and compare the result with the program's expected behavior.
 
-## 5. Assembly and the experimental NASM path
-
-On supported Linux x86-64 systems, the compiler can emit assembly or build a program from the restricted NASM subset:
-
-```sh
-./build/ylang emit-asm examples/your-program.yl -o build/your-program.asm
-./build/ylang build-asm examples/your-program.yl -o build/your-program
-```
-
-NASM is experimental. It does not support every construct accepted by the C backend, and unsupported combinations should be rejected explicitly. Do not assume that a successful C-backend build means the same source will build with NASM. Read the [Backend Roadmap](reference/BACKEND-ROADMAP.md) before choosing the assembly route for a project.
-
-If a feature works with one backend but not the other, reduce the source to a minimal example and record which backend and compiler version you used. This makes backend-parity issues easier to reproduce.
-
 ## 6. Use the test suite
 
 When working on the compiler itself, run the relevant tests after each change. The repository's main regression target is:
@@ -79,11 +66,11 @@ For changes that affect code generation, backend parity, parsing, or runtime beh
 | C compiler reports an error | Generated C or native compilation |
 | Undefined reference or missing library | Linking and dependencies |
 | Executable starts but gives wrong output | Runtime logic or code generation |
-| C backend succeeds but NASM rejects the source | Experimental backend support boundary |
+| Native build fails after checking succeeds | Native compiler or platform dependency issue |
 | GUI builds but no window appears | Runtime environment or graphical session |
 
 These are starting points, not guaranteed diagnoses. Read the full error and reproduce the failure before deciding what caused it.
 
 ## Summary
 
-Use `check` for fast source feedback, `build` for the default native executable, `emit-c` to inspect the C translation, and the experimental assembly commands only when their limitations fit your project. For deeper implementation details, continue to [Compiler Architecture](reference/architecture.md).
+Use `check` for fast source feedback, `build` for the native executable, and `emit-c` to inspect the C translation. For deeper implementation details, continue to [Compiler Architecture](reference/architecture.md).

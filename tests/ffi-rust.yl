@@ -1,0 +1,6 @@
+extern "C" function yffi_rust_add(int left, int right) -> int;
+
+function main() -> int {
+    print(yffi_rust_add(20, 22));
+    return 0;
+}

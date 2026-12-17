@@ -1,0 +1,12 @@
+fn bool init() { return voice.init(); }
+fn bool play(path: string) { return voice.play(path); }
+fn bool play_stream(stream: http_stream) { return voice.play_stream(stream); }
+fn void pause() { voice.pause(); }
+fn void resume() { voice.resume(); }
+fn void stop() { voice.stop(); }
+fn bool is_playing() { return voice.is_playing(); }
+fn bool is_paused() { return voice.is_paused(); }
+fn bool is_finished() { return voice.is_finished(); }
+fn bool set_volume(volume: int) { return voice.set_volume(volume); }
+fn string last_error() { return voice.last_error(); }
+fn void shutdown() { voice.shutdown(); }

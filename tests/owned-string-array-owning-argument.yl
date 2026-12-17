@@ -1,0 +1,9 @@
+fn void consume(value: owned_string) {
+    print(value);
+}
+
+fn int main() {
+    let owned_string values[] = [string.own("owned")];
+    consume(values[0]);
+    return 0;
+}

@@ -1,0 +1,12 @@
+enum BorrowChoice { First, Second }
+fn int main() {
+    let mut int value = 10;
+    let BorrowChoice choice = BorrowChoice.First;
+    match (choice) {
+        BorrowChoice.First -> let reference: &int = &value;
+        BorrowChoice.Second -> let reference: &int = &value;
+    }
+    value = 11;
+    print(value);
+    return 0;
+}

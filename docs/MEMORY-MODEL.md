@@ -1,6 +1,6 @@
 # YLang Memory Model — RFC
 
-Status: partial implementation in the experimental C backend. The compiler has an explicit `owned_string` type with move-only binding transfers and generated cleanup at ordinary block exits, function returns, loop breaks, and loop continues. A restricted immutable `borrowed_string` function-parameter view is also implemented. General `&T` / `&mut T` borrow syntax, conflicting-borrow checks, and full Rust-like lifetime analysis are still unimplemented.
+Status on `ylang-2.4-dev`: the C backend implements the `owned_string` move/cleanup subset and a conservative lexical reference/borrow-checking foundation (`&T` and `&mut T`). The reference implementation checks shared/exclusive conflicts, owner mutation and moves while borrowed, lexical scope release, and local reborrowing from `&mut T` into shared or exclusive child references. A parent mutable reference is suspended until its child reborrow ends. It is not a complete borrow checker: returned/escaping references, non-lexical lifetimes, disjoint-field analysis, aggregate/global reference storage, reference rebinding, and full path-sensitive lifetime analysis remain unsupported. Do not describe these facilities as release-stable until the exact release candidate passes the ownership, sanitizer, GCC, Clang, and platform gates. The 2.3.0 compatibility contract remains unchanged.
 
 ## Goals
 
@@ -9,7 +9,7 @@ Status: partial implementation in the experimental C backend. The compiler has a
 - Reject use-after-move, dangling borrows, and conflicting mutable borrows at compile time.
 - Preserve checked integer arithmetic and array bounds checks unless the compiler proves a check unnecessary.
 - Avoid reference counting on ordinary owned values; no cycle collector should be required for the core model.
-- Keep the stable 2.0.x language behavior unchanged while the feature is developed behind explicit tests and a release gate.
+- Preserve the stable 2.3.0 language contract; new ownership and borrowing behavior is scoped to the documented 2.4 subset or later work.
 
 ## Non-goals for the first milestone
 
@@ -29,7 +29,7 @@ The compiler must classify values rather than relying on the C type alone:
 4. **Exclusive mutable borrows**: `&mut T`. Only one exclusive mutable borrow may be active, and no immutable borrow may overlap it.
 5. **Non-owning views**: any future slice/string-view type must carry a checked lifetime and may never outlive its backing owner.
 
-The precise surface syntax and which standard-library operations borrow or consume a value must be finalized before implementation. The notation above is a design direction, not currently compilable syntax.
+The implemented reference syntax is `&T` and `&mut T`; the supported subset and its restrictions are described in the implementation contract below. The categories above remain the intended model, not a claim that every category or lifetime operation is implemented.
 
 ## Lifetime and cleanup rules
 
@@ -42,9 +42,9 @@ The precise surface syntax and which standard-library operations borrow or consu
 - A resource is released exactly once. Use-after-move and double-release must be rejected or made impossible by generated code.
 - If ownership cannot be determined, compilation must fail with an actionable diagnostic rather than guessing.
 
-## Current experimental progress
+## YLang 2.4 ownership subset and remaining borrowing work
 
-### Implemented: experimental `owned_string` and explicit moves
+### Promoted for 2.4: `owned_string`, owning structs, and local fixed arrays
 
 The C backend and semantic checker support:
 
@@ -55,15 +55,15 @@ let owned_string destination = move(joined);
 print(source, destination);
 ```
 
-`owned_string` is a separate experimental type. `string.own(text)` clones text into tracked heap storage; `owned_string.concat/replace/upper/lower` and `io.read_line_owned` / `io.read_file_owned` return owned values. The source of `move(name)` becomes unavailable (diagnostic `E2110`) until reinitialized. Implicit copies of owned bindings are rejected (`E2115`); returning an owned local requires `return move(name)` (`E2116`). Moves are merged conservatively across branches, loops, and exhaustive `match` arms. Self-move assignment is rejected (`E2114`).
+`owned_string` is a separate C-backend type in the documented YLang 2.4 subset. `string.own(text)` clones text into tracked heap storage; `owned_string.concat/replace/upper/lower` and `io.read_line_owned` / `io.read_file_owned` return owned values. The source of `move(name)` becomes unavailable (diagnostic `E2110`) until reinitialized. Implicit copies of owned bindings are rejected (`E2115`); returning an owned local requires `return move(name)` (`E2116`). Branch, loop, and exhaustive `match` merges account for returning paths, while moves on paths that continue are merged conservatively. Self-move assignment is rejected (`E2114`).
 
 Generated C keeps owned slots initialized to null and emits `yl_release` calls on ordinary scope exit and before `return`, `break`, or `continue`. Transferred values are nulled at the source, so cleanup is safe to run on every path. Assigning a new owned value releases the previous value. The runtime release helper only frees pointers registered by YLang's allocation tracker, so string literals and other untracked pointers are not freed accidentally.
 
-The existing `string` type remains a legacy C-string representation; runtime-created legacy strings can still be retained until process exit. `owned_string` is supported only by the C backend for now. Global owned strings, arrays of owned strings, and owned-string struct fields are rejected (`E2118`) until global, array-element, and field cleanup are implemented. User functions that accept `owned_string` take ownership of that argument; call them with `move(name)` or a fresh owned expression.
+The existing `string` type remains a legacy C-string representation; runtime-created legacy strings can still be retained until process exit. `owned_string`, owning structs with direct/nested `owned_string` fields, and fixed-size local `owned_string` arrays are supported by the C backend only. Global owning storage, dynamic-array struct fields, arrays of owning structs, and owning-struct array parameters remain rejected (`E2118`). Direct `owned_string` fields and nested owning structs are supported with generated recursive move/drop helpers. Field reads are borrowed views; direct `owned_string` field replacement releases the prior owner before installing the new one. Whole owning-struct reassignment and moving fields out are rejected until transactional and partial-move analysis exists. Fixed-size local arrays of `owned_string` are supported when initialized with fresh owned expressions or explicit `move(name)` transfers; element reads are borrowed, while element replacement and move-out are rejected until element-level ownership tracking is implemented. User functions that accept `owned_string` take ownership of that argument; call them with `move(name)` or a fresh owned expression.
 
-The separate experimental `borrowed_string` type is permitted only for function parameters. Such parameters are immutable, are passed as non-owning pointers, and cannot be stored in a local/global variable, a struct field, or a return type. They may be forwarded only to other `borrowed_string` parameters or used immediately by non-retaining string helpers. An `owned_string` temporary is rejected when passed into a borrowed parameter because the temporary would have no named owner to keep it alive for the call. This provides a narrow immutable parameter view, not a general lifetime checker: the language still has no `&mut T`, no returned borrows, and no general alias analysis.
+`borrowed_string` remains a separate legacy string-view parameter type with its own restrictions; it is not the general reference type. General `&T` / `&mut T` references are implemented separately with conservative lexical tracking. References can be local bindings or direct synchronous function-call arguments, and function parameters may declare reference types. They cannot be returned, stored globally or in aggregates, rebound, or used to borrow temporaries. Field/index borrows lock the whole root binding rather than tracking disjoint places. See `docs/OWNERSHIP-AND-BORROWING.md` for the current implementation contract and explicit unsupported cases.
 
-The first runtime instrumentation commit adds an opt-in diagnostic:
+The runtime also provides an opt-in diagnostic:
 
 ```sh
 YLANG_MEMORY_STATS=1 ./your-program
@@ -71,18 +71,33 @@ YLANG_MEMORY_STATS=1 ./your-program
 
 When the generated program exits normally, it writes a line to standard error with the number of currently tracked payload allocations and their requested payload bytes. The counters saturate rather than wrapping. This is diagnostic instrumentation only: it does not reclaim memory earlier, the byte count excludes tracker-node and allocator overhead, and it is not a measurement of resident RAM. Programs using the existing tracker still retain those allocations until `yl_cleanup()`.
 
-The test suite includes an opt-in fixture and checks that enabling the diagnostic does not alter normal program output. Ownership, borrowing, and scope-based release are not implemented by this instrumentation.
+The test suite includes an opt-in fixture and checks that enabling the diagnostic does not alter normal program output. This instrumentation is diagnostic only; it does not implement borrowing or replace the ownership checks above.
 
-## First implementation slice
+## Raw pointers and unsafe operations — partial C-backend subset
 
-Implement this in small, reviewable steps:
+The current 2.4 development branch has a deliberately narrow raw-pointer subset. It is **not** a general reference or borrowing system.
 
-1. **Flow-sensitive ownership facts (in progress)**: current checks model explicit moves and merge them conservatively, but complex control-flow should continue to gain regression cases.
-2. **Borrow checker**: design explicit immutable and mutable borrow syntax, then reject dangling/conflicting borrows, borrowed moves, and returned local references.
-3. **Signature and inter-module ownership contracts**: make ownership transfer vs borrow behavior explicit for all functions and imported signatures.
-4. **Cleanup coverage**: expand and verify cleanup for all control-flow edges, then add arrays, structs, globals, and nested owners only when their drop semantics are defined.
-5. **Runtime verification**: test allocations/frees under AddressSanitizer and LeakSanitizer where available, plus repeated-request stress tests.
-6. **Expand only after parity**: add arrays and structs with owned fields once strings pass the full test matrix.
+- Pointer types are limited to `*int` and `*mut int`; the C backend represents them as `const int64_t *` and `int64_t *`. A mutable pointer may be implicitly converted to an immutable pointer, but an immutable pointer can never be converted to a mutable one.
+- `ptr.address_of(name)` and `ptr.address_of_mut(name)` accept only a named `int` variable. The mutable form requires a mutable source binding.
+- Raw pointers may be passed as function parameters and returned from functions. The compiler does not prove that a returned or stored pointer outlives its source; validity remains the programmer's responsibility.
+- `null` is accepted only with an expected raw-pointer type, and raw pointers may be compared with `null` using `==` and `!=`.
+- `ptr.deref(pointer)`, `ptr.write(pointer, value)`, and `ptr.offset(pointer, count)` must appear inside an `unsafe { ... }` block. The compiler diagnoses an offset outside `unsafe` with `E2170`.
+- Raw pointers are non-owning. Creating one does not extend the source variable's lifetime, keep its storage alive, or prevent later mutation through another path.
+- `unsafe` is an explicit review boundary, not a proof of correctness. The generated runtime traps explicit null dereference, null write, and null pointer offset with a YLang runtime error. The compiler/runtime still do not validate provenance, alignment, dangling pointers, bounds, aliasing, or lifetime. A pointer offset must remain within the same object or exactly one past it; dereferencing a dangling, misaligned, or one-past pointer remains undefined behavior in the generated C program.
+- Raw pointers are not accepted by the current FFI v1 boundary.
+
+Prefer fixed arrays, checked buffer APIs, or `owned_string` where possible. Use this subset only when the program author can establish and maintain the pointer's validity manually. General references, borrow checking, and lifetime analysis remain deferred to [issue #138](https://github.com/Yassine-Jemi01/ylang/issues/138); the pointer subset remains partial and tracked in [issue #145](https://github.com/Yassine-Jemi01/ylang/issues/145).
+
+## Remaining borrowing and ownership work
+
+The current reference implementation is a conservative lexical foundation, not a complete lifetime system. Continue in small, reviewable steps:
+
+1. **Control-flow precision**: verify branch joins, loop back-edges, `break`, `continue`, early returns, and unreachable paths so borrow states are neither accidentally released early nor kept alive incorrectly.
+2. **Reference ergonomics**: local lexical reborrowing is implemented for `&mut T` to `&T` and nested `&mut T`; safe reference-binding reassignment and non-lexical last-use analysis remain future work.
+3. **Place-sensitive analysis**: field/index borrows currently lock the whole root binding; disjoint-field and disjoint-index analysis is not implemented.
+4. **Escaping references**: returned references, references in globals/aggregates/containers, and interprocedural lifetime relationships remain rejected until lifetime tracking can prove safety.
+5. **Drop glue**: extend the current recursive struct and fixed-array cleanup to tuples and general containers only after partial-initialization and partial-move rules are implemented.
+6. **Runtime verification**: test allocation/free behavior under AddressSanitizer and LeakSanitizer where available, including loop-exit and repeated-request stress tests.
 
 ## Required compile-pass tests
 
@@ -105,7 +120,7 @@ Implement this in small, reviewable steps:
 
 ## Performance and memory acceptance criteria
 
-- No regression in stable 2.0.x behavior before the feature is explicitly enabled.
+- No regression in stable 2.3.0 behavior; the ownership additions remain outside its compatibility contract.
 - For a long-running test that repeatedly creates and discards owned buffers, live owned bytes must return to a bounded baseline after each request/scope completes.
 - Measure peak RSS, total allocated bytes, total freed bytes, and request throughput; RSS alone is insufficient because allocators may retain freed pages.
 - Compare equivalent workloads with equivalent overflow/bounds semantics and the same native compiler flags.

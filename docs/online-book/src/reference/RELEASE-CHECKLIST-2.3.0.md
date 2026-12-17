@@ -9,7 +9,7 @@ Evidence is attached below and in the linked CI/CircleCI runs. The stable publis
 - [x] Freeze the candidate commit and record its full Git SHA: `bd61b70598f35877e42f8066263c20f1298b74eb` (validation SHA; release authorization commit is revalidated by the stable workflow).
 - [x] Confirm the source tree is clean and the tested SHA is the exact commit selected for release.
 - [x] Confirm `VERSION`, README, website, online book, package metadata, changelog, and install instructions agree on the intended release version.
-- [x] Confirm the stable compatibility boundary remains explicit: C backend is primary; NASM, HTTP/streaming, TUI, Voice, GUI/Game2D, named imports, and Windows limitations are accurately described.
+- [x] Confirm the stable compatibility boundary remains explicit: C backend is the only supported code-generation path; HTTP/streaming, TUI, Voice, GUI/Game2D, named imports, and Windows limitations are accurately described.
 - [x] Confirm no YTilawa application, app-specific fixture, or YTilawa-only build dependency remains; shared TUI, Voice, HTTP streaming, and Binary I/O remain.
 
 ## Compiler builds and regression tests
@@ -21,7 +21,6 @@ Evidence is attached below and in the linked CI/CircleCI runs. The stable publis
 - [x] Combined GUI, Voice, and HTTP native builds safely handle the maximum accepted pkg-config flag counts without argument-vector overflow.
 - [x] Optional runtime flags for JSON, Binary I/O, TUI, HTTP, and Voice propagate correctly when their built-ins are used from imported modules.
 - [x] Runtime feature flags are discovered across every loaded/imported module: JSON, TUI, Binary I/O, Voice, and HTTP helpers are present when referenced by imported functions and omitted from programs that do not use them.
-- [x] NASM linker failure preserves an existing destination and removes its private staging directory.
 - [x] POSIX native compiler failure preserves an existing destination and removes its private staging directory.
 - [x] Frontend lexer/parser unit tests pass.
 - [x] Module loader limits pass: 256-level import depth, 1,024-module total, and 64 MiB aggregate root/imported source limit.

@@ -1,5 +1,7 @@
-function main() -> int {
-    let string language = "YLang";
+fn int main() {
+    let language: string = "YLang";
+    let smile: chr = std::chr(128512);
+    print(smile);
     print(string.length(5));
     return 0;
 }

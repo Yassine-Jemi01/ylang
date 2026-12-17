@@ -34,8 +34,8 @@
     "category": "control flow",
     "file": "04-conditions.yl",
     "starter": "starter/04-conditions.yl",
-    "description": "Compare the temperature with an integer threshold.",
-    "hint": "Both sides of the comparison should have compatible types.",
+    "description": "Combine &&, ||, and ! to test a temperature and a boolean condition.",
+    "hint": "Fix the integer comparison, then check the raining flag with ! and combine the conditions.",
     "expected_output": "warm\n",
     "solution": "04-conditions.yl"
   },
@@ -90,13 +90,13 @@
     "solution": "09-enums.yl"
   },
   {
-    "title": "Strings",
+    "title": "Strings and Unicode",
     "category": "strings",
     "file": "10-strings.yl",
     "starter": "starter/10-strings.yl",
-    "description": "Print the number of characters in the language name.",
-    "hint": "Use the standard string length helper with the string value.",
-    "expected_output": "5\n",
+    "description": "Print a Unicode character with std::chr, then pass the string value to string.length.",
+    "hint": "chr stores a Unicode scalar; string.length expects the declared string, not an integer.",
+    "expected_output": "😀\n5\n",
     "solution": "10-strings.yl"
   },
   {
@@ -270,5 +270,17 @@
     "mode": "check",
     "optional": true,
     "solution": "optional-10-owned-strings.yl"
+  },
+  {
+    "title": "Optional: raw pointers and unsafe",
+    "category": "optional · memory model",
+    "file": "optional-11-raw-pointers.yl",
+    "starter": "starter/optional-11-raw-pointers.yl",
+    "description": "Use a mutable raw pointer to update an integer, then read it inside an unsafe block.",
+    "hint": "ptr.address_of_mut returns *mut int; the pointer write and dereference must stay inside unsafe { ... }.",
+    "mode": "run",
+    "optional": true,
+    "solution": "optional-11-raw-pointers.yl",
+    "expected_output": "42\n"
   }
 ]

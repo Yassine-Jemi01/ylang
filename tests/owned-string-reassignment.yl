@@ -1,0 +1,20 @@
+function replace_with_fresh_value() -> int {
+    mut owned_string value = string.own("first");
+    value = string.own("second");
+    print(value);
+    return 0;
+}
+
+function replace_with_moved_value() -> int {
+    let owned_string source = string.own("source");
+    mut owned_string destination = string.own("old-destination");
+    destination = move(source);
+    print(destination);
+    return 0;
+}
+
+function main() -> int {
+    replace_with_fresh_value();
+    replace_with_moved_value();
+    return 0;
+}

@@ -21,7 +21,7 @@ These features are available for evaluation, but are not covered by the stable-c
 - **Named imports and multi-file compilation.** No package registry, dependency solver, import aliases, or qualified module namespaces are promised.
 - **Structs and enums.** Several advanced forms remain unsupported; consult [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md).
 - **GUI and Game2D.** The optional SDL2-backed APIs are not a mature general-purpose game engine. Interactive window behavior requires a graphical session.
-- **NASM backend.** Restricted to a documented Linux x86-64 subset; the C backend remains the default.
+- **Experimental assembly backend.** A restricted Linux x86-64 subset; removed from the toolchain in 2.4.
 - **Native Windows support.** Experimental 64-bit MinGW-w64 path with focused smoke tests; MSVC and full feature parity are not claimed.
 - **YSPM integration.** Optional Linux x86-64 `.yspkg` delivery for compatible YSPM systems. It is not a Windows/macOS installer and does not supply GCC/Clang or SDL2 development dependencies.
 
@@ -52,6 +52,6 @@ The stable release workflow builds the Linux x86-64 `.yspkg` from the exact test
 
 ## Upgrade and bug reports
 
-Projects moving from YLang 1.1.0 should first run their test suite with 2.0.0 and review experimental feature notes if using imports, structs, enums, GUI/Game2D, NASM, Windows, or YSPM integration.
+Projects moving from YLang 1.1.0 should first run their test suite with 2.0.0 and review experimental feature notes if using imports, structs, enums, GUI/Game2D, Windows, or YSPM integration.
 
 When reporting a bug, include the exact version and commit, operating system, compiler, command line, a minimal reproducer, expected result, and actual result.

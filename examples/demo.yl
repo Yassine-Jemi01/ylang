@@ -5,7 +5,7 @@ function add(int a, int b) -> int {
 }
 
 function main() -> int {
-    let int count = 0;
+    mut count: int = 0;
     let int sum = add(10, 20);
 
     print(f"Welcome to {project}!");

@@ -5,7 +5,7 @@ Rustlings. Instead of only reading examples, you receive a small YLang program
 with an intentional mistake. Read the compiler diagnostic, edit the source,
 and verify your fix with the real YLang compiler.
 
-YLanglings is part of the YLang 2.3 developer-experience scope. It is a
+YLanglings is part of the YLang 2.4 Mango development scope. It is a
 companion tool rather than a compiler dependency.
 
 ## Start locally
@@ -46,13 +46,14 @@ progress, while `next` shows the first incomplete core exercise. Use `next --opt
 ## Learning path
 
 The core track contains 16 exercises. It starts with program structure,
-variables and types, and mutability, then moves through conditions, loops,
-functions, arrays, structs, enums, strings, modules, f-string interpolation,
-explicit conversions, loop control, and text file I/O.
+variables and types, and mutability, then moves through conditions (including
+`&&`, `||`, and `!`), loops, functions, arrays, structs, enums, strings and
+Unicode scalar characters (`chr`), modules, f-string interpolation, explicit
+conversions, loop control, and text file I/O.
 
-The optional track contains 10 challenges for nested loops, enum logic,
+The optional track contains 11 challenges for nested loops, enum logic,
 struct functions, JSON parsing, Binary I/O, HTTP Streaming, terminal UI,
-Voice, JSON builders, and owned strings. Optional challenges are separate from core
+Voice, JSON builders, owned strings, and raw pointers with unsafe. Optional challenges are separate from core
 completion and are never required to finish the core track.
 
 ## How verification works
@@ -70,8 +71,29 @@ that the compiler accepts the documented API signatures; they do not pretend
 to exercise a native audio, GUI, or terminal device. Runtime behavior for
 those integrations belongs to the compiler's dedicated integration tests.
 
-`ylanglings verify-all` is a maintainer-only command available from the source checkout, where the private `solutions/` directory is present. It checks all 26 reference solutions, collects failures, and never writes learner progress. The repository's `make test` target runs both the CLI contract tests and this full curriculum verification. The normal user installation deliberately omits reference solutions.
+`ylanglings verify-all` is a maintainer-only command available from the source checkout, where the private `solutions/` directory is present. It checks all 27 reference solutions, collects failures, and never writes learner progress. The repository's `make test` target runs both the CLI contract tests and this full curriculum verification. The normal user installation deliberately omits reference solutions.
 
 YLanglings is a learning aid, not a replacement for the compiler regression
 suite, security review, or sanitizer tests. It verifies only the behavior
 specified by each exercise.
+
+
+## 2.4 syntax used by the exercises
+
+The core and optional tracks use the 2.4 declaration and function forms:
+
+```ylang
+fn int double(value: int) {
+    let result: int = value * 2;
+    return result;
+}
+
+fn int main() {
+    mut score: int = 10;
+    score = double(score);
+    print(score);
+    return 0;
+}
+```
+
+Use `let name: Type` for immutable bindings and `mut name: Type` when a binding is reassigned. Function return types precede function names, and parameter names precede their types. The stable 2.3 syntax is documented separately; do not mix the two forms in one 2.4 exercise.

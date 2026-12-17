@@ -157,6 +157,158 @@ bool ylgui_draw_rect(YlguiWindow *window, int x, int y, int width, int height,
     return true;
 }
 
+bool ylgui_draw_line(YlguiWindow *window, int x1, int y1, int x2, int y2,
+                     uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (window == NULL || window->renderer == NULL) {
+        set_error("Cannot draw on an invalid window");
+        return false;
+    }
+    if (SDL_SetRenderDrawColor(window->renderer, red, green, blue, 255) != 0 ||
+        SDL_RenderDrawLine(window->renderer, x1, y1, x2, y2) != 0) {
+        set_sdl_error("Could not draw line");
+        return false;
+    }
+    gui_error[0] = '\0';
+    return true;
+}
+
+bool ylgui_draw_outline_rect(YlguiWindow *window, int x, int y, int width, int height,
+                             uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (window == NULL || window->renderer == NULL || width <= 0 || height <= 0) {
+        set_error("Outline rectangle requires a valid window and positive dimensions");
+        return false;
+    }
+    SDL_Rect rectangle = { x, y, width, height };
+    if (SDL_SetRenderDrawColor(window->renderer, red, green, blue, 255) != 0 ||
+        SDL_RenderDrawRect(window->renderer, &rectangle) != 0) {
+        set_sdl_error("Could not draw outline rectangle");
+        return false;
+    }
+    gui_error[0] = '\0';
+    return true;
+}
+
+bool ylgui_draw_point(YlguiWindow *window, int x, int y,
+                      uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (window == NULL || window->renderer == NULL) {
+        set_error("Cannot draw on an invalid window");
+        return false;
+    }
+    if (SDL_SetRenderDrawColor(window->renderer, red, green, blue, 255) != 0 ||
+        SDL_RenderDrawPoint(window->renderer, x, y) != 0) {
+        set_sdl_error("Could not draw point");
+        return false;
+    }
+    gui_error[0] = '\0';
+    return true;
+}
+
+static bool ylgui_circle_point(SDL_Renderer *renderer, int x, int y)
+{
+    if (SDL_RenderDrawPoint(renderer, x, y) != 0) {
+        set_sdl_error("Could not draw circle");
+        return false;
+    }
+    return true;
+}
+
+static int ylgui_integer_sqrt(int64_t value)
+{
+    int64_t low = 0;
+    int64_t high = value < 46340 ? value : 46340;
+    int64_t best = 0;
+    while (low <= high) {
+        int64_t middle = low + (high - low) / 2;
+        if (middle == 0 || middle <= value / middle) {
+            best = middle;
+            low = middle + 1;
+        } else {
+            high = middle - 1;
+        }
+    }
+    return (int)best;
+}
+
+bool ylgui_draw_circle(YlguiWindow *window, int center_x, int center_y, int radius,
+                       uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (window == NULL || window->renderer == NULL || radius <= 0 || radius > 32767) {
+        set_error("Circle requires a valid window and a radius between 1 and 32767");
+        return false;
+    }
+    if ((int64_t)center_x - radius < INT_MIN ||
+        (int64_t)center_x + radius > INT_MAX ||
+        (int64_t)center_y - radius < INT_MIN ||
+        (int64_t)center_y + radius > INT_MAX) {
+        set_error("Circle coordinates exceed the supported integer range");
+        return false;
+    }
+    if (SDL_SetRenderDrawColor(window->renderer, red, green, blue, 255) != 0) {
+        set_sdl_error("Could not set circle color");
+        return false;
+    }
+    int x = radius;
+    int y = 0;
+    int decision = 1 - radius;
+    while (x >= y) {
+        if (!ylgui_circle_point(window->renderer, center_x + x, center_y + y) ||
+            !ylgui_circle_point(window->renderer, center_x + y, center_y + x) ||
+            !ylgui_circle_point(window->renderer, center_x - y, center_y + x) ||
+            !ylgui_circle_point(window->renderer, center_x - x, center_y + y) ||
+            !ylgui_circle_point(window->renderer, center_x - x, center_y - y) ||
+            !ylgui_circle_point(window->renderer, center_x - y, center_y - x) ||
+            !ylgui_circle_point(window->renderer, center_x + y, center_y - x) ||
+            !ylgui_circle_point(window->renderer, center_x + x, center_y - y)) {
+            return false;
+        }
+        y++;
+        if (decision <= 0) decision += 2 * y + 1;
+        else {
+            x--;
+            decision += 2 * (y - x) + 1;
+        }
+    }
+    gui_error[0] = '\0';
+    return true;
+}
+
+bool ylgui_fill_circle(YlguiWindow *window, int center_x, int center_y, int radius,
+                       uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (window == NULL || window->renderer == NULL || radius <= 0 || radius > 32767) {
+        set_error("Filled circle requires a valid window and a radius between 1 and 32767");
+        return false;
+    }
+    if ((int64_t)center_x - radius < INT_MIN ||
+        (int64_t)center_x + radius > INT_MAX ||
+        (int64_t)center_y - radius < INT_MIN ||
+        (int64_t)center_y + radius > INT_MAX) {
+        set_error("Filled circle coordinates exceed the supported integer range");
+        return false;
+    }
+    if (SDL_SetRenderDrawColor(window->renderer, red, green, blue, 255) != 0) {
+        set_sdl_error("Could not set filled circle color");
+        return false;
+    }
+    int64_t radius_squared = (int64_t)radius * radius;
+    for (int dy = 0; dy <= radius; dy++) {
+        int span = ylgui_integer_sqrt(radius_squared - (int64_t)dy * dy);
+        if (SDL_RenderDrawLine(window->renderer, center_x - span, center_y + dy,
+                               center_x + span, center_y + dy) != 0 ||
+            (dy != 0 && SDL_RenderDrawLine(window->renderer, center_x - span,
+                                           center_y - dy, center_x + span,
+                                           center_y - dy) != 0)) {
+            set_sdl_error("Could not draw filled circle");
+            return false;
+        }
+    }
+    gui_error[0] = '\0';
+    return true;
+}
+
 bool ylgui_present(YlguiWindow *window)
 {
     if (window == NULL || window->renderer == NULL) {
@@ -321,6 +473,80 @@ bool ylgui_api_draw_rect(int64_t x, int64_t y, int64_t width, int64_t height,
         !ylgui_api_channel(blue, &b)) return false;
     return ylgui_draw_rect(ylgui_active_window, (int)x, (int)y,
                            (int)width, (int)height, r, g, b);
+}
+
+bool ylgui_api_draw_line(int64_t x1, int64_t y1, int64_t x2, int64_t y2,
+                           int64_t red, int64_t green, int64_t blue)
+{
+    uint8_t r, g, b;
+    if (x1 < INT_MIN || x1 > INT_MAX || y1 < INT_MIN || y1 > INT_MAX ||
+        x2 < INT_MIN || x2 > INT_MAX || y2 < INT_MIN || y2 > INT_MAX) {
+        set_error("Line coordinates must fit in int");
+        return false;
+    }
+    if (!ylgui_api_channel(red, &r) || !ylgui_api_channel(green, &g) ||
+        !ylgui_api_channel(blue, &b)) return false;
+    return ylgui_draw_line(ylgui_active_window, (int)x1, (int)y1, (int)x2, (int)y2, r, g, b);
+}
+
+bool ylgui_api_draw_outline_rect(int64_t x, int64_t y, int64_t width, int64_t height,
+                                int64_t red, int64_t green, int64_t blue)
+{
+    uint8_t r, g, b;
+    if (x < INT_MIN || x > INT_MAX || y < INT_MIN || y > INT_MAX ||
+        width <= 0 || width > INT_MAX || height <= 0 || height > INT_MAX) {
+        set_error("Outline rectangle coordinates must fit in int and dimensions must be positive");
+        return false;
+    }
+    if (!ylgui_api_channel(red, &r) || !ylgui_api_channel(green, &g) ||
+        !ylgui_api_channel(blue, &b)) return false;
+    return ylgui_draw_outline_rect(ylgui_active_window, (int)x, (int)y,
+                                   (int)width, (int)height, r, g, b);
+}
+
+bool ylgui_api_draw_point(int64_t x, int64_t y,
+                          int64_t red, int64_t green, int64_t blue)
+{
+    uint8_t r, g, b;
+    if (x < INT_MIN || x > INT_MAX || y < INT_MIN || y > INT_MAX) {
+        set_error("Point coordinates must fit in int");
+        return false;
+    }
+    if (!ylgui_api_channel(red, &r) || !ylgui_api_channel(green, &g) ||
+        !ylgui_api_channel(blue, &b)) return false;
+    return ylgui_draw_point(ylgui_active_window, (int)x, (int)y, r, g, b);
+}
+
+bool ylgui_api_draw_circle(int64_t center_x, int64_t center_y, int64_t radius,
+                            int64_t red, int64_t green, int64_t blue)
+{
+    uint8_t r, g, b;
+    if (center_x < INT_MIN || center_x > INT_MAX ||
+        center_y < INT_MIN || center_y > INT_MAX ||
+        radius <= 0 || radius > 32767) {
+        set_error("Circle center must fit in int and radius must be between 1 and 32767");
+        return false;
+    }
+    if (!ylgui_api_channel(red, &r) || !ylgui_api_channel(green, &g) ||
+        !ylgui_api_channel(blue, &b)) return false;
+    return ylgui_draw_circle(ylgui_active_window, (int)center_x, (int)center_y,
+                             (int)radius, r, g, b);
+}
+
+bool ylgui_api_fill_circle(int64_t center_x, int64_t center_y, int64_t radius,
+                           int64_t red, int64_t green, int64_t blue)
+{
+    uint8_t r, g, b;
+    if (center_x < INT_MIN || center_x > INT_MAX ||
+        center_y < INT_MIN || center_y > INT_MAX ||
+        radius <= 0 || radius > 32767) {
+        set_error("Circle center must fit in int and radius must be between 1 and 32767");
+        return false;
+    }
+    if (!ylgui_api_channel(red, &r) || !ylgui_api_channel(green, &g) ||
+        !ylgui_api_channel(blue, &b)) return false;
+    return ylgui_fill_circle(ylgui_active_window, (int)center_x, (int)center_y,
+                             (int)radius, r, g, b);
 }
 
 bool ylgui_api_present(void)

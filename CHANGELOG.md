@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-The next development milestone is planned to focus on the LLVM backend; no LLVM completion is included in 2.3.0.
+YLang 2.4.0 is in stabilization; its feature scope was frozen on 17 December 2026. Work is limited to bug fixes, platform and edge-case validation, YSPM, YLanglings, and documentation/site quality. YLang 2.4.0 is not yet a stable release. See [the 2.4 changelog](docs/CHANGELOG-2.4.0.md) and [stabilization roadmap](docs/ROADMAP-2.4.0.md). LLVM remains outside the frozen 2.4 scope.
 
 
 All notable changes to YLang are documented here. This project follows semantic versioning for future releases.
@@ -25,15 +25,15 @@ All notable changes to YLang are documented here. This project follows semantic 
 - Improved YLanglings editor-launch diagnostics for malformed `EDITOR` and `VISUAL` command strings.
 - Sized native compiler argument storage from the actual optional-library flag counts instead of a fixed stack array.
 
-- POSIX C and NASM builds now publish executables atomically from private staging directories, preserving existing outputs when compilation or linking fails.
+- Native C builds publish executables atomically from private staging directories, preserving existing outputs when compilation fails.
 - Improved YLanglings progress-save error handling when its configuration directory cannot be created.
-- Made `build-asm` publish linked executables atomically so linker failures preserve any existing output file.
+- Removed the experimental assembly build path in 2.4; the C backend remains the only supported backend.
 - Guarded YLanglings installation and removal with a private ownership marker; unmanaged or symlinked data directories are refused instead of recursively overwritten or deleted, with regression coverage.
 
 - Hardened the stable-publication CircleCI gate to require both configured job contexts and inspect each context's latest status.
 
 - Applied the 16 MiB generated-output limit to `json.escape`, including escaped-control expansion, with exact-boundary and overflow fixtures.
-- The experimental NASM backend removes partial assembly output after emission or file-write failures.
+- The historical experimental assembly backend was removed in 2.4.
 - Improved diagnostic rendering on large source files by locating source excerpts from token offsets, avoiding repeated full source-prefix scans.
 
 - Removed the YTilawa application and its dedicated fixtures/build steps while retaining shared TUI, Voice, HTTP streaming, and binary I/O libraries.
@@ -101,12 +101,12 @@ This is a release-preparation entry, not a publication announcement. Publish `v2
 - Added the playable Game2D Dodge example, helper module installation, and usage documentation.
 - Expanded CI/release gates for the exact tested commit, the YSPM package artifact, website integrity, and editor diagnostics.
 - Corrected release documentation to distinguish the Linux system package manager from project-local `.yl` imports.
-- Kept the C backend as the default and NASM experimental with a restricted supported subset.
+- Kept the C backend as the only supported backend.
 - Kept object-oriented programming, `Option<T>`, `Result<T, E>`, and a complete LLVM/native backend out of scope for this beta.
 
 ## [2.0.0-beta.1] — previous source-only prerelease
 
-The earlier beta.1 prerelease was published without binary/package assets and remains unchanged. It introduced the initial multi-file imports, experimental typed structs and enums, GUI/Game2D helpers, compiler validation improvements, and the experimental NASM backend.
+The earlier beta.1 prerelease was published without binary/package assets and remains unchanged. It introduced the initial multi-file imports, experimental typed structs and enums, GUI/Game2D helpers, compiler validation improvements, and the experimental assembly backend, which was removed in 2.4.
 
 See [current beta release notes](docs/CHANGELOG-2.0-BETA.md) for limitations and upgrade guidance. Beta versions are for evaluation; do not treat them as a declaration of stable 2.0.0 compatibility.
 

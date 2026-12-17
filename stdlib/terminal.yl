@@ -1,0 +1,8 @@
+fn owned_string read_line(prompt: string) { return terminal.read_line(prompt); }
+fn int read_int(prompt: string) { return terminal.read_int(prompt); }
+fn float read_float(prompt: string) { return terminal.read_float(prompt); }
+fn bool read_bool(prompt: string) { return terminal.read_bool(prompt); }
+fn bool write(value: string) { return terminal.write(value); }
+fn bool write_line(value: string) { return terminal.write_line(value); }
+fn bool clear() { return terminal.clear(); }
+fn bool is_interactive() { return terminal.is_interactive(); }

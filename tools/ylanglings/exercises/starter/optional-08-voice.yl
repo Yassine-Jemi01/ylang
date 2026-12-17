@@ -1,5 +1,5 @@
-function main() -> int {
-    let int initialized = voice.init();
+fn int main() {
+    let initialized: int = voice.init();
     if (initialized) {
         voice.play("sample.mp3");
     }

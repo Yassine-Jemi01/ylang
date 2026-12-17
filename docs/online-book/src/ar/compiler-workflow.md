@@ -44,17 +44,6 @@
 
 يمكن قراءة كود C الناتج لفهم مسار الترجمة أو التحقيق في مشكلة. لا تتعامل مع شكله كواجهة مستقرة ما لم يضمن الإصدار ذلك صراحةً.
 
-## مسار NASM التجريبي
-
-على Linux x86-64 المدعوم، يمكن توليد Assembly أو بناء برنامج من المجموعة المحدودة التي يدعمها NASM:
-
-```sh
-./build/ylang emit-asm examples/your-program.yl -o build/your-program.asm
-./build/ylang build-asm examples/your-program.yl -o build/your-program
-```
-
-NASM Backend تجريبي ولا يدعم كل ما يقبله C Backend. راجع [خارطة Backend](../reference/BACKEND-ROADMAP.md).
-
 ## شغّل الاختبارات
 
 ```sh

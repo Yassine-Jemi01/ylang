@@ -175,9 +175,9 @@ function ArabicHome() {
                 <a className="button button-secondary" href={REPO} target="_blank" rel="noreferrer">المصدر <FiGithub aria-hidden="true" /></a>
               </div>
               <p className="hero-footnote"><FiCode aria-hidden="true" /> نواة صغيرة. مترجم حقيقي. مشروع مفتوح المصدر.</p>
-              <a className="hero-dev-link" href="../learn/reference/CHANGELOG-2.3.0.html">
+              <a className="hero-dev-link" href="../learn/reference/CHANGELOG-2.4.0.html">
                 <span className="hero-dev-dot" aria-hidden="true" />
-                ملاحظات إصدار YLang 2.3.0
+                YLang 2.4 — مرحلة الاستقرار
                 <FiArrowUpRight aria-hidden="true" />
               </a>
             </div>
@@ -218,6 +218,23 @@ function ArabicHome() {
         <section className="section preview-section" id="release">
           <div className="container">
             <div className="section-heading">
+              <p className="eyebrow"><span className="eyebrow-mark" /> 2.4 / مرحلة الاستقرار</p>
+              <h2>نطاق الميزات اكتمل، والتركيز الآن على الجودة.</h2>
+              <p>تم تثبيت نطاق YLang 2.4. نركز الآن على إصلاح الأخطاء، واختبار الحالات الطرفية، وتحسين دعم المنصات، والعمل على YSPM وYLanglings. الإصدار المستقر المنشور حاليًا هو 2.3.0 إلى حين اجتياز 2.4 لاختبارات الإصدار.</p>
+              <div className="preview-links">
+                <a className="text-link" href="../learn/reference/ROADMAP-2.4.0.html">خارطة طريق 2.4 <FiArrowUpRight aria-hidden="true" /></a>
+                <a className="text-link" href="../learn/reference/YSPM.html">دليل YSPM <FiArrowUpRight aria-hidden="true" /></a>
+                <a className="text-link" href="../learn/ylanglings.html">تمارين YLanglings <FiArrowUpRight aria-hidden="true" /></a>
+              </div>
+            </div>
+          </div>
+        </section>
+        </ScrollReveal>
+
+        <ScrollReveal>
+        <section className="section preview-section" id="release">
+          <div className="container">
+            <div className="section-heading">
               <p className="eyebrow"><span className="eyebrow-mark" /> 2.3 / مستقر</p>
               <h2>ما الذي يقدمه الإصدار 2.3.0؟</h2>
               <p>يضم الإصدار ميزات موثقة، مع توضيح الحدود التجريبية لكل امتداد قبل استخدامه.</p>
@@ -244,7 +261,7 @@ function ArabicHome() {
               <h2>من المصدر إلى<br /><span>أول عملية بناء.</span></h2>
               <p>ابنِ المترجم، افحص برنامجًا، ثم أنشئ ملفًا تنفيذيًا. يتضمن المستودع المترجم والاختبارات ووثائق اللغة.</p>
               <a className="text-link" href="../learn/ar/start-here.html">اتبع دليل البدء <FiArrowUpRight aria-hidden="true" /></a>
-              <div className="install-note"><span className="note-mark">i</span><p>المسار الافتراضي يستخدم C. ما يزال NASM وواجهات GUI وGame2D والمسار الأصلي لـ Windows تجريبية.</p></div>
+              <div className="install-note"><span className="note-mark">i</span><p>المسار الافتراضي يستخدم C فقط. تتطلب واجهات GUI وGame2D مكتبة SDL2، ويدعم Windows الأصلي عبر MinGW-w64/UCRT64.</p></div>
             </div>
             <ArabicInstallPanel />
           </div>

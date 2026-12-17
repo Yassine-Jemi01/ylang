@@ -8,6 +8,9 @@ import importlib.util
 import io
 import json
 import os
+import platform
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +20,7 @@ from unittest import mock
 
 TOOL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = TOOL_DIR / "ylanglings.py"
+MAKE = shutil.which("gmake") or shutil.which("make") or "make"
 SPEC = importlib.util.spec_from_file_location("ylanglings", SCRIPT)
 ylanglings = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
@@ -32,7 +36,7 @@ class ManifestTests(unittest.TestCase):
         core = [item for item in self.manifest if not item.get("optional", False)]
         optional = [item for item in self.manifest if item.get("optional", False)]
         self.assertEqual(len(core), 16)
-        self.assertEqual(len(optional), 10)
+        self.assertEqual(len(optional), 11)
 
     def test_entries_have_unique_existing_files_and_valid_metadata(self):
         files = set()
@@ -271,6 +275,14 @@ class CliStateTests(unittest.TestCase):
             starter = root / "starter" / "exercise.yl"
             exercise.write_text("learner changes\n", encoding="utf-8")
             starter.write_text("original starter\n", encoding="utf-8")
+            supports_posix_modes = (
+                os.name == "posix"
+                and platform.system() != "Windows"
+                and not sys.platform.startswith(("win", "cygwin", "msys"))
+            )
+            if supports_posix_modes:
+                exercise.chmod(0o600)
+                starter.chmod(0o640)
             config = Path(directory) / "config"
             progress_path = config / "progress.json"
             with mock.patch.object(ylanglings, "ROOT", Path(directory)), mock.patch.object(
@@ -286,8 +298,42 @@ class CliStateTests(unittest.TestCase):
                         "starter": "starter/exercise.yl",
                     }])
                 self.assertEqual(exercise.read_text(encoding="utf-8"), "original starter\n")
+                if supports_posix_modes:
+                    self.assertEqual(exercise.stat().st_mode & 0o777, 0o640)
                 self.assertEqual(ylanglings.load_progress(), {"completed": []})
                 self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
+
+    def test_reset_rolls_back_exercise_when_progress_save_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "exercises"
+            root.mkdir()
+            (root / "starter").mkdir()
+            exercise = root / "exercise.yl"
+            starter = root / "starter" / "exercise.yl"
+            exercise.write_text("learner changes\n", encoding="utf-8")
+            starter.write_text("original starter\n", encoding="utf-8")
+            config = Path(directory) / "config"
+            progress_path = config / "progress.json"
+            with mock.patch.object(ylanglings, "ROOT", Path(directory)), mock.patch.object(
+                ylanglings, "EXERCISES", root
+            ), mock.patch.object(ylanglings, "CONFIG", config), mock.patch.object(
+                ylanglings, "PROGRESS", progress_path
+            ):
+                ylanglings.save_progress({"completed": [1]})
+                with mock.patch.object(
+                    ylanglings, "save_progress",
+                    side_effect=SystemExit("simulated progress write failure"),
+                ):
+                    with self.assertRaisesRegex(SystemExit, "simulated progress write failure"):
+                        ylanglings.command_reset(1, [{
+                            "title": "Reset fixture",
+                            "file": "exercise.yl",
+                            "starter": "starter/exercise.yl",
+                        }])
+                self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\n")
+                self.assertEqual(ylanglings.load_progress(), {"completed": [1]})
+                self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
+                self.assertEqual(list(root.glob(".ylanglings-rollback-*.tmp")), [])
 
     def test_list_shows_core_and_optional_exercises(self):
         output = io.StringIO()
@@ -296,7 +342,7 @@ class CliStateTests(unittest.TestCase):
         rendered = output.getvalue()
         self.assertIn("01", rendered)
         self.assertIn("Optional: nested loops", rendered)
-        self.assertIn("2/26 completed", rendered)
+        self.assertIn("2/27 completed", rendered)
 
     def test_verify_all_continues_and_reports_every_failure(self):
         manifest = ylanglings.load_manifest()
@@ -307,11 +353,11 @@ class CliStateTests(unittest.TestCase):
         with mock.patch.object(ylanglings, "command_verify", side_effect=results) as verify, contextlib.redirect_stdout(output):
             status = ylanglings.command_verify_all(manifest, "ylang")
         self.assertEqual(status, 1)
-        self.assertEqual(verify.call_count, 26)
+        self.assertEqual(verify.call_count, 27)
         self.assertTrue(all(call.kwargs.get("persist_progress") is False for call in verify.call_args_list))
         self.assertIn("02", output.getvalue())
         self.assertIn("YLanglings verification failed", output.getvalue())
-        self.assertNotIn("All 26", output.getvalue())
+        self.assertNotIn("All 27", output.getvalue())
         self.assertEqual(ylanglings.CONFIG, original_config)
         self.assertEqual(ylanglings.PROGRESS, original_progress)
 
@@ -321,14 +367,14 @@ class CliStateTests(unittest.TestCase):
         with mock.patch.object(ylanglings, "command_verify", return_value=0) as verify, contextlib.redirect_stdout(output):
             status = ylanglings.command_verify_all(manifest, "ylang")
         self.assertEqual(status, 0)
-        self.assertEqual(verify.call_count, 26)
+        self.assertEqual(verify.call_count, 27)
         self.assertTrue(all(call.kwargs.get("persist_progress") is False for call in verify.call_args_list))
         expected_sources = [str(ylanglings.solution_path(item)) for item in manifest]
         self.assertEqual(
             [call.kwargs.get("source_override") for call in verify.call_args_list],
             expected_sources,
         )
-        self.assertIn("All 26 YLanglings reference solutions passed.", output.getvalue())
+        self.assertIn("All 27 YLanglings reference solutions passed.", output.getvalue())
 
     def test_compiler_timeout_is_reported_without_hanging(self):
         output = io.StringIO()
@@ -378,7 +424,7 @@ class CliStateTests(unittest.TestCase):
             marker.write_text("keep", encoding="utf-8")
             result = subprocess.run(
                 [
-                    "make", "-C", str(TOOL_DIR), "install",
+                    MAKE, "-C", str(TOOL_DIR), "install",
                     f"BINDIR={Path(directory) / 'bin'}",
                     f"DATADIR={victim}",
                 ],
@@ -396,7 +442,7 @@ class CliStateTests(unittest.TestCase):
             marker.write_text("keep", encoding="utf-8")
             result = subprocess.run(
                 [
-                    "make", "-C", str(TOOL_DIR), "uninstall",
+                    MAKE, "-C", str(TOOL_DIR), "uninstall",
                     f"BINDIR={Path(directory) / 'bin'}",
                     f"DATADIR={victim}",
                 ],
@@ -412,7 +458,7 @@ class CliStateTests(unittest.TestCase):
             config = Path(directory) / "config"
             environment = {**os.environ, "XDG_CONFIG_HOME": str(config)}
             subprocess.run(
-                ["make", "-C", str(TOOL_DIR.parents[1]), "install-ylanglings", f"PREFIX={prefix}", f"PYTHON={'python' if os.name == 'nt' else sys.executable}"],
+                [MAKE, "-C", str(TOOL_DIR.parents[1]), "install-ylanglings", f"PREFIX={prefix}", f"PYTHON={'python' if os.name == 'nt' else sys.executable}"],
                 check=True, stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, text=True,
             )
@@ -425,14 +471,59 @@ class CliStateTests(unittest.TestCase):
                 command, check=True, capture_output=True,
                 text=True, encoding="utf-8", env=environment,
             )
-            self.assertIn("26", listing.stdout)
+            self.assertIn("27", listing.stdout)
             subprocess.run(
-                ["make", "-C", str(TOOL_DIR.parents[1]), "uninstall-ylanglings", f"PREFIX={prefix}"],
+                [MAKE, "-C", str(TOOL_DIR.parents[1]), "uninstall-ylanglings", f"PREFIX={prefix}"],
                 check=True, stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, text=True,
             )
             self.assertFalse(executable.exists())
             self.assertFalse((prefix / "share" / "ylanglings").exists())
+
+
+    def test_curriculum_sources_use_2_4_function_and_binding_syntax(self):
+        legacy_function = re.compile(r"(?m)^\s*function\s+[A-Za-z_]\w*\s*\(")
+        legacy_return = re.compile(r"\)\s*->\s*(?:void|int|float|bool|string|owned_string)\s*\{")
+        legacy_binding = re.compile(r"(?m)^\s*let\s+(?:const\s+)?(?:int|float|bool|string|char|byte|i8|i16|i32|i64|u8|u16|u32|u64|owned_string|http_stream)\s+[A-Za-z_]\w*")
+        for item in self.manifest:
+            paths = (
+                ylanglings.exercise_path(item),
+                ylanglings.starter_path(item),
+                ylanglings.solution_path(item),
+            )
+            for path in paths:
+                with self.subTest(exercise=item["title"], source=path.name):
+                    source = path.read_text(encoding="utf-8")
+                    self.assertIsNone(legacy_function.search(source), "legacy function declaration remains")
+                    self.assertIsNone(legacy_return.search(source), "legacy return arrow remains")
+                    self.assertIsNone(legacy_binding.search(source), "legacy type-first binding remains")
+
+
+    def test_reset_does_not_change_exercise_when_progress_load_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "exercises"
+            root.mkdir()
+            (root / "starter").mkdir()
+            exercise = root / "exercise.yl"
+            starter = root / "starter" / "exercise.yl"
+            exercise.write_text("learner changes\n", encoding="utf-8")
+            starter.write_text("original starter\n", encoding="utf-8")
+            config = Path(directory) / "config"
+            with mock.patch.object(ylanglings, "ROOT", Path(directory)), mock.patch.object(
+                ylanglings, "EXERCISES", root
+            ), mock.patch.object(ylanglings, "CONFIG", config), mock.patch.object(
+                ylanglings, "load_progress",
+                side_effect=SystemExit("simulated progress read failure"),
+            ):
+                with self.assertRaisesRegex(SystemExit, "simulated progress read failure"):
+                    ylanglings.command_reset(1, [{
+                        "title": "Reset fixture",
+                        "file": "exercise.yl",
+                        "starter": "starter/exercise.yl",
+                    }])
+            self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\n")
+            self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
+
 
 
 if __name__ == "__main__":

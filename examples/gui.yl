@@ -22,6 +22,26 @@ function main() -> int {
             print(gui.last_error());
             break;
         }
+        if (not gui.draw_outline_rect(60, 60, 280, 160, 240, 180, 80)) {
+            print(gui.last_error());
+            break;
+        }
+        if (not gui.draw_line(80, 80, 320, 180, 255, 255, 255)) {
+            print(gui.last_error());
+            break;
+        }
+        if (not gui.draw_point(200, 130, 255, 80, 80)) {
+            print(gui.last_error());
+            break;
+        }
+        if (not gui.draw_circle(430, 160, 70, 80, 200, 255)) {
+            print(gui.last_error());
+            break;
+        }
+        if (not gui.fill_circle(430, 160, 30, 240, 120, 80)) {
+            print(gui.last_error());
+            break;
+        }
         if (not gui.present()) {
             print(gui.last_error());
             break;

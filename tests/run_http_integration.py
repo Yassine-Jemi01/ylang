@@ -67,8 +67,8 @@ def main():
             '    print(f"stream={stream}");\n'
             "    print(http.stream_status(stream));\n"
             '    print(string.contains(http.stream_headers(stream), "Content-Type: text/plain; charset=utf-8"));\n'
-            '    let string collected = "";\n'
-            "    let int reads = 0;\n"
+            '    mut collected: string = "";\n'
+            "    mut reads: int = 0;\n"
             "    while (!http.stream_done(stream)) {\n"
             "        let owned_string chunk = http.stream_read(stream, 3);\n"
             "        if (string.length(chunk) > 0) {\n"
@@ -96,7 +96,7 @@ def main():
             "    print(http.stream_status(empty));\n"
             "    http.stream_close(empty);\n"
             '    let http_stream large = http.stream_open("GET", string.concat(base, "/stream-large"), "", "");\n'
-            "    let int total = 0;\n"
+            "    mut total: int = 0;\n"
             "    while (!http.stream_done(large)) {\n"
             "        let owned_string chunk = http.stream_read(large, 8192);\n"
             "        total = total + string.length(chunk);\n"
@@ -110,8 +110,8 @@ def main():
             "    let owned_string b_first = http.stream_read(concurrent_b, 6);\n"
             "    print(string.length(a_first));\n"
             "    print(string.length(b_first));\n"
-            "    let string a_text = string.concat(\"\", a_first);\n"
-            "    let string b_text = string.concat(\"\", b_first);\n"
+            "    mut a_text: string = string.concat(\"\", a_first);\n"
+            "    mut b_text: string = string.concat(\"\", b_first);\n"
             "    while (!http.stream_done(concurrent_a)) {\n"
             "        let owned_string chunk = http.stream_read(concurrent_a, 32);\n"
             "        a_text = string.concat(a_text, chunk);\n"
@@ -170,7 +170,7 @@ def main():
             "    let int buffer = io.buffer_new(0);\n"
             "    let int count = http.stream_read_buffer(stream, buffer, 32);\n"
             "    print(count);\n"
-            "    let int index = 0;\n"
+            "    let mut int index = 0;\n"
             "    while (index < count) {\n"
             "        print(io.buffer_get(buffer, index));\n"
             "        index = index + 1;\n"
@@ -247,7 +247,7 @@ def main():
             "    let int buffer = io.buffer_new(0);\n"
             "    let int first = http.stream_read_buffer(stream, buffer, 32);\n"
             "    print(first);\n"
-            "    let int index = 0;\n"
+            "    let mut int index = 0;\n"
             "    while (index < first) { print(io.buffer_get(buffer, index)); index = index + 1; }\n"
             "    print(http.stream_read_buffer(stream, buffer, 32));\n"
             "    print(string.length(http.stream_error(stream)) > 0);\n"

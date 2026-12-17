@@ -1,0 +1,27 @@
+fn int early_return() {
+    let mut value: int = 20;
+    {
+        let reference: &int = &value;
+        return *reference;
+    }
+}
+
+fn int main() {
+    let mut value: int = 10;
+
+    while (true) {
+        let reference: &int = &value;
+        print(*reference);
+        break;
+    }
+
+    while (value < 12) {
+        let reference: &mut int = &mut value;
+        *reference = *reference + 1;
+        continue;
+    }
+
+    value = 13;
+    print(value, early_return());
+    return 0;
+}

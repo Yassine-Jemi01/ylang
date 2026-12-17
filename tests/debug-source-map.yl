@@ -1,5 +1,5 @@
 function main() -> int {
-    let int value = 41;
+    let mut int value = 41;
     value++;
     print(value);
     return 0;

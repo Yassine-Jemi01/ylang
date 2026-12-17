@@ -9,6 +9,12 @@ function main() -> int {
     let bool hidden = tui.hide_cursor();
     let bool shown = tui.show_cursor();
     let bool slept = tui.sleep_ms(1);
+    let bool foreground = tui.set_fg(196);
+    let bool background = tui.set_bg(17);
+    let bool reset = tui.reset_style();
+    let bool line = tui.clear_line();
+    let bool scroll = tui.scroll(1);
+    let bool bell = tui.bell();
     let string error = tui.last_error();
     tui.shutdown();
     return 0;

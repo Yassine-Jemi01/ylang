@@ -51,7 +51,7 @@ match parsed {
 2. **Parser and AST**: parse generic type arguments and variant payload patterns without changing existing enum parsing.
 3. **Semantic analysis**: validate constructors, payload types, duplicate arms, exhaustive matching, and payload binding scope.
 4. **C backend**: emit a tagged representation with explicit payload storage and safe access only in matching arms.
-5. **Assembly backend**: keep the feature disabled for NASM until parity tests exist; do not silently route it through an unverified fallback.
+5. **Backend**: the C17 backend is the only supported code-generation path; do not silently route unsupported constructs through an unverified fallback.
 6. **Tests**: cover `Some`/`None`, `Ok`/`Err`, nested payload types, wrong payloads, duplicate/missing arms, and use of payloads outside a matching arm.
 7. **Docs and release gate**: label the feature experimental until Linux GCC, Linux Clang, macOS Clang, sanitizers, and backend parity tests pass.
 

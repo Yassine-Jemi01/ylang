@@ -1,6 +1,6 @@
 from "./12-modules-helper.yl" import greeting;
 
-function main() -> int {
+fn int main() {
     print(greeting());
     return 0;
 }

@@ -1,0 +1,15 @@
+fn bool init() { return tui.init(); }
+fn void shutdown() { tui.shutdown(); }
+fn int read_key() { return tui.read_key(); }
+fn int poll_key() { return tui.poll_key(); }
+fn int width() { return tui.width(); }
+fn int height() { return tui.height(); }
+fn bool clear() { return tui.clear(); }
+fn bool write(value: string) { return tui.write(value); }
+fn bool set_cursor(column: int, row: int) {
+    return tui.set_cursor(column, row);
+}
+fn bool hide_cursor() { return tui.hide_cursor(); }
+fn bool show_cursor() { return tui.show_cursor(); }
+fn bool sleep_ms(milliseconds: int) { return tui.sleep_ms(milliseconds); }
+fn string last_error() { return tui.last_error(); }

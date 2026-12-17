@@ -4,9 +4,24 @@ set -eux
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 python3 tests/check_english_diagnostics.py
+python3 -m unittest discover -s tests -p 'test_sdl2_mixer_config.py' -v
 
 EXPECTED_VERSION=$(cat VERSION)
 ./build/ylang --version | grep -Fq "$EXPECTED_VERSION"
+
+# Symbolic logical operators retain short-circuit expression semantics.
+cat > build/logical-operators.yl <<'EOF'
+fn int main() {
+    if (true && !false || false) {
+        print("logical-operators-ok");
+        return 0;
+    }
+    return 1;
+}
+EOF
+./build/ylang build build/logical-operators.yl -o build/logical-operators
+./build/logical-operators > build/logical-operators.out
+grep -Fxq "logical-operators-ok" build/logical-operators.out
 ./build/ylang --help > build/help.out
 ./build/ylang check --help > build/check-help.out
 grep -q 'ylang check' build/check-help.out
@@ -120,6 +135,1743 @@ for feature_flag in YLANG_USE_JSON YLANG_USE_BINARY YLANG_USE_TUI YLANG_USE_VOIC
     grep -Fxq -- "-D${feature_flag}=1" build/optional-feature-imports-argv
 done
 
+
+# YLang 2.4 mutability contract: let is immutable, mut is explicitly reassignable.
+cat > build/immutable-let.yl <<'EOF'
+fn int main() {
+    let count: int = 0;
+    count = 1;
+    return count;
+}
+EOF
+if ./build/ylang check build/immutable-let.yl > build/immutable-let.out 2>&1; then
+    echo "FAIL: 2.4 let binding unexpectedly allowed reassignment" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to an immutable binding" build/immutable-let.out
+cat > build/mutable-binding.yl <<'EOF'
+fn int main() {
+    mut count: int = 0;
+    count = count + 1;
+    count = count + 1;
+    print(count);
+    return 0;
+}
+EOF
+./build/ylang build build/mutable-binding.yl -o build/mutable-binding >/dev/null
+[ "$(./build/mutable-binding)" = "2" ]
+
+cat > build/let-mut-binding.yl <<'EOF'
+fn int main() {
+    let mut count: int = 0;
+    count = count + 1;
+    count = count + 1;
+    print(count);
+    return 0;
+}
+EOF
+./build/ylang build build/let-mut-binding.yl -o build/let-mut-binding >/dev/null
+[ "$(./build/let-mut-binding)" = "2" ]
+
+cat > build/bitwise-global-constants.yl <<'EOF'
+let const int MASKED = 6 | 1 & 3;
+let const int SHIFTED = 1 << 4;
+let const int NESTED = (6 & 3) + (1 << 2);
+let const int HIGH_BIT = 1 << 63;
+let const int NEGATIVE_SHIFT = -8 >> 2;
+fn int main() {
+    print(MASKED, SHIFTED, NESTED, HIGH_BIT, NEGATIVE_SHIFT);
+    return 0;
+}
+EOF
+./build/ylang build build/bitwise-global-constants.yl -o build/bitwise-global-constants >/dev/null
+[ "$(./build/bitwise-global-constants)" = "7 16 6 -9223372036854775808 -2" ]
+
+cat > build/bitwise-operators.yl <<'EOF'
+fn int main() {
+    let int and_result = 6 & 3;
+    let int or_result = 6 | 1;
+    let int xor_result = 6 ^ 3;
+    let int not_result = ~0;
+    let int precedence_result = 6 | 1 & 3;
+    let int shifted_left = 3 << 2;
+    let int shifted_right = 32 >> 3;
+    let int signed_shift_right = -8 >> 2;
+    let int shift_precedence = 1 << 2 + 1;
+    print(and_result, or_result, xor_result, not_result, precedence_result, shifted_left, shifted_right, signed_shift_right, shift_precedence);
+    return 0;
+}
+EOF
+./build/ylang build build/bitwise-operators.yl -o build/bitwise-operators >/dev/null
+[ "$(./build/bitwise-operators)" = "2 7 5 -1 7 12 4 -2 8" ]
+
+cat > build/invalid-shift-count.yl <<'EOF'
+fn int main() {
+    let int count = 64;
+    let int invalid = 1 << count;
+    print(invalid);
+    return 0;
+}
+EOF
+./build/ylang build build/invalid-shift-count.yl -o build/invalid-shift-count >/dev/null
+if ./build/invalid-shift-count > build/invalid-shift-count.out 2>&1; then
+    echo "FAIL: shift accepted a count outside 0..63" >&2
+    exit 1
+fi
+grep -Fq "bitwise shift count must be between 0 and 63" build/invalid-shift-count.out
+
+cat > build/invalid-constant-shift-count.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 << 64;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-constant-shift-count.yl > build/invalid-constant-shift-count.out 2>&1; then
+    echo "FAIL: compile-time shift count outside 0..63 was accepted" >&2
+    exit 1
+fi
+grep -Fq "Bitwise shift count is outside the valid range" build/invalid-constant-shift-count.out
+
+cat > build/invalid-computed-shift-count.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 << (32 + 32);
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-computed-shift-count.yl > build/invalid-computed-shift-count.out 2>&1; then
+    echo "FAIL: computed constant shift count outside 0..63 was accepted" >&2
+    exit 1
+fi
+grep -Fq "Bitwise shift count is outside the valid range" build/invalid-computed-shift-count.out
+
+
+
+cat > build/invalid-bitwise-operands.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 & 2.0;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-bitwise-operands.yl > build/invalid-bitwise-operands.out 2>&1; then
+    echo "FAIL: bitwise operator accepted a float operand" >&2
+    exit 1
+fi
+grep -Fq "Bitwise operators '&', '|', and '^' require two int operands" build/invalid-bitwise-operands.out
+
+cat > build/invalid-shift-operands.yl <<'EOF'
+fn int main() {
+    let int invalid = 1 << true;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-shift-operands.yl > build/invalid-shift-operands.out 2>&1; then
+    echo "FAIL: shift operator accepted a bool operand" >&2
+    exit 1
+fi
+grep -Fq "Shift operators '<<' and '>>' require two int operands" build/invalid-shift-operands.out
+
+cat > build/invalid-bitwise-complement.yl <<'EOF'
+fn int main() {
+    let int invalid = ~true;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/invalid-bitwise-complement.yl > build/invalid-bitwise-complement.out 2>&1; then
+    echo "FAIL: bitwise complement accepted a bool operand" >&2
+    exit 1
+fi
+grep -Fq "Bitwise complement '~' requires an int operand" build/invalid-bitwise-complement.out
+
+
+
+
+# Explicit fixed-size array types must agree with their initializer length.
+cat > build/fixed-array-size.yl <<'EOF'
+fn int main() {
+    let values: int[3] = [10, 20, 30];
+    print(values[0], values[2]);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-array-size.yl -o build/fixed-array-size >/dev/null
+[ "$(./build/fixed-array-size)" = "10 30" ]
+cat > build/invalid-fixed-array-size.yl <<'EOF'
+fn int main() {
+    let values: int[2] = [10, 20, 30];
+    return 0;
+}
+EOF
+if ./build/ylang check build/invalid-fixed-array-size.yl > build/invalid-fixed-array-size.out 2>&1; then
+    echo "FAIL: fixed-size array accepted an initializer with the wrong length" >&2
+    exit 1
+fi
+grep -Fq "Fixed-size array length does not match its initializer" build/invalid-fixed-array-size.out
+
+# C ABI FFI v1: valid import, emitted prototype/call, static linking, and backend rejection.
+mkdir -p build/ffi
+cat > build/ffi/fixture.c <<'EOF'
+#include <stdint.h>
+int64_t yffi_add(int64_t left, int64_t right) { return left + right; }
+EOF
+${CC:-gcc} -std=c17 -Wall -Wextra -Wpedantic -c build/ffi/fixture.c -o build/ffi/fixture.o
+ar rcs build/ffi/libylffi.a build/ffi/fixture.o
+cat > build/ffi/program.yl <<'EOF'
+extern "C" function yffi_add(int left, int right) -> int;
+function main() -> int {
+    print(yffi_add(20, 22));
+    return 0;
+}
+EOF
+./build/ylang check build/ffi/program.yl >/dev/null
+./build/ylang emit-c build/ffi/program.yl -o build/ffi/generated.c >/dev/null
+grep -Fq "int64_t yffi_add(int64_t" build/ffi/generated.c
+grep -Fq "yffi_add(" build/ffi/generated.c
+./build/ylang build build/ffi/program.yl -o build/ffi/program \
+    --link-dir build/ffi --link-lib ylffi >/dev/null
+test "$(./build/ffi/program)" = "42"
+
+cat > build/ffi/unsupported.yl <<'EOF'
+extern "C" function yffi_bad(owned_string value) -> int;
+function main() -> int { return 0; }
+EOF
+if ./build/ylang check build/ffi/unsupported.yl > build/ffi/unsupported.out 2>&1; then
+    echo "FAIL: unsupported FFI parameter type was accepted" >&2
+    exit 1
+fi
+grep -Eq "E2162|Unsupported C ABI parameter type|array" build/ffi/unsupported.out
+
+# Rust cdylib proof: Rust i64 values cross the same C ABI boundary as YLang int.
+case "$(uname -s)" in
+    Linux*)
+        if command -v rustc >/dev/null 2>&1; then
+            mkdir -p build/ffi/rust
+            rustc --edition=2021 --crate-type cdylib --crate-name yffi_rust \
+                tests/ffi/rust_add.rs -o build/ffi/rust/libyffi_rust.so
+            ./build/ylang check tests/ffi-rust.yl >/dev/null
+            ./build/ylang build tests/ffi-rust.yl -o build/ffi/rust/program \
+                --link-dir build/ffi/rust --link-lib yffi_rust >/dev/null
+            rust_output="$(LD_LIBRARY_PATH="$PWD/build/ffi/rust${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+                ./build/ffi/rust/program)"
+            test "$rust_output" = "42"
+        else
+            echo "FAIL: Linux FFI proof requires rustc; install rustc in the CI toolchain." >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "SKIP: Rust cdylib integration is currently required on Linux CI only."
+        ;;
+esac
+
+# null is accepted only when a raw pointer type supplies its context.
+cat > build/null-pointer.yl <<'EOF'
+fn int main() {
+    let mut pointer: *int = null;
+    if (pointer == null) {
+        print("null");
+    }
+    let value: int = 42;
+    pointer = ptr.address_of(value);
+    if (pointer != null) {
+        print("valid");
+    }
+    pointer = null;
+    if (pointer == null) {
+        print("cleared");
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/null-pointer.yl >/dev/null
+./build/ylang build build/null-pointer.yl -o build/null-pointer >/dev/null
+[ "$(./build/null-pointer)" = "$(printf 'null\nvalid\ncleared')" ]
+
+cat > build/null-non-pointer.yl <<'EOF'
+fn int main() {
+    let value: int = null;
+    return value;
+}
+EOF
+if ./build/ylang check build/null-non-pointer.yl > build/null-non-pointer.out 2>&1; then
+    echo "FAIL: null was accepted for a non-pointer type" >&2
+    exit 1
+fi
+grep -Fq "Variable initializer type mismatch" build/null-non-pointer.out
+
+cat > build/null-pointer-deref.yl <<'EOF'
+fn int main() {
+    let pointer: *int = null;
+    unsafe {
+        print(ptr.deref(pointer));
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/null-pointer-deref.yl -o build/null-pointer-deref >/dev/null
+if ./build/null-pointer-deref > build/null-pointer-deref.out 2>&1; then
+    echo "FAIL: dereferencing null did not trap" >&2
+    exit 1
+fi
+grep -Fq "YLang runtime error: null pointer dereference" build/null-pointer-deref.out
+
+# Raw pointers cross function parameters/returns; mutable pointers coerce to immutable only.
+cat > build/raw-pointer-functions.yl <<'EOF'
+fn int read_pointer(pointer: *int) {
+    let mut result: int = 0;
+    unsafe {
+        result = ptr.deref(pointer);
+    }
+    return result;
+}
+fn *int identity_pointer(pointer: *int) {
+    return pointer;
+}
+fn *int expose_readonly(pointer: *mut int) {
+    return pointer;
+}
+fn *int empty_pointer() {
+    return null;
+}
+fn bool is_null_pointer(pointer: *int) {
+    return pointer == null;
+}
+fn int main() {
+    if (is_null_pointer(null)) {
+        print("null argument");
+    }
+    let empty: *int = empty_pointer();
+    if (is_null_pointer(empty)) {
+        print("null return");
+    }
+    let mut value: int = 41;
+    let mutable_pointer: *mut int = ptr.address_of_mut(value);
+    let immutable_pointer: *int = mutable_pointer;
+    let forwarded: *int = identity_pointer(immutable_pointer);
+    let returned_readonly: *int = expose_readonly(mutable_pointer);
+    if (mutable_pointer == forwarded && mutable_pointer == returned_readonly) {
+        print(read_pointer(mutable_pointer));
+    }
+    if (mutable_pointer != null) {
+        print("non-null comparison");
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-functions.yl >/dev/null
+./build/ylang build build/raw-pointer-functions.yl -o build/raw-pointer-functions >/dev/null
+[ "$(./build/raw-pointer-functions)" = "$(printf 'null argument\nnull return\n41\nnon-null comparison')" ]
+
+cat > build/raw-pointer-mutability-reject.yl <<'EOF'
+fn void requires_mut(pointer: *mut int) {
+}
+fn int main() {
+    let value: int = 41;
+    let pointer: *int = ptr.address_of(value);
+    requires_mut(pointer);
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-mutability-reject.yl > build/raw-pointer-mutability-reject.out 2>&1; then
+    echo "FAIL: immutable pointer was accepted as mutable" >&2
+    exit 1
+fi
+grep -Fq "Function argument type mismatch" build/raw-pointer-mutability-reject.out
+
+cat > build/null-pointer-write.yl <<'EOF'
+fn int main() {
+    let pointer: *mut int = null;
+    unsafe {
+        ptr.write(pointer, 9);
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/null-pointer-write.yl -o build/null-pointer-write >/dev/null
+if ./build/null-pointer-write > build/null-pointer-write.out 2>&1; then
+    echo "FAIL: writing through null did not trap" >&2
+    exit 1
+fi
+grep -Fq "YLang runtime error: null pointer write" build/null-pointer-write.out
+
+cat > build/null-pointer-offset.yl <<'EOF'
+fn int main() {
+    let pointer: *int = null;
+    unsafe {
+        print(ptr.deref(ptr.offset(pointer, 0)));
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/null-pointer-offset.yl -o build/null-pointer-offset >/dev/null
+if ./build/null-pointer-offset > build/null-pointer-offset.out 2>&1; then
+    echo "FAIL: offsetting null did not trap" >&2
+    exit 1
+fi
+grep -Fq "YLang runtime error: null pointer arithmetic" build/null-pointer-offset.out
+
+# Raw int pointers and unsafe blocks: positive C emission/deref/write and negative boundary checks.
+cat > build/raw-pointer.yl <<'EOF'
+function main() -> int {
+    mut value: int = 41;
+    let mut_ptr: *mut int = ptr.address_of_mut(value);
+    unsafe {
+        ptr.write(mut_ptr, 42);
+    }
+    unsafe {
+        print(ptr.deref(mut_ptr));
+        let offset_ptr: *mut int = ptr.offset(mut_ptr, 0);
+        print(ptr.deref(offset_ptr));
+    }
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer.yl >/dev/null
+./build/ylang build build/raw-pointer.yl -o build/raw-pointer >/dev/null
+./build/raw-pointer > build/raw-pointer.out
+printf '42\n42\n42\n' > build/raw-pointer.expected
+diff -u build/raw-pointer.expected build/raw-pointer.out
+
+cat > build/raw-pointer-no-unsafe.yl <<'EOF'
+function main() -> int {
+    mut value: int = 41;
+    let ptr_value: *mut int = ptr.address_of_mut(value);
+    print(ptr.deref(ptr_value));
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-no-unsafe.yl > build/raw-pointer-no-unsafe.out 2>&1; then
+    echo "FAIL: raw pointer dereference outside unsafe was accepted" >&2
+    exit 1
+fi
+grep -Fq "E2167" build/raw-pointer-no-unsafe.out
+
+cat > build/raw-pointer-offset-no-unsafe.yl <<'EOF'
+function main() -> int {
+    let value: int = 41;
+    let ptr_value: *int = ptr.address_of(value);
+    let offset_ptr: *int = ptr.offset(ptr_value, 0);
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-offset-no-unsafe.yl > build/raw-pointer-offset-no-unsafe.out 2>&1; then
+    echo "FAIL: raw pointer offset outside unsafe was accepted" >&2
+    exit 1
+fi
+grep -Fq "E2170" build/raw-pointer-offset-no-unsafe.out
+
+# General raw pointers: fixed-width scalar, enum, struct, tuple, nested pointer and fields.
+cat > build/general-raw-pointers.yl <<'EOF'
+enum Direction { North, East, South, West }
+struct Point {
+    int x;
+    int y;
+}
+fn *Point point_identity(pointer: *Point) {
+    return pointer;
+}
+fn int main() {
+    mut small: i32 = 12;
+    let small_ptr: *mut i32 = ptr.address_of_mut(small);
+    unsafe {
+        ptr.write(small_ptr, i32(22));
+        let offset_ptr: *mut i32 = ptr.offset(small_ptr, 0);
+        print(ptr.deref(offset_ptr));
+    }
+
+    mut direction: Direction = Direction.North;
+    let direction_ptr: *mut Direction = ptr.address_of_mut(direction);
+    unsafe {
+        ptr.write(direction_ptr, Direction.East);
+        if (ptr.deref(direction_ptr) == Direction.East) {
+            print("enum-ok");
+        }
+    }
+
+    mut point: Point = Point(3, 4);
+    let point_ptr: *Point = point_identity(ptr.address_of(point));
+    let field_ptr: *mut int = ptr.address_of_mut(point.x);
+    unsafe {
+        let point_copy: Point = ptr.deref(point_ptr);
+        print(point_copy.x, point_copy.y);
+        ptr.write(field_ptr, 8);
+    }
+    print(point.x);
+
+    mut pair: (int, int) = (5, 9);
+    let pair_ptr: *mut (int, int) = ptr.address_of_mut(pair);
+    unsafe {
+        ptr.write(pair_ptr, (7, 11));
+        let pair_copy: (int, int) = ptr.deref(pair_ptr);
+        print(pair_copy.0, pair_copy.1);
+    }
+
+    mut integer: int = 31;
+    let inner: *mut int = ptr.address_of_mut(integer);
+    let outer: **mut int = ptr.address_of(inner);
+    mut nested_ok: bool = false;
+    unsafe {
+        nested_ok = ptr.deref(outer) == inner;
+    }
+    print(nested_ok);
+
+    let null_point: *Point = null;
+    if (null_point == null) {
+        print("typed-null-ok");
+    }
+
+    mut label: string = "before";
+    let label_ptr: *mut string = ptr.address_of_mut(label);
+    unsafe {
+        ptr.write(label_ptr, "after");
+    }
+    print(label);
+    return 0;
+}
+EOF
+./build/ylang check build/general-raw-pointers.yl >/dev/null
+./build/ylang build build/general-raw-pointers.yl -o build/general-raw-pointers >/dev/null
+cat > build/general-raw-pointers.expected <<'EOF'
+22
+enum-ok
+3 4
+8
+7 11
+true
+typed-null-ok
+after
+EOF
+./build/general-raw-pointers > build/general-raw-pointers.out
+diff -u build/general-raw-pointers.expected build/general-raw-pointers.out
+
+cat > build/raw-pointer-owned-target-reject.yl <<'EOF'
+fn void invalid_pointer(value: *owned_string) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-target-reject.yl > build/raw-pointer-owned-target-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted owned_string storage" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-owned-target-reject.out
+
+# A struct that contains owned storage is not a valid raw-pointer target either.
+cat > build/raw-pointer-owned-struct-reject.yl <<'EOF'
+struct OwnedBox {
+    owned_string value;
+}
+fn void invalid_box(value: *OwnedBox) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-struct-reject.yl > build/raw-pointer-owned-struct-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted a struct containing owned storage" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-owned-struct-reject.out
+
+# Dynamic arrays own their storage and cannot be exposed as raw-pointer targets.
+cat > build/raw-pointer-owned-array-reject.yl <<'EOF'
+fn void invalid_array(value: *Array<int>) {
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-owned-array-reject.yl > build/raw-pointer-owned-array-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted an owning dynamic array" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-owned-array-reject.out
+
+# Self-referential pointer fields are revalidated after all struct fields are known.
+cat > build/raw-pointer-self-owned-struct-reject.yl <<'EOF'
+struct OwnedNode {
+    *OwnedNode next;
+    owned_string value;
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/raw-pointer-self-owned-struct-reject.yl > build/raw-pointer-self-owned-struct-reject.out 2>&1; then
+    echo "FAIL: self-pointer bypassed the owning-field target restriction" >&2
+    exit 1
+fi
+grep -Fq "E2163" build/raw-pointer-self-owned-struct-reject.out
+
+# A self-referential non-owning node remains valid and usable.
+cat > build/raw-pointer-self-struct.yl <<'EOF'
+struct Node {
+    *Node next;
+    int value;
+}
+fn int main() {
+    let empty_next: *Node = null;
+    mut first: Node = Node(empty_next, 11);
+    mut second: Node = Node(empty_next, 22);
+    let next_slot: *mut *Node = ptr.address_of_mut(first.next);
+    let second_pointer: *Node = ptr.address_of(second);
+    unsafe {
+        ptr.write(next_slot, second_pointer);
+        let linked_pointer: *Node = first.next;
+        let linked_node: Node = ptr.deref(linked_pointer);
+        print(linked_node.value);
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-self-struct.yl >/dev/null
+./build/ylang build build/raw-pointer-self-struct.yl -o build/raw-pointer-self-struct >/dev/null
+[ "$(./build/raw-pointer-self-struct)" = "22" ]
+
+# Address creation rejects temporaries rather than returning dangling pointers.
+cat > build/raw-pointer-temporary-address-reject.yl <<'EOF'
+fn int make_value() {
+    return 7;
+}
+fn int main() {
+    let pointer: *int = ptr.address_of(make_value());
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-temporary-address-reject.yl > build/raw-pointer-temporary-address-reject.out 2>&1; then
+    echo "FAIL: raw pointer accepted the address of a temporary" >&2
+    exit 1
+fi
+grep -Fq "E2164" build/raw-pointer-temporary-address-reject.out
+
+cat > build/raw-pointer-mismatched-pointee.yl <<'EOF'
+fn int main() {
+    mut small: i32 = 4;
+    let pointer: *mut i32 = ptr.address_of_mut(small);
+    let incompatible: *int = pointer;
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-mismatched-pointee.yl > build/raw-pointer-mismatched-pointee.out 2>&1; then
+    echo "FAIL: raw pointer conversion accepted different pointee types" >&2
+    exit 1
+fi
+grep -Fq "Variable initializer type mismatch" build/raw-pointer-mismatched-pointee.out
+
+cat > build/raw-pointer-write-mismatched-value.yl <<'EOF'
+fn int main() {
+    mut small: i32 = 4;
+    let pointer: *mut i32 = ptr.address_of_mut(small);
+    unsafe {
+        ptr.write(pointer, 4);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-write-mismatched-value.yl > build/raw-pointer-write-mismatched-value.out 2>&1; then
+    echo "FAIL: ptr.write accepted a value with a different pointee type" >&2
+    exit 1
+fi
+grep -Fq "ptr.write value type must exactly match the pointer's pointee type." build/raw-pointer-write-mismatched-value.out
+
+# Raw pointer intrinsic arguments retain YLang's left-to-right evaluation order.
+cat > build/raw-pointer-argument-order.yl <<'EOF'
+fn *mut int pointer_identity(pointer: *mut int) {
+    print("pointer");
+    return pointer;
+}
+fn int next_value() {
+    print("value");
+    return 99;
+}
+fn int next_offset() {
+    print("offset");
+    return 0;
+}
+fn int main() {
+    mut value: int = 1;
+    let pointer: *mut int = ptr.address_of_mut(value);
+    unsafe {
+        ptr.write(pointer_identity(pointer), next_value());
+        let offset_pointer: *mut int = ptr.offset(pointer_identity(pointer), next_offset());
+        print(ptr.deref(offset_pointer));
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-argument-order.yl >/dev/null
+./build/ylang build build/raw-pointer-argument-order.yl -o build/raw-pointer-argument-order >/dev/null
+cat > build/raw-pointer-argument-order.expected <<'EOF'
+pointer
+value
+pointer
+offset
+99
+EOF
+./build/raw-pointer-argument-order > build/raw-pointer-argument-order.out
+diff -u build/raw-pointer-argument-order.expected build/raw-pointer-argument-order.out
+
+# Mutable pointers may be viewed as immutable, but never the reverse.
+cat > build/raw-pointer-mutability-conversion.yl <<'EOF'
+fn int main() {
+    mut value: int = 17;
+    let writable: *mut int = ptr.address_of_mut(value);
+    let readable: *int = writable;
+    unsafe {
+        if (ptr.deref(readable) != 17) { return 1; }
+        ptr.write(writable, 18);
+        if (ptr.deref(readable) != 18) { return 2; }
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-mutability-conversion.yl >/dev/null
+./build/ylang build build/raw-pointer-mutability-conversion.yl -o build/raw-pointer-mutability-conversion >/dev/null
+./build/raw-pointer-mutability-conversion
+
+cat > build/raw-pointer-write-readonly-reject.yl <<'EOF'
+fn int main() {
+    let value: int = 7;
+    let pointer: *int = ptr.address_of(value);
+    unsafe {
+        ptr.write(pointer, 8);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-write-readonly-reject.yl > build/raw-pointer-write-readonly-reject.out 2>&1; then
+    echo "FAIL: ptr.write accepted an immutable raw pointer" >&2
+    exit 1
+fi
+grep -Fq "ptr.write requires a mutable raw pointer." build/raw-pointer-write-readonly-reject.out
+
+cat > build/raw-pointer-address-immutable-reject.yl <<'EOF'
+fn int main() {
+    let value: int = 7;
+    let pointer: *mut int = ptr.address_of_mut(value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/raw-pointer-address-immutable-reject.yl > build/raw-pointer-address-immutable-reject.out 2>&1; then
+    echo "FAIL: ptr.address_of_mut accepted an immutable source" >&2
+    exit 1
+fi
+grep -Fq "E2165" build/raw-pointer-address-immutable-reject.out
+
+# Each typed pointer helper traps null before dereference, write, or arithmetic.
+cat > build/raw-pointer-null-deref.yl <<'EOF'
+fn int main() {
+    let pointer: *mut i32 = null;
+    unsafe { print(ptr.deref(pointer)); }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-deref.yl -o build/raw-pointer-null-deref >/dev/null
+if ./build/raw-pointer-null-deref > build/raw-pointer-null-deref.out 2>&1; then
+    echo "FAIL: null raw pointer dereference did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer dereference" build/raw-pointer-null-deref.out
+
+cat > build/raw-pointer-null-write.yl <<'EOF'
+fn int main() {
+    let pointer: *mut i32 = null;
+    unsafe { ptr.write(pointer, i32(1)); }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-write.yl -o build/raw-pointer-null-write >/dev/null
+if ./build/raw-pointer-null-write > build/raw-pointer-null-write.out 2>&1; then
+    echo "FAIL: null raw pointer write did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer write" build/raw-pointer-null-write.out
+
+cat > build/raw-pointer-null-offset.yl <<'EOF'
+fn int main() {
+    let pointer: *i32 = null;
+    unsafe {
+        let offset_pointer: *i32 = ptr.offset(pointer, 0);
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/raw-pointer-null-offset.yl -o build/raw-pointer-null-offset >/dev/null
+if ./build/raw-pointer-null-offset > build/raw-pointer-null-offset.out 2>&1; then
+    echo "FAIL: null raw pointer arithmetic did not trap" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "null pointer arithmetic" build/raw-pointer-null-offset.out
+
+# Nested mutable pointers, whole-struct writes, and pointer equality inside tuples.
+cat > build/raw-pointer-nested-and-aggregate.yl <<'EOF'
+struct Point {
+    int x;
+    int y;
+}
+fn int main() {
+    mut point: Point = Point(1, 2);
+    let point_pointer: *mut Point = ptr.address_of_mut(point);
+    unsafe {
+        ptr.write(point_pointer, Point(9, 10));
+        let copied: Point = ptr.deref(point_pointer);
+        print(copied.x, copied.y);
+    }
+
+    mut value: int = 41;
+    mut inner: *mut int = ptr.address_of_mut(value);
+    let original_inner: *mut int = inner;
+    let outer: *mut *mut int = ptr.address_of_mut(inner);
+    unsafe {
+        ptr.write(outer, null);
+        if (ptr.deref(outer) == null) {
+            print("nested-null-ok");
+        }
+        ptr.write(outer, original_inner);
+        print(ptr.deref(ptr.deref(outer)));
+    }
+
+    let first: (*int, int) = (ptr.address_of(value), 1);
+    let second: (*int, int) = (ptr.address_of(value), 1);
+    if (first == second) {
+        print("tuple-pointer-equality-ok");
+    }
+
+    let typed_null: *int = null;
+    let null_pair: (*int, int) = (typed_null, 1);
+    let null_pair_copy: (*int, int) = (typed_null, 1);
+    if (null_pair == null_pair_copy) {
+        print("typed-null-tuple-ok");
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-nested-and-aggregate.yl >/dev/null
+./build/ylang build build/raw-pointer-nested-and-aggregate.yl -o build/raw-pointer-nested-and-aggregate >/dev/null
+cat > build/raw-pointer-nested-and-aggregate.expected <<'EOF'
+9 10
+nested-null-ok
+41
+tuple-pointer-equality-ok
+typed-null-tuple-ok
+EOF
+./build/raw-pointer-nested-and-aggregate > build/raw-pointer-nested-and-aggregate.out
+diff -u build/raw-pointer-nested-and-aggregate.expected build/raw-pointer-nested-and-aggregate.out
+
+# Taking addresses of direct and nested tuple elements must preserve the exact place.
+cat > build/raw-pointer-tuple-field-address.yl <<'EOF'
+fn int main() {
+    mut pair: (int, int) = (1, 2);
+    mut nested: ((int, bool), int) = ((3, true), 4);
+    let pair_second: *mut int = ptr.address_of_mut(pair.1);
+    let nested_first: *mut int = ptr.address_of_mut(nested.0.0);
+    unsafe {
+        ptr.write(pair_second, 20);
+        ptr.write(nested_first, 30);
+        print(ptr.deref(pair_second));
+        print(ptr.deref(nested_first));
+    }
+    print(pair.0, pair.1, nested.0.0, nested.1);
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-tuple-field-address.yl >/dev/null
+./build/ylang build build/raw-pointer-tuple-field-address.yl -o build/raw-pointer-tuple-field-address >/dev/null
+cat > build/raw-pointer-tuple-field-address.expected <<'EOF'
+20
+30
+1 20 30 4
+EOF
+./build/raw-pointer-tuple-field-address > build/raw-pointer-tuple-field-address.out
+diff -u build/raw-pointer-tuple-field-address.expected build/raw-pointer-tuple-field-address.out
+
+# Typed nested pointers preserve pointee constness at every C typedef level.
+cat > build/raw-pointer-nested-qualification.yl <<'EOF'
+fn int main() {
+    mut value: int = 10;
+    mut slot: *int = ptr.address_of(value);
+    let slot_pointer: *mut *int = ptr.address_of_mut(slot);
+    unsafe {
+        let recovered: *int = ptr.deref(slot_pointer);
+        print(recovered == slot);
+        print(ptr.deref(recovered));
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-nested-qualification.yl >/dev/null
+./build/ylang build build/raw-pointer-nested-qualification.yl -o build/raw-pointer-nested-qualification >/dev/null
+cat > build/raw-pointer-nested-qualification.expected <<'EOF'
+true
+10
+EOF
+./build/raw-pointer-nested-qualification > build/raw-pointer-nested-qualification.out
+diff -u build/raw-pointer-nested-qualification.expected build/raw-pointer-nested-qualification.out
+
+# Nonzero pointer arithmetic may reach one-past an object and return within it.
+cat > build/raw-pointer-offset-roundtrip.yl <<'EOF'
+struct PointerOffsetCell {
+    int value;
+}
+fn int main() {
+    let mut cell: PointerOffsetCell = PointerOffsetCell(73);
+    let pointer: *mut PointerOffsetCell = ptr.address_of_mut(cell);
+    unsafe {
+        let one_past: *mut PointerOffsetCell = ptr.offset(pointer, 1);
+        let back: *mut PointerOffsetCell = ptr.offset(one_past, -1);
+        print(ptr.deref(back).value);
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/raw-pointer-offset-roundtrip.yl >/dev/null
+./build/ylang build build/raw-pointer-offset-roundtrip.yl -o build/raw-pointer-offset-roundtrip >/dev/null
+printf '73\n' > build/raw-pointer-offset-roundtrip.expected
+./build/raw-pointer-offset-roundtrip > build/raw-pointer-offset-roundtrip.out
+diff -u build/raw-pointer-offset-roundtrip.expected build/raw-pointer-offset-roundtrip.out
+
+# Shared and exclusive reference types are parsed and emitted as C pointer aliases.
+cat > build/reference-type-signatures.yl <<'EOF'
+fn int inspect(value: &int) {
+    return 7;
+}
+fn int update(value: &mut int) {
+    return 8;
+}
+fn int main() {
+    return 0;
+}
+EOF
+./build/ylang check build/reference-type-signatures.yl >/dev/null
+./build/ylang build build/reference-type-signatures.yl -o build/reference-type-signatures >/dev/null
+./build/reference-type-signatures
+
+# References to void and null are rejected at the type boundary.
+cat > build/invalid-void-reference.yl <<'EOF'
+fn int invalid(value: &void) {
+    return 0;
+}
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/invalid-void-reference.yl > build/invalid-void-reference.out 2>&1; then
+    echo "FAIL: a reference to void was accepted" >&2
+    exit 1
+fi
+grep -Fq "A reference must point to a concrete value type." build/invalid-void-reference.out
+
+# Lexical shared borrows may coexist and can be read through safe dereference.
+cat > build/shared-borrows.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let first: &int = &value;
+    let second: &int = &value;
+    print(*first, *second, value);
+    return 0;
+}
+EOF
+./build/ylang build build/shared-borrows.yl -o build/shared-borrows >/dev/null
+[ "$(./build/shared-borrows)" = "10 10 10" ]
+
+# An exclusive mutable borrow can be written through, but not accessed through its owner.
+cat > build/mutable-borrow.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reference: &mut int = &mut value;
+    *reference = 42;
+    print(*reference);
+    return 0;
+}
+EOF
+./build/ylang build build/mutable-borrow.yl -o build/mutable-borrow >/dev/null
+[ "$(./build/mutable-borrow)" = "42" ]
+
+# A mutable borrow cannot be created from an immutable binding.
+cat > build/immutable-mut-borrow.yl <<'EOF'
+fn int main() {
+    let value: int = 10;
+    let reference: &mut int = &mut value;
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/immutable-mut-borrow.yl > build/immutable-mut-borrow.out 2>&1; then
+    echo "FAIL: mutable borrow of immutable binding was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot mutably borrow an immutable binding." build/immutable-mut-borrow.out
+
+# A live shared borrow prevents mutation of its owner.
+cat > build/assign-while-shared-borrowed.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reference: &int = &value;
+    value = 11;
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/assign-while-shared-borrowed.yl > build/assign-while-shared-borrowed.out 2>&1; then
+    echo "FAIL: owner assignment during a shared borrow was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to a value while it is borrowed." build/assign-while-shared-borrowed.out
+
+# A live mutable borrow prevents reading the owner directly.
+cat > build/read-while-mutably-borrowed.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reference: &mut int = &mut value;
+    print(value);
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/read-while-mutably-borrowed.yl > build/read-while-mutably-borrowed.out 2>&1; then
+    echo "FAIL: direct owner access during mutable borrow was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot access an owner while it is mutably borrowed." build/read-while-mutably-borrowed.out
+
+# A mutable borrow conflicts with an existing shared borrow.
+cat > build/shared-mut-borrow-conflict.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let shared: &int = &value;
+    let exclusive: &mut int = &mut value;
+    print(*shared, *exclusive);
+    return 0;
+}
+EOF
+if ./build/ylang check build/shared-mut-borrow-conflict.yl > build/shared-mut-borrow-conflict.out 2>&1; then
+    echo "FAIL: shared and mutable borrows of the same owner were accepted" >&2
+    exit 1
+fi
+grep -Fq "Mutable borrow conflicts with an existing borrow." build/shared-mut-borrow-conflict.out
+
+# Safe references can cross ordinary YLang function-call boundaries.
+cat > build/reference-parameters.yl <<'EOF'
+fn int inspect(value: &int) {
+    return *value;
+}
+fn int increment(value: &mut int) {
+    *value = *value + 1;
+    return *value;
+}
+fn int main() {
+    let mut number: int = 40;
+    {
+        let reader: &int = &number;
+        print(inspect(reader));
+    }
+    let writer: &mut int = &mut number;
+    print(inspect(writer));
+    print(increment(writer));
+    return 0;
+}
+EOF
+./build/ylang build build/reference-parameters.yl -o build/reference-parameters >/dev/null
+[ "$(./build/reference-parameters)" = "40
+40
+41" ]
+
+# Single-statement match arms each have their own lexical scope.
+# Reusing the same binding name in both arms is valid, and their borrows end
+# before the statement following match.
+cat > build/match-arm-borrow-scope.yl <<'EOF'
+enum BorrowChoice { First, Second }
+fn int main() {
+    let mut int value = 10;
+    let BorrowChoice choice = BorrowChoice.First;
+    match (choice) {
+        BorrowChoice.First -> let reference: &int = &value;
+        BorrowChoice.Second -> let reference: &int = &value;
+    }
+    value = 11;
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/match-arm-borrow-scope.yl -o build/match-arm-borrow-scope >/dev/null
+[ "$(./build/match-arm-borrow-scope)" = "11" ]
+
+# A nested lexical scope releases its borrow, allowing the owner to be used again.
+cat > build/borrow-scope-release.yl <<'EOF'
+fn int main() {
+    let mut number: int = 10;
+    {
+        let reference: &mut int = &mut number;
+        *reference = 11;
+    }
+    number = 12;
+    print(number);
+    return 0;
+}
+EOF
+./build/ylang build build/borrow-scope-release.yl -o build/borrow-scope-release >/dev/null
+[ "$(./build/borrow-scope-release)" = "12" ]
+
+ 
+# References to array indices, tuple elements, and struct fields preserve the tracked place.
+cat > build/borrow-indexed-and-composite-places.yl <<'EOF'
+struct BorrowPoint {
+    int x;
+    int y;
+}
+fn int main() {
+    let mut int values[] = [1, 2, 3];
+    let mut pair: (int, int) = (4, 5);
+    let mut BorrowPoint point = BorrowPoint(6, 7);
+    {
+        let element: &mut int = &mut values[1];
+        let tuple_value: &mut int = &mut pair.0;
+        let field_value: &mut int = &mut point.x;
+        *element = 20;
+        *tuple_value = 40;
+        *field_value = 60;
+    }
+    print(values[0], values[1], values[2]);
+    print(pair.0, pair.1, point.x, point.y);
+    return 0;
+}
+EOF
+./build/ylang build build/borrow-indexed-and-composite-places.yl -o build/borrow-indexed-and-composite-places >/dev/null
+[ "$(./build/borrow-indexed-and-composite-places)" = "1 20 3
+40 5 60 7" ]
+
+# Shared references may read owning array elements without transferring ownership.
+cat > build/borrow-owned-array-element-shared.yl <<'EOF'
+fn int main() {
+    let owned_string values[] = [string.own("alpha")];
+    let reference: &owned_string = &values[0];
+    print(*reference);
+    return 0;
+}
+EOF
+./build/ylang build build/borrow-owned-array-element-shared.yl -o build/borrow-owned-array-element-shared >/dev/null
+[ "$(./build/borrow-owned-array-element-shared)" = "alpha" ]
+
+# Mutable references to owning array elements remain rejected until element drop glue exists.
+cat > build/borrow-owned-array-element-mutable-rejected.yl <<'EOF'
+fn int main() {
+    let mut owned_string values[] = [string.own("alpha")];
+    let reference: &mut owned_string = &mut values[0];
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/borrow-owned-array-element-mutable-rejected.yl > build/borrow-owned-array-element-mutable-rejected.out 2>&1; then
+    echo "FAIL: mutable borrow of an owning array element was accepted" >&2
+    exit 1
+fi
+grep -Fq "Mutable element borrows are not supported for owning arrays yet." build/borrow-owned-array-element-mutable-rejected.out
+
+# Borrowing one indexed element conservatively locks the whole array owner.
+cat > build/borrow-indexed-owner-mutation-rejected.yl <<'EOF'
+fn int main() {
+    let mut int values[] = [1, 2, 3];
+    let reference: &int = &values[0];
+    values[1] = 9;
+    print(*reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/borrow-indexed-owner-mutation-rejected.yl > build/borrow-indexed-owner-mutation-rejected.out 2>&1; then
+    echo "FAIL: mutating an array owner while an indexed element was borrowed was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to a value while it is borrowed." build/borrow-indexed-owner-mutation-rejected.out
+
+# Branch and loop bodies release local borrows before the following statement.
+./build/ylang build tests/borrow-control-flow-scope.yl -o build/borrow-control-flow-scope >/dev/null
+[ "$(./build/borrow-control-flow-scope)" = "10
+13" ]
+
+# Borrow bindings must be released on break, continue, and early return paths.
+./build/ylang build tests/borrow-loop-exits.yl -o build/borrow-loop-exits >/dev/null
+[ "$(./build/borrow-loop-exits)" = "10
+13 20" ]
+
+# Single-statement loop bodies have lexical scopes; body borrows end before
+# the while exit path and before a for loop's increment expression.
+./build/ylang build tests/borrow-loop-body-scope.yl -o build/borrow-loop-body-scope >/dev/null
+[ "$(./build/borrow-loop-body-scope)" = "13" ]
+
+
+# A borrow created in the for initializer is released when the for scope ends.
+cat > build/for-initializer-borrow-release.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    for (let reference: &int = &value; false; ) {
+        print(*reference);
+    }
+    value = 11;
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/for-initializer-borrow-release.yl -o build/for-initializer-borrow-release >/dev/null
+[ "$(./build/for-initializer-borrow-release)" = "11" ]
+
+# Safe references cannot escape through a function return type.
+cat > build/reference-return-rejected.yl <<'EOF'
+fn &int invalid(value: &int) {
+    return value;
+}
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/reference-return-rejected.yl > build/reference-return-rejected.out 2>&1; then
+    echo "FAIL: safe reference return was accepted" >&2
+    exit 1
+fi
+grep -Fq "Functions cannot return safe references in this stage." build/reference-return-rejected.out
+
+# A mutable reference cannot be duplicated across two parameters of one call.
+cat > build/duplicate-mutable-reference-arguments.yl <<'EOF'
+fn int update_both(first: &mut int, second: &mut int) {
+    *first = 1;
+    *second = 2;
+    return 0;
+}
+fn int main() {
+    let mut value: int = 0;
+    let reference: &mut int = &mut value;
+    update_both(reference, reference);
+    return 0;
+}
+EOF
+if ./build/ylang check build/duplicate-mutable-reference-arguments.yl > build/duplicate-mutable-reference-arguments.out 2>&1; then
+    echo "FAIL: duplicate exclusive reference arguments were accepted" >&2
+    exit 1
+fi
+grep -Fq "A function call cannot receive overlapping exclusive references." build/duplicate-mutable-reference-arguments.out
+
+# Shared references are read-only even when their owner is mutable.
+cat > build/write-through-shared-reference.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reference: &int = &value;
+    *reference = 11;
+    return 0;
+}
+EOF
+if ./build/ylang check build/write-through-shared-reference.yl > build/write-through-shared-reference.out 2>&1; then
+    echo "FAIL: write through a shared reference was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot write through a shared reference." build/write-through-shared-reference.out
+
+# An exclusive reference can be reborrowed mutably for a child lexical scope.
+cat > build/mutable-reference-reborrow.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    {
+        let first: &mut int = &mut value;
+        {
+            let second: &mut int = first;
+            *second = 11;
+        }
+        *first = 12;
+    }
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/mutable-reference-reborrow.yl -o build/mutable-reference-reborrow >/dev/null
+[ "$(./build/mutable-reference-reborrow)" = "12" ]
+
+# An exclusive reference may be reborrowed as shared, and shared children may coexist.
+cat > build/shared-reborrow-from-mutable.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    {
+        let writer: &mut int = &mut value;
+        {
+            let first: &int = writer;
+            let second: &int = first;
+            print(*first, *second);
+        }
+        *writer = 12;
+    }
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/shared-reborrow-from-mutable.yl -o build/shared-reborrow-from-mutable >/dev/null
+[ "$(./build/shared-reborrow-from-mutable)" = "10 10
+12" ]
+
+# Function reference parameters may be locally reborrowed and restored.
+cat > build/reborrow-reference-parameter.yl <<'EOF'
+fn int reborrow_parameter(writer: &mut int) {
+    {
+        let reader: &int = writer;
+        print(*reader);
+    }
+    {
+        let nested: &mut int = writer;
+        *nested = 21;
+    }
+    *writer = 22;
+    return 0;
+}
+
+fn int main() {
+    let mut int value = 20;
+    reborrow_parameter(&mut value);
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/reborrow-reference-parameter.yl -o build/reborrow-reference-parameter >/dev/null
+[ "$(./build/reborrow-reference-parameter)" = "20
+22" ]
+
+# The original mutable reference is unavailable while its shared reborrow lives.
+cat > build/use-mutable-during-shared-reborrow.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let writer: &mut int = &mut value;
+    {
+        let reader: &int = writer;
+        *writer = 11;
+        print(*reader);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/use-mutable-during-shared-reborrow.yl > build/use-mutable-during-shared-reborrow.out 2>&1; then
+    echo "FAIL: mutable reference use during a shared reborrow was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot use a mutable reference while it is reborrowed as shared." build/use-mutable-during-shared-reborrow.out
+
+# A shared reference cannot be reborrowed mutably.
+cat > build/mutable-reborrow-from-shared.yl <<'EOF'
+fn int main() {
+    let mut value: int = 10;
+    let reader: &int = &value;
+    let writer: &mut int = reader;
+    *writer = 11;
+    return 0;
+}
+EOF
+if ./build/ylang check build/mutable-reborrow-from-shared.yl > build/mutable-reborrow-from-shared.out 2>&1; then
+    echo "FAIL: mutable reborrow from a shared reference was accepted" >&2
+    exit 1
+fi
+grep -Fq "Variable initializer type mismatch." build/mutable-reborrow-from-shared.out
+
+# Moving an owned resource is forbidden while a shared reference is live.
+cat > build/move-while-borrowed.yl <<'EOF'
+fn int main() {
+    let first: owned_string = string.own("owned");
+    let reference: &owned_string = &first;
+    let second: owned_string = move(first);
+    print(*reference, second);
+    return 0;
+}
+EOF
+if ./build/ylang check build/move-while-borrowed.yl > build/move-while-borrowed.out 2>&1; then
+    echo "FAIL: move while borrowed was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot move a value while it is borrowed." build/move-while-borrowed.out
+
+# Once the lexical borrow scope ends, ownership can be transferred normally.
+cat > build/move-after-borrow-scope.yl <<'EOF'
+fn int main() {
+    let first: owned_string = string.own("owned");
+    {
+        let reference: &owned_string = &first;
+        print(*reference);
+    }
+    let second: owned_string = move(first);
+    print(second);
+    return 0;
+}
+EOF
+./build/ylang build build/move-after-borrow-scope.yl -o build/move-after-borrow-scope >/dev/null
+[ "$(./build/move-after-borrow-scope)" = "owned
+owned" ]
+
+# Struct fields are borrowable places; the whole containing struct stays exclusively borrowed.
+cat > build/borrow-struct-field.yl <<'EOF'
+struct BorrowPoint {
+    int x;
+    int y;
+}
+fn int main() {
+    let mut point: BorrowPoint = BorrowPoint(3, 4);
+    {
+        let x_reference: &mut int = &mut point.x;
+        *x_reference = 9;
+        print(*x_reference);
+    }
+    print(point.x, point.y);
+    return 0;
+}
+EOF
+./build/ylang build build/borrow-struct-field.yl -o build/borrow-struct-field >/dev/null
+[ "$(./build/borrow-struct-field)" = "9
+9 4" ]
+
+# Dynamic array mutation and free cannot invalidate a live reference to its owner.
+cat > build/array-mutate-while-borrowed.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    {
+        let reference: &Array<int> = &values;
+        array.push(values, 10);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/array-mutate-while-borrowed.yl > build/array-mutate-while-borrowed.out 2>&1; then
+    echo "FAIL: array mutation while borrowed was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot mutate or free an Array<int> while it is borrowed." build/array-mutate-while-borrowed.out
+
+cat > build/array-free-while-borrowed.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    {
+        let reference: &Array<int> = &values;
+        array.free(values);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/array-free-while-borrowed.yl > build/array-free-while-borrowed.out 2>&1; then
+    echo "FAIL: array free while borrowed was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot mutate or free an Array<int> while it is borrowed." build/array-free-while-borrowed.out
+
+# Array mutation becomes available again after the reference scope ends.
+cat > build/array-mutate-after-borrow.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    {
+        let reference: &Array<int> = &values;
+    }
+    array.push(values, 10);
+    print(array.length(values), array.get(values, 0));
+    return 0;
+}
+EOF
+./build/ylang build build/array-mutate-after-borrow.yl -o build/array-mutate-after-borrow >/dev/null
+[ "$(./build/array-mutate-after-borrow)" = "1 10" ]
+
+# Direct call-site borrows are temporary and released as soon as the synchronous call returns.
+cat > build/direct-call-borrows.yl <<'EOF'
+fn int inspect(value: &int) {
+    return *value;
+}
+fn int increment(value: &mut int) {
+    *value = *value + 1;
+    return *value;
+}
+fn int main() {
+    let mut number: int = 40;
+    print(inspect(&number));
+    print(increment(&mut number));
+    print(number);
+    return 0;
+}
+EOF
+./build/ylang build build/direct-call-borrows.yl -o build/direct-call-borrows >/dev/null
+[ "$(./build/direct-call-borrows)" = "40
+41
+41" ]
+
+# Multiple direct shared borrows of one owner are allowed in the same call.
+cat > build/direct-shared-borrow-alias.yl <<'EOF'
+fn int sum(first: &int, second: &int) {
+    return *first + *second;
+}
+fn int main() {
+    let value: int = 21;
+    print(sum(&value, &value));
+    return 0;
+}
+EOF
+./build/ylang build build/direct-shared-borrow-alias.yl -o build/direct-shared-borrow-alias >/dev/null
+[ "$(./build/direct-shared-borrow-alias)" = "42" ]
+
+# Two direct exclusive borrows of the same owner in one call are rejected.
+cat > build/direct-exclusive-borrow-alias.yl <<'EOF'
+fn int update_both(first: &mut int, second: &mut int) {
+    *first = 1;
+    *second = 2;
+    return 0;
+}
+fn int main() {
+    let mut value: int = 0;
+    update_both(&mut value, &mut value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/direct-exclusive-borrow-alias.yl > build/direct-exclusive-borrow-alias.out 2>&1; then
+    echo "FAIL: overlapping direct exclusive call borrows were accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot access an owner while it is mutably borrowed." build/direct-exclusive-borrow-alias.out
+
+# A direct mutable place borrow is downgraded when the callee only accepts shared access.
+cat > build/direct-mutable-to-shared-call.yl <<'EOF'
+fn int sum(first: &int, second: &int) {
+    return *first + *second;
+}
+fn int main() {
+    let mut value: int = 21;
+    print(sum(&mut value, &value));
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/direct-mutable-to-shared-call.yl -o build/direct-mutable-to-shared-call >/dev/null
+[ "$(./build/direct-mutable-to-shared-call)" = "42
+21" ]
+
+# A mutable borrow expression does not become valid on an immutable owner just because the callee wants shared access.
+cat > build/mut-borrow-immutable-shared-parameter.yl <<'EOF'
+fn int inspect(value: &int) {
+    return *value;
+}
+fn int main() {
+    let value: int = 10;
+    print(inspect(&mut value));
+    return 0;
+}
+EOF
+if ./build/ylang check build/mut-borrow-immutable-shared-parameter.yl > build/mut-borrow-immutable-shared-parameter.out 2>&1; then
+    echo "FAIL: mutable borrow of immutable owner was downgraded and accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot mutably borrow an immutable binding." build/mut-borrow-immutable-shared-parameter.out
+
+# Copying a shared reference creates another tracked shared borrow.
+cat > build/copy-shared-reference.yl <<'EOF'
+fn int main() {
+    let value: int = 17;
+    let first: &int = &value;
+    {
+        let second: &int = first;
+        print(*second);
+    }
+    let third: &int = &value;
+    print(*first, *third);
+    return 0;
+}
+EOF
+./build/ylang build build/copy-shared-reference.yl -o build/copy-shared-reference >/dev/null
+[ "$(./build/copy-shared-reference)" = "17
+17 17" ]
+
+# Safe references cannot be stored in global bindings.
+cat > build/global-reference-rejected.yl <<'EOF'
+let const &int global_reference = null;
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/global-reference-rejected.yl > build/global-reference-rejected.out 2>&1; then
+    echo "FAIL: global safe reference was accepted" >&2
+    exit 1
+fi
+grep -Fq "References cannot be stored in global bindings." build/global-reference-rejected.out
+
+# Replacing an owned string through a mutable reference drops the old value first.
+cat > build/replace-owned-through-reference.yl <<'EOF'
+fn int main() {
+    let mut value: owned_string = string.own("old");
+    {
+        let reference: &mut owned_string = &mut value;
+        *reference = string.own("new");
+        print(*reference);
+    }
+    return 0;
+}
+EOF
+./build/ylang build build/replace-owned-through-reference.yl -o build/replace-owned-through-reference >/dev/null
+YLANG_MEMORY_STATS=1 ./build/replace-owned-through-reference > build/replace-owned-through-reference.out 2> build/replace-owned-through-reference.err
+printf 'new\n' > build/replace-owned-through-reference.expected
+diff -u build/replace-owned-through-reference.expected build/replace-owned-through-reference.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/replace-owned-through-reference.err
+
+# References cannot be hidden inside nested tuple types.
+cat > build/nested-reference-storage-rejected.yl <<'EOF'
+fn int invalid(value: ((int, &int), bool)) {
+    return 0;
+}
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/nested-reference-storage-rejected.yl > build/nested-reference-storage-rejected.out 2>&1; then
+    echo "FAIL: nested reference inside tuple storage was accepted" >&2
+    exit 1
+fi
+grep -Fq "This type cannot currently be stored in a tuple." build/nested-reference-storage-rejected.out
+
+# Dereferencing a reference to owned storage produces a borrowed view, not a new owner.
+cat > build/copy-owned-from-reference.yl <<'EOF'
+fn int main() {
+    let value: owned_string = string.own("owned");
+    let reference: &owned_string = &value;
+    let copy: owned_string = *reference;
+    print(copy);
+    return 0;
+}
+EOF
+if ./build/ylang check build/copy-owned-from-reference.yl > build/copy-owned-from-reference.out 2>&1; then
+    echo "FAIL: borrowed owned storage was copied into a new owner" >&2
+    exit 1
+fi
+grep -Fq "Cannot initialize an owner from a borrowed reference value." build/copy-owned-from-reference.out
+
+# A null element in an inferred tuple has no type context and must be rejected.
+cat > build/tuple-null-without-context.yl <<'EOF'
+fn int main() {
+    let invalid: (*int, int) = (null, 1);
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-null-without-context.yl > build/tuple-null-without-context.out 2>&1; then
+    echo "FAIL: tuple literal inferred an untyped null element" >&2
+    exit 1
+fi
+grep -Fq "A null literal needs an explicit raw-pointer type context" build/tuple-null-without-context.out
+
+# Fixed-width integer types use exact C representations and reject implicit narrowing.
+./build/ylang check tests/fixed-width.yl >/dev/null
+./build/ylang build tests/fixed-width.yl -o build/test-fixed-width >/dev/null
+./build/test-fixed-width > build/fixed-width.out
+diff -u tests/expected-fixed-width.txt build/fixed-width.out
+
+cat > build/fixed-width-conversions.yl <<'EOF'
+function main() -> int {
+    let max_unsigned: u64 = u64(18446744073709551615);
+    let copied_unsigned: u64 = u64(max_unsigned);
+    let max_signed: i64 = i64(u64(9223372036854775807));
+    let max_u32: u32 = u32(u64(4294967295));
+    let max_byte: byte = byte(u64(255));
+    print(max_unsigned, copied_unsigned, max_signed, max_u32, max_byte);
+    return 0;
+}
+EOF
+./build/ylang check build/fixed-width-conversions.yl >/dev/null
+./build/ylang build build/fixed-width-conversions.yl -o build/fixed-width-conversions >/dev/null
+test "$(./build/fixed-width-conversions)" = "18446744073709551615 18446744073709551615 9223372036854775807 4294967295 255"
+
+cat > build/fixed-width-conversion-overflow.yl <<'EOF'
+function main() -> int {
+    let too_large: u64 = 9223372036854775808;
+    let invalid: i64 = i64(too_large);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-conversion-overflow.yl -o build/fixed-width-conversion-overflow >/dev/null
+set +e
+./build/fixed-width-conversion-overflow > build/fixed-width-conversion-overflow.out 2>&1
+conversion_status=$?
+set -e
+test "$conversion_status" -eq 70
+grep -Fq "fixed-width integer conversion out of range" build/fixed-width-conversion-overflow.out
+
+cat > build/fixed-width-negative-to-unsigned.yl <<'EOF'
+function main() -> int {
+    let negative: i64 = -1;
+    let invalid: u64 = u64(negative);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-negative-to-unsigned.yl -o build/fixed-width-negative-to-unsigned >/dev/null
+set +e
+./build/fixed-width-negative-to-unsigned > build/fixed-width-negative-to-unsigned.out 2>&1
+negative_conversion_status=$?
+set -e
+test "$negative_conversion_status" -eq 70
+grep -Fq "fixed-width integer conversion out of range" build/fixed-width-negative-to-unsigned.out
+
+cat > build/fixed-width-u64-to-u32-overflow.yl <<'EOF'
+function main() -> int {
+    let too_large: u64 = u64(4294967296);
+    let invalid: u32 = u32(too_large);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-u64-to-u32-overflow.yl -o build/fixed-width-u64-to-u32-overflow >/dev/null
+set +e
+./build/fixed-width-u64-to-u32-overflow > build/fixed-width-u64-to-u32-overflow.out 2>&1
+u32_conversion_status=$?
+set -e
+test "$u32_conversion_status" -eq 70
+grep -Fq "fixed-width integer conversion out of range" build/fixed-width-u64-to-u32-overflow.out
+
+cat > build/fixed-width-u64-to-byte-overflow.yl <<'EOF'
+function main() -> int {
+    let too_large: u64 = u64(256);
+    let invalid: byte = byte(too_large);
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-u64-to-byte-overflow.yl -o build/fixed-width-u64-to-byte-overflow >/dev/null
+set +e
+./build/fixed-width-u64-to-byte-overflow > build/fixed-width-u64-to-byte-overflow.out 2>&1
+byte_conversion_status=$?
+set -e
+test "$byte_conversion_status" -eq 70
+grep -Fq "byte conversion is outside the range 0..255" build/fixed-width-u64-to-byte-overflow.out
+
+cat > build/fixed-width-i8-overflow.yl <<'EOF'
+function main() -> int {
+    let mut value: i8 = 127;
+    value = value + 1;
+    return 0;
+}
+EOF
+./build/ylang build build/fixed-width-i8-overflow.yl -o build/fixed-width-i8-overflow >/dev/null
+set +e
+./build/fixed-width-i8-overflow > build/fixed-width-i8-overflow.out 2>&1
+fixed_status=$?
+set -e
+test "$fixed_status" -eq 70
+grep -Fq "fixed-width integer overflow in addition" build/fixed-width-i8-overflow.out
+
+cat > build/fixed-width-i8-negative.yl <<'EOF'
+function main() -> int {
+    let value: i8 = -129;
+    return 0;
+}
+EOF
+if ./build/ylang check build/fixed-width-i8-negative.yl > build/fixed-width-i8-negative.out 2>&1; then
+    echo "FAIL: i8 accepted a value below -128" >&2
+    exit 1
+fi
+grep -Fq "Fixed-width integer literal is out of range" build/fixed-width-i8-negative.out
+
+cat > build/fixed-width-mixed-arithmetic.yl <<'EOF'
+function main() -> int {
+    let i32 value = 1;
+    let u32 other = 2;
+    print(value + other);
+    return 0;
+}
+EOF
+if ./build/ylang check build/fixed-width-mixed-arithmetic.yl > build/fixed-width-mixed-arithmetic.out 2>&1; then
+    echo "FAIL: mixed signed and unsigned fixed-width arithmetic was accepted" >&2
+    exit 1
+fi
+grep -Fq "Arithmetic operands must have the same numeric type" build/fixed-width-mixed-arithmetic.out
+
 # String and character escapes must have the same byte semantics in generated C.
 ./build/ylang check tests/escape-parity.yl >/dev/null
 ./build/ylang build tests/escape-parity.yl -o build/test-escape-parity >/dev/null
@@ -223,6 +1975,14 @@ grep -q 'E2130' build/voice-invalid.out
 grep -q 'E2132' build/voice-invalid.out
 
 ./build/ylang check tests/tui-builtins.yl >/dev/null
+./build/ylang build tests/tui-builtins.yl -o build/tui-builtins-smoke >/dev/null
+./build/ylang emit-c tests/tui-builtins.yl -o build/tui-builtins-generated.c >/dev/null
+grep -q 'yl_tui_set_fg' build/tui-builtins-generated.c
+grep -q 'yl_tui_set_bg' build/tui-builtins-generated.c
+grep -q 'yl_tui_reset_style' build/tui-builtins-generated.c
+grep -q 'yl_tui_clear_line' build/tui-builtins-generated.c
+grep -q 'yl_tui_scroll' build/tui-builtins-generated.c
+grep -q 'yl_tui_bell' build/tui-builtins-generated.c
 ./build/ylang check examples/tui-menu.yl >/dev/null
 ./build/ylang build examples/tui-menu.yl -o build/tui-menu-smoke >/dev/null
 python3 tests/run_tui_integration.py
@@ -422,7 +2182,7 @@ diff -u tests/expected-conditions.txt build/test-conditions.out
 # Definite initialization merges nested if/else paths, but not a one-sided assignment.
 cat > build/branch-init-nested.yl <<'EOF'
 function main() -> int {
-    let int score;
+    let mut int score;
     if (true) {
         if (false) {
             score = 10;
@@ -440,7 +2200,7 @@ EOF
 
 cat > build/branch-init-missing-else.yl <<'EOF'
 function main() -> int {
-    let int score;
+    let mut int score;
     if (true) {
         score = 10;
     }
@@ -675,7 +2435,7 @@ grep -q 'E2094' build/array-argument-type.out
 
 cat > build/plus-equal-bool.yl <<'EOF'
 function main() -> int {
-    let bool enabled = true;
+    let mut bool enabled = true;
     enabled += false;
     return 0;
 }
@@ -766,11 +2526,6 @@ EOF
 ./build/test-enum-basic > build/enum-basic.out
 printf 'north\neast\nnot-south\nmatch-north\n' > build/enum-basic.expected
 diff -u build/enum-basic.expected build/enum-basic.out
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ] && command -v nasm >/dev/null 2>&1 && command -v ld >/dev/null 2>&1; then
-    ./build/ylang build-asm build/enum-basic.yl -o build/test-enum-basic-asm >/dev/null
-    ./build/test-enum-basic-asm > build/enum-basic-asm.out
-    diff -u build/enum-basic.expected build/enum-basic-asm.out
-fi
 cat > build/enum-non-exhaustive.yl <<'EOF'
 enum Direction { North, East, South }
 function main() -> int {
@@ -855,6 +2610,456 @@ if ./build/ylang check build/enum-duplicate-arm.yl > build/enum-duplicate-arm.ou
 fi
 grep -q 'E2059' build/enum-duplicate-arm.out
 
+# C-like switch supports integer and enum selectors, one-shot evaluation, and no fallthrough.
+cat > build/switch-basic.yl <<'EOF'
+enum Direction { North, East, South }
+let mut int selector_calls = 0;
+function select_value() -> int {
+    selector_calls = selector_calls + 1;
+    return 2;
+}
+function main() -> int {
+    switch (select_value()) {
+        case 1:
+            print("one");
+            break;
+        case 2:
+            print("two");
+            break;
+        default:
+            print("other");
+            break;
+    }
+    let Direction facing = Direction.East;
+    switch (facing) {
+        case Direction.North:
+            print("north");
+            break;
+        case Direction.East:
+            print("east");
+            break;
+        default:
+            print("other-direction");
+            break;
+    }
+    print(selector_calls);
+    return 0;
+}
+EOF
+./build/ylang check build/switch-basic.yl >/dev/null
+./build/ylang build build/switch-basic.yl -o build/test-switch-basic >/dev/null
+./build/test-switch-basic > build/switch-basic.out
+printf 'two\neast\n1\n' > build/switch-basic.expected
+diff -u build/switch-basic.expected build/switch-basic.out
+
+# Switch arms terminate implicitly: no fallthrough, constant expressions are
+# accepted as labels, and default may appear before later case labels.
+cat > build/switch-no-fallthrough.yl <<'EOF'
+function main() -> int {
+    switch (2) {
+        case 1:
+            print("one");
+        default:
+            print("default");
+        case 1 + 1:
+            print("two");
+    }
+    print("after");
+    return 0;
+}
+EOF
+./build/ylang check build/switch-no-fallthrough.yl >/dev/null
+./build/ylang build build/switch-no-fallthrough.yl -o build/test-switch-no-fallthrough >/dev/null
+./build/test-switch-no-fallthrough > build/switch-no-fallthrough.out
+printf 'two\nafter\n' > build/switch-no-fallthrough.expected
+diff -u build/switch-no-fallthrough.expected build/switch-no-fallthrough.out
+
+# The public switch example must type-check, build, and execute as documented.
+./build/ylang check examples/switch.yl >/dev/null
+./build/ylang build examples/switch.yl -o build/test-switch-example >/dev/null
+./build/test-switch-example > build/switch-example.out
+printf 'second\n' > build/switch-example.expected
+diff -u build/switch-example.expected build/switch-example.out
+
+# Fixed-width selectors enforce case ranges, including signed minima and u32 maxima.
+cat > build/switch-fixed-width.yl <<'EOF'
+function main() -> int {
+    let i8 small = i8(-128);
+    switch (small) {
+        case -128: print("i8-min"); break;
+        default: print("wrong-i8"); break;
+    }
+    let u32 wide = u32(4294967295);
+    switch (wide) {
+        case 4294967295: print("u32-max"); break;
+        default: print("wrong-u32"); break;
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/switch-fixed-width.yl >/dev/null
+./build/ylang build build/switch-fixed-width.yl -o build/test-switch-fixed-width >/dev/null
+./build/test-switch-fixed-width > build/switch-fixed-width.out
+printf 'i8-min\nu32-max\n' > build/switch-fixed-width.expected
+diff -u build/switch-fixed-width.expected build/switch-fixed-width.out
+
+cat > build/switch-case-range.yl <<'EOF'
+function main() -> int {
+    let i8 small = i8(1);
+    switch (small) {
+        case 128: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-case-range.yl > build/switch-case-range.out 2>&1; then
+    echo "FAIL: out-of-range switch case was accepted" >&2
+    exit 1
+fi
+grep -q 'E2184' build/switch-case-range.out
+
+cat > build/switch-u64-selector.yl <<'EOF'
+function main() -> int {
+    let u64 wide = u64(1);
+    switch (wide) { case 1: break; }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-u64-selector.yl > build/switch-u64-selector.out 2>&1; then
+    echo "FAIL: u64 switch selector was accepted" >&2
+    exit 1
+fi
+grep -q 'E2180' build/switch-u64-selector.out
+
+
+# break exits the nearest switch; continue still targets the nearest loop.
+cat > build/switch-nested-control.yl <<'EOF'
+function main() -> int {
+    let mut int count = 0;
+    loop() {
+        count = count + 1;
+        switch (count) {
+            case 1:
+                print("continue");
+                continue;
+            case 2:
+                switch (count) {
+                    case 2:
+                        print("nested");
+                        break;
+                    default:
+                        print("wrong");
+                        break;
+                }
+                break;
+            default:
+                break;
+        }
+        if (count == 2) { break; }
+    }
+    print(count);
+    return 0;
+}
+EOF
+./build/ylang check build/switch-nested-control.yl >/dev/null
+./build/ylang build build/switch-nested-control.yl -o build/test-switch-nested-control >/dev/null
+./build/test-switch-nested-control > build/switch-nested-control.out
+printf 'continue\nnested\n2\n' > build/switch-nested-control.expected
+diff -u build/switch-nested-control.expected build/switch-nested-control.out
+
+# A continue inside switch still targets the surrounding for loop.
+cat > build/switch-for-continue.yl <<'EOF'
+function main() -> int {
+    for (let mut int index = 0; index < 3; index = index + 1) {
+        switch (index) {
+            case 0:
+                print("skip");
+                continue;
+            default:
+                print(index);
+                break;
+        }
+        print("tail");
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/switch-for-continue.yl >/dev/null
+./build/ylang build build/switch-for-continue.yl -o build/test-switch-for-continue >/dev/null
+./build/test-switch-for-continue > build/switch-for-continue.out
+printf 'skip\n1\ntail\n2\ntail\n' > build/switch-for-continue.expected
+diff -u build/switch-for-continue.expected build/switch-for-continue.out
+
+# A continue arm does not reach the post-switch join. The only path reaching
+# the return initializes result, so definite-initialization analysis must accept it.
+cat > build/switch-continue-flow.yl <<'EOF'
+function choose(int selector) -> int {
+    let mut int result;
+    while (selector >= 0) {
+        switch (selector) {
+            case 1:
+                result = 42;
+                break;
+            default:
+                continue;
+        }
+        return result;
+    }
+    return 0;
+}
+function main() -> int {
+    print(choose(1));
+    return 0;
+}
+EOF
+./build/ylang check build/switch-continue-flow.yl >/dev/null
+./build/ylang build build/switch-continue-flow.yl -o build/test-switch-continue-flow >/dev/null
+./build/test-switch-continue-flow > build/switch-continue-flow.out
+printf '42\n' > build/switch-continue-flow.expected
+diff -u build/switch-continue-flow.expected build/switch-continue-flow.out
+
+# break in a switch outside a loop is valid and cleans arm-local owned values.
+cat > build/switch-owned-break.yl <<'EOF'
+function main() -> int {
+    switch (1) {
+        case 1:
+            {
+                let owned_string message = string.own("owned");
+                print(message);
+                break;
+            }
+        default:
+            print("wrong");
+            break;
+    }
+    return 0;
+}
+EOF
+./build/ylang check build/switch-owned-break.yl >/dev/null
+./build/ylang build build/switch-owned-break.yl -o build/test-switch-owned-break >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-switch-owned-break > build/switch-owned-break.out 2> build/switch-owned-break.err
+printf 'owned\n' > build/switch-owned-break.expected
+diff -u build/switch-owned-break.expected build/switch-owned-break.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/switch-owned-break.err
+
+# Return-only switch arms must not contaminate state reaching after the switch.
+# This also checks a nested switch whose every arm returns.
+cat > build/switch-return-flow.yl <<'EOF'
+function initialized_after_return(int selector) -> int {
+    let mut int result;
+    switch (selector) {
+        case 1:
+            return 10;
+        default:
+            result = 42;
+    }
+    return result;
+}
+
+function keep_owned_after_return(int selector) -> int {
+    let owned_string original = string.own("kept");
+    switch (selector) {
+        case 1:
+            let owned_string returned = move(original);
+            return 1;
+        default:
+            break;
+    }
+    print(original);
+    return 0;
+}
+
+function nested_switch_return(int outer, int inner) -> int {
+    switch (outer) {
+        case 1:
+            switch (inner) {
+                case 1: return 11;
+                default: return 12;
+            }
+        default:
+            return 13;
+    }
+}
+
+function main() -> int {
+    print(initialized_after_return(0));
+    keep_owned_after_return(0);
+    print(nested_switch_return(1, 1));
+    return 0;
+}
+EOF
+./build/ylang check build/switch-return-flow.yl >/dev/null
+./build/ylang build build/switch-return-flow.yl -o build/test-switch-return-flow >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-switch-return-flow > build/switch-return-flow.out 2> build/switch-return-flow.err
+printf '42\nkept\n11\n' > build/switch-return-flow.expected
+diff -u build/switch-return-flow.expected build/switch-return-flow.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/switch-return-flow.err
+
+# A return after break is unreachable and must not satisfy a non-void function.
+cat > build/switch-unreachable-return.yl <<'EOF'
+function invalid(int selector) -> int {
+    switch (selector) {
+        case 1:
+            break;
+            return 10;
+        default:
+            break;
+            return 20;
+    }
+}
+function main() -> int {
+    return invalid(1);
+}
+EOF
+if ./build/ylang check build/switch-unreachable-return.yl > build/switch-unreachable-return.out 2>&1; then
+    echo "FAIL: unreachable returns after switch breaks satisfied function return analysis" >&2
+    exit 1
+fi
+grep -q 'E2062' build/switch-unreachable-return.out
+
+# Without default, the unmatched path must retain the uninitialized state.
+cat > build/switch-no-default-init.yl <<'EOF'
+function maybe_initialized(int selector) -> int {
+    let mut int result;
+    switch (selector) {
+        case 1: result = 7;
+    }
+    return result;
+}
+function main() -> int { return maybe_initialized(2); }
+EOF
+if ./build/ylang check build/switch-no-default-init.yl > build/switch-no-default-init.out 2>&1; then
+    echo "FAIL: switch without default hid an uninitialized unmatched path" >&2
+    exit 1
+fi
+
+# A break exits the switch, so a move on that path must reach the post-switch join.
+cat > build/switch-break-move-flow.yl <<'EOF'
+function use_after_switch(int selector) -> int {
+    let owned_string original = string.own("moved");
+    switch (selector) {
+        case 1:
+            let owned_string taken = move(original);
+            break;
+        default:
+            break;
+    }
+    print(original);
+    return 0;
+}
+function main() -> int { return use_after_switch(1); }
+EOF
+if ./build/ylang check build/switch-break-move-flow.yl > build/switch-break-move-flow.out 2>&1; then
+    echo "FAIL: switch break path lost its moved ownership state" >&2
+    exit 1
+fi
+
+# Reject duplicate, non-constant, incompatible, and duplicate-default cases.
+cat > build/switch-duplicate-case.yl <<'EOF'
+function main() -> int {
+    let int value = 2;
+    switch (value) {
+        case 1 + 1: break;
+        case 2: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-duplicate-case.yl > build/switch-duplicate-case.out 2>&1; then
+    echo "FAIL: duplicate switch case values were accepted" >&2
+    exit 1
+fi
+grep -q 'E2185' build/switch-duplicate-case.out
+
+cat > build/switch-duplicate-default.yl <<'EOF'
+function main() -> int {
+    switch (1) {
+        default: break;
+        default: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-duplicate-default.yl > build/switch-duplicate-default.out 2>&1; then
+    echo "FAIL: duplicate switch defaults were accepted" >&2
+    exit 1
+fi
+grep -q 'E2181' build/switch-duplicate-default.out
+
+cat > build/switch-nonconstant-case.yl <<'EOF'
+function main() -> int {
+    let int value = 1;
+    switch (value) {
+        case value: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-nonconstant-case.yl > build/switch-nonconstant-case.out 2>&1; then
+    echo "FAIL: non-constant switch case was accepted" >&2
+    exit 1
+fi
+grep -q 'E2183' build/switch-nonconstant-case.out
+
+cat > build/switch-wrong-enum.yl <<'EOF'
+enum Direction { North, East }
+enum Color { Red, Blue }
+function main() -> int {
+    let Direction direction = Direction.North;
+    switch (direction) {
+        case Color.Red: break;
+        default: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-wrong-enum.yl > build/switch-wrong-enum.out 2>&1; then
+    echo "FAIL: switch accepted a case from another enum" >&2
+    exit 1
+fi
+grep -q 'E2182' build/switch-wrong-enum.out
+
+cat > build/switch-unsupported-selector.yl <<'EOF'
+function main() -> int {
+    switch (true) {
+        case 1: break;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-unsupported-selector.yl > build/switch-unsupported-selector.out 2>&1; then
+    echo "FAIL: switch accepted a bool selector" >&2
+    exit 1
+fi
+grep -q 'E2180' build/switch-unsupported-selector.out
+
+cat > build/switch-break-outside.yl <<'EOF'
+function main() -> int {
+    break;
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-break-outside.yl > build/switch-break-outside.out 2>&1; then
+    echo "FAIL: break outside loop/switch was accepted" >&2
+    exit 1
+fi
+grep -q 'E2052' build/switch-break-outside.out
+
+cat > build/switch-continue-outside-loop.yl <<'EOF'
+function main() -> int {
+    switch (1) {
+        case 1: continue;
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-continue-outside-loop.yl > build/switch-continue-outside-loop.out 2>&1; then
+    echo "FAIL: continue outside a loop was accepted" >&2
+    exit 1
+fi
+grep -q 'E2052' build/switch-continue-outside-loop.out
+
+
 # Struct values: declaration, constructor, field access, parameters, and returns.
 ./build/ylang check examples/structs.yl >/dev/null
 ./build/ylang build examples/structs.yl -o build/test-structs-example >/dev/null
@@ -866,7 +3071,7 @@ diff -u build/structs-example.expected build/structs-example.out
 cat > build/struct-field-assignment.yl <<'EOF'
 struct Point { int x; int y; }
 function main() -> int {
-    let Point p = Point(2, 7);
+    let mut Point p = Point(2, 7);
     p.x = 12;
     p.x += 3;
     p.y++;
@@ -885,7 +3090,7 @@ cat > build/nested-struct-field-assignment.yl <<'EOF'
 struct Position { int x; int y; }
 struct Hero { Position pos; int hp; }
 function main() -> int {
-    let Hero hero = Hero(Position(2, 7), 100);
+    let mut Hero hero = Hero(Position(2, 7), 100);
     hero.pos.x = 9;
     hero.pos.y += 3;
     hero.pos.x++;
@@ -1143,11 +3348,11 @@ grep -q 'Unterminated block comment' build/unterminated-comment.out
 # Compound addition and postfix increment.
 cat > build/compound-operators.yl <<'EOF'
 function main() -> int {
-    let int count = 2;
+    let mut int count = 2;
     count += 3;
     count++;
     print(count);
-    let float ratio = 1.5;
+    let mut float ratio = 1.5;
     ratio += 0.5;
     print(ratio);
     return 0;
@@ -1180,7 +3385,7 @@ function system_data() -> string {
 function private_helper() -> string {
     return "data-private";
 }
-let int imported_counter = 4;
+let mut int imported_counter = 4;
 function bump_counter(int amount) -> int {
     imported_counter += amount;
     return imported_counter;
@@ -1306,7 +3511,7 @@ grep -q 'E1023' build/imports/cycle.out
 
 # Repeated imports of one canonical file should reuse the module and bind different names.
 cat > build/imports/reusable.yl <<'EOF'
-let int reusable_counter = 3;
+let mut int reusable_counter = 3;
 function reusable_one() -> int { return 11; }
 function reusable_two() -> int { return 22; }
 function increment_reusable(int amount) -> int {
@@ -1328,6 +3533,187 @@ EOF
 ./build/test-repeated-imports > build/repeated-imports.out
 printf '11 22\n3\n7\n' > build/repeated-imports.expected
 diff -u build/repeated-imports.expected build/repeated-imports.out
+
+# Selective import aliases keep the source name separate from the local binding.
+cat > build/imports/alias-import.yl <<'EOF'
+from "./reusable.yl" import reusable_one as answer, reusable_counter as counter;
+function main() -> int {
+    print(answer());
+    print(counter);
+    return 0;
+}
+EOF
+./build/ylang build build/imports/alias-import.yl -o build/test-alias-import >/dev/null
+./build/test-alias-import > build/alias-import.out
+printf '11\n3\n' > build/alias-import.expected
+diff -u build/alias-import.expected build/alias-import.out
+
+cat > build/imports/alias-original-hidden.yl <<'EOF'
+from "./reusable.yl" import reusable_one as answer;
+function main() -> int { return reusable_one(); }
+EOF
+if ./build/ylang check build/imports/alias-original-hidden.yl > build/alias-original-hidden.out 2>&1; then
+    echo "FAIL: the original source name remained visible after aliasing" >&2
+    exit 1
+fi
+grep -Fq 'Call to an unknown function' build/alias-original-hidden.out
+
+cat > build/imports/duplicate-alias.yl <<'EOF'
+from "./reusable.yl" import reusable_one as selected;
+from "./reusable.yl" import reusable_two as selected;
+function main() -> int { return 0; }
+EOF
+if ./build/ylang check build/imports/duplicate-alias.yl > build/duplicate-alias.out 2>&1; then
+    echo "FAIL: duplicate selective-import aliases were accepted" >&2
+    exit 1
+fi
+grep -Fq 'E1025' build/duplicate-alias.out
+
+cat > build/imports/alias-local-collision.yl <<'EOF'
+from "./reusable.yl" import reusable_one as selected;
+function selected() -> int { return 99; }
+function main() -> int { return 0; }
+EOF
+if ./build/ylang check build/imports/alias-local-collision.yl > build/alias-local-collision.out 2>&1; then
+    echo "FAIL: an import alias colliding with a local declaration was accepted" >&2
+    exit 1
+fi
+grep -Fq 'E1025' build/alias-local-collision.out
+
+# Whole-module imports support local paths, explicit aliases, and inferred basenames.
+cat > build/imports/module-alias.yl <<'EOF'
+import "./reusable.yl" as helpers;
+import "./reusable.yl";
+function main() -> int {
+    print(helpers.reusable_one());
+    print(reusable.reusable_two());
+    return 0;
+}
+EOF
+./build/ylang build build/imports/module-alias.yl -o build/test-module-alias >/dev/null
+./build/test-module-alias > build/module-alias.out
+printf '11\n22\n' > build/module-alias.expected
+diff -u build/module-alias.expected build/module-alias.out
+
+# Standard-library imports resolve with an empty YLANG_PATH.
+cat > build/imports/std-selective.yl <<'EOF'
+from std.math import sqrt as root;
+from std.string import length as text_length, upper as uppercase;
+import std.math as maths;
+function main() -> int {
+    print(root(25.0));
+    print(maths.sqrt(81.0));
+    print(text_length("ylang"), uppercase("ylang"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-selective.yl -o build/test-std-selective >/dev/null
+./build/test-std-selective > build/std-selective.out
+grep -Fqx '5' build/std-selective.out
+grep -Fqx '9' build/std-selective.out
+grep -Fqx '5 YLANG' build/std-selective.out
+
+cat > build/imports/std-default-alias.yl <<'EOF'
+import std.math;
+function main() -> int {
+    print(math.sqrt(49.0));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-default-alias.yl -o build/test-std-default-alias >/dev/null
+./build/test-std-default-alias > build/std-default-alias.out
+grep -Fqx '7' build/std-default-alias.out
+
+cat > build/imports/std-io-json.yl <<'EOF'
+from std.json import valid as json_valid;
+from std.path import basename as path_basename;
+function main() -> int {
+    print(json_valid("{}"));
+    print(path_basename("folder/file.txt"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-io-json.yl -o build/test-std-io-json >/dev/null
+./build/test-std-io-json > build/std-io-json.out
+grep -Fqx 'true' build/std-io-json.out
+grep -Fqx 'file.txt' build/std-io-json.out
+
+cat > build/imports/std-io.yl <<'EOF'
+from std.io import write_file as save_text, read_file as load_text;
+function main() -> int {
+    print(save_text("build/std-io-file.txt", "direct-io"));
+    print(load_text("build/std-io-file.txt"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-io.yl -o build/test-std-io >/dev/null
+./build/test-std-io > build/std-io.out
+grep -Fqx 'true' build/std-io.out
+grep -Fqx 'direct-io' build/std-io.out
+
+printf 'ABC' > build/std-binary-input.bin
+cat > build/imports/std-binary.yl <<'EOF'
+from std.binary import size as file_size, read_u8;
+function main() -> int {
+    print(file_size("build/std-binary-input.bin"));
+    print(read_u8("build/std-binary-input.bin", 1));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-binary.yl -o build/test-std-binary >/dev/null
+./build/test-std-binary > build/std-binary.out
+grep -Fqx '3' build/std-binary.out
+grep -Fqx '66' build/std-binary.out
+
+cat > build/imports/std-filesystem.yl <<'EOF'
+from std.fs import write_text as save_text, read_text as load_text;
+function main() -> int {
+    print(save_text("build/std-fs-file.txt", "works"));
+    print(load_text("build/std-fs-file.txt"));
+    return 0;
+}
+EOF
+YLANG_PATH= ./build/ylang build build/imports/std-filesystem.yl -o build/test-std-filesystem >/dev/null
+./build/test-std-filesystem > build/std-filesystem.out
+grep -Fqx 'true' build/std-filesystem.out
+grep -Fqx 'works' build/std-filesystem.out
+
+# Check optional modules without performing I/O, network, GUI, or audio side effects.
+cat > build/imports/std-tui-image.yl <<'EOF'
+import std.tui as terminal_ui;
+from std.image import open as open_image;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-tui-image.yl >/dev/null
+
+cat > build/imports/std-optional-runtimes.yl <<'EOF'
+from std.gui import init as gui_init;
+from std.voice import init as voice_init;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-optional-runtimes.yl >/dev/null
+
+# Every top-level standard-library module must resolve through the installed
+# std namespace with an explicitly empty YLANG_PATH. Optional GUI/audio modules
+# are check-only here so this audit does not require optional runtime libraries.
+for std_module_path in stdlib/*.yl; do
+    std_module_name=${std_module_path##*/}
+    std_module_name=${std_module_name%.yl}
+    cat > "build/imports/std-all-${std_module_name}.yl" <<EOF
+import std.${std_module_name};
+fn int main() { return 0; }
+EOF
+    YLANG_PATH= ./build/ylang check "build/imports/std-all-${std_module_name}.yl" >/dev/null
+done
+
+cat > build/imports/std-http-env-terminal-game2d.yl <<'EOF'
+import std.http;
+import std.env;
+import std.terminal;
+import std.game2d as game2d;
+function main() -> int { return 0; }
+EOF
+YLANG_PATH= ./build/ylang check build/imports/std-http-env-terminal-game2d.yl >/dev/null
 
 # Quoted import paths must preserve spaces in filenames.
 cat > "build/imports/string tools.yl" <<'EOF'
@@ -1374,145 +3760,6 @@ YLANG_PATH=build/imports/library ./build/ylang build build/imports/library-main.
 printf '314\n' > build/library-import.expected
 diff -u build/library-import.expected build/library-import.out
 
-# The NASM backend supports imported functions when their modules use its subset.
-cat > build/imports/reusable-functions.yl <<'EOF'
-function reusable_one() -> int { return 11; }
-function reusable_two() -> int { return 22; }
-EOF
-cat > build/imports/repeated-asm.yl <<'EOF'
-from "./reusable-functions.yl" import reusable_one;
-from "./reusable-functions.yl" import reusable_two;
-function main() -> int {
-    print(reusable_one(), reusable_two());
-    return 0;
-}
-EOF
-./build/ylang emit-asm build/imports/repeated-asm.yl -o build/imports/repeated.asm >/dev/null
-grep -q 'yl_fn_m' build/imports/repeated.asm
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ] && command -v nasm >/dev/null 2>&1 && command -v ld >/dev/null 2>&1; then
-    ./build/ylang build-asm build/imports/repeated-asm.yl -o build/test-repeated-imports-asm >/dev/null
-    ./build/test-repeated-imports-asm > build/repeated-imports-asm.out
-    printf '11 22\n' > build/repeated-imports-asm.expected
-    diff -u build/repeated-imports-asm.expected build/repeated-imports-asm.out
-fi
-
-# Experimental NASM backend: test emission everywhere and execute it when NASM is present.
-./build/ylang check tests/asm-basic.yl >/dev/null
-./build/ylang emit-asm tests/asm-basic.yl -o build/asm-basic.asm >/dev/null
-grep -q '^global _start$' build/asm-basic.asm
-grep -q '^__yl_runtime_error:' build/asm-basic.asm
-grep -q '^yl_print_i64:' build/asm-basic.asm
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ] && command -v nasm >/dev/null 2>&1 && command -v ld >/dev/null 2>&1; then
-    if ! nasm -f elf64 build/asm-basic.asm -o build/asm-basic.o; then
-        nl -ba build/asm-basic.asm | sed -n '108,132p' >&2
-        exit 1
-    fi
-    ld -o build/test-asm-basic build/asm-basic.o
-    ./build/test-asm-basic > build/asm-basic.out
-    diff -u tests/expected-asm-basic.txt build/asm-basic.out
-    ./build/ylang build-asm tests/asm-basic.yl -o build/test-asm-basic-cli >/dev/null
-    ./build/test-asm-basic-cli > build/asm-basic-cli.out
-    diff -u tests/expected-asm-basic.txt build/asm-basic-cli.out
-
-    # A failed linker must not truncate or replace a previously valid output.
-    mkdir -p build/failing-linker
-    printf '#!/bin/sh\nexit 1\n' > build/failing-linker/ld
-    chmod +x build/failing-linker/ld
-    mkdir -p build/atomic-nasm-output-dir
-    printf 'old-output\n' > build/atomic-nasm-output-dir/executable
-    ./build/ylang build-asm tests/asm-basic.yl -o build/atomic-nasm-output-dir/executable >/dev/null
-    if PATH="$PWD/build/failing-linker:$PATH" ./build/ylang build-asm tests/asm-basic.yl -o build/atomic-nasm-output-dir/executable > build/atomic-nasm-fail.out 2>&1; then
-        echo "FAIL: build-asm succeeded with a failing linker" >&2
-        exit 1
-    fi
-    grep -q 'ld failed' build/atomic-nasm-fail.out
-    ./build/atomic-nasm-output-dir/executable > build/atomic-nasm-preserved.out
-    diff -u tests/expected-asm-basic.txt build/atomic-nasm-preserved.out
-    for staging_directory in build/atomic-nasm-output-dir/.ylang-tmp-*; do
-        if [ -d "$staging_directory" ]; then
-            echo "FAIL: build-asm left a private staging directory after linker failure: $staging_directory" >&2
-            exit 1
-        fi
-    done
-
-    # Empty string literals must emit exactly one terminator and print a blank line.
-    cat > build/asm-empty-string.yl <<'EOF'
-function main() -> int {
-    print("");
-    return 0;
-}
-EOF
-    ./build/ylang emit-asm build/asm-empty-string.yl -o build/asm-empty-string.asm >/dev/null
-    grep -Fq "yl_str_0: db 0" build/asm-empty-string.asm
-    ./build/ylang build-asm build/asm-empty-string.yl -o build/test-asm-empty-string >/dev/null
-    ./build/test-asm-empty-string > build/asm-empty-string.out
-    : > build/asm-empty-string.expected
-    echo >> build/asm-empty-string.expected
-    diff -u build/asm-empty-string.expected build/asm-empty-string.out
-
-    # Differential parity tests: programs in the shared subset must behave the same
-    # when compiled by the default C backend and the experimental NASM backend.
-    run_backend_parity() {
-        parity_source=$1
-
-        parity_label=$2
-        ./build/ylang build "$parity_source" -o "build/parity-$parity_label-c" >/dev/null
-        ./build/ylang build-asm "$parity_source" -o "build/parity-$parity_label-asm" >/dev/null
-        "build/parity-$parity_label-c" > "build/parity-$parity_label-c.out"
-        "build/parity-$parity_label-asm" > "build/parity-$parity_label-asm.out"
-        diff -u "build/parity-$parity_label-c.out" "build/parity-$parity_label-asm.out"
-    }
-    run_backend_parity tests/asm-basic.yl arithmetic
-    run_backend_parity tests/escape-parity.yl escapes
-    run_backend_parity build/enum-basic.yl enums-match
-    run_backend_parity build/imports/repeated-asm.yl imported-functions
-    echo "PASS: C/NASM differential parity samples"
-
-    ./build/ylang build-asm benchmarks/nasm-speed.yl -o build/test-nasm-speed >/dev/null
-    ./build/test-nasm-speed > build/nasm-speed.out
-    diff -u benchmarks/expected-nasm-speed.txt build/nasm-speed.out
-    if command -v python3 >/dev/null 2>&1; then
-        python3 benchmarks/bench-nasm.py build/test-nasm-speed --runs 5 --warmup 1 --target-ms 1000 > build/bench-nasm-smoke.out
-        grep -q 'Samples: 5' build/bench-nasm-smoke.out
-    fi
-
-    ./build/ylang build-asm tests/asm-overflow.yl -o build/test-asm-overflow >/dev/null
-    if ./build/test-asm-overflow > build/asm-overflow.out 2>&1; then
-        echo "FAIL: unary negation of INT64_MIN did not trap" >&2
-        exit 1
-    else
-        status=$?
-        test "$status" -eq 70
-    fi
-    grep -q 'YLang runtime error' build/asm-overflow.out
-
-    ./build/ylang build-asm tests/asm-increment-overflow.yl -o build/test-asm-increment-overflow >/dev/null
-    if ./build/test-asm-increment-overflow > build/asm-increment-overflow.out 2>&1; then
-        echo "FAIL: incrementing INT64_MAX did not trap" >&2
-        exit 1
-    else
-        status=$?
-        test "$status" -eq 70
-    fi
-    grep -q 'YLang runtime error' build/asm-increment-overflow.out
-
-    ./build/ylang build-asm tests/asm-division-overflow.yl -o build/test-asm-division-overflow >/dev/null
-    if ./build/test-asm-division-overflow > build/asm-division-overflow.out 2>&1; then
-        echo "FAIL: INT64_MIN / -1 did not trap" >&2
-        exit 1
-    else
-        status=$?
-        test "$status" -eq 70
-    fi
-    grep -q 'YLang runtime error' build/asm-division-overflow.out
-fi
-if ./build/ylang emit-asm examples/math.yl -o build/asm-unsupported.asm > build/asm-unsupported.out 2>&1; then
-    echo "FAIL: NASM backend accepted float/math features that are not implemented" >&2
-    exit 1
-fi
-grep -q 'NASM backend does not support float values' build/asm-unsupported.out
-test ! -e build/asm-unsupported.asm
-
 # Game2D input/timing wrappers compile through the imported optional GUI API.
 YLANG_PATH=stdlib ./build/ylang check examples/game2d.yl >/dev/null
 YLANG_PATH=stdlib ./build/ylang emit-c examples/game2d.yl -o build/game2d-generated.c >/dev/null
@@ -1542,40 +3789,16 @@ grep -q 'E2090' build/gui-key-type-error.out
 ./build/ylang check examples/gui.yl >/dev/null
 ./build/ylang emit-c examples/gui.yl -o build/gui-generated.c >/dev/null
 grep -q 'ylgui_api_draw_rect' build/gui-generated.c
+grep -q 'ylgui_api_draw_line' build/gui-generated.c
+grep -q 'ylgui_api_draw_outline_rect' build/gui-generated.c
+grep -q 'ylgui_api_draw_point' build/gui-generated.c
+grep -q 'ylgui_api_draw_circle' build/gui-generated.c
+grep -q 'ylgui_api_fill_circle' build/gui-generated.c
 if ./build/ylang check tests/gui-type-error.yl > build/gui-type-error.out 2>&1; then
     echo "FAIL: GUI accepted a string for an integer color channel" >&2
     exit 1
 fi
 grep -q 'E2090' build/gui-type-error.out
-
-# The experimental NASM backend must reject GUI calls explicitly on its supported target.
-if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ]; then
-    if ./build/ylang build-asm tests/gui-nasm-reject.yl -o build/gui-nasm > build/gui-nasm.out 2>&1; then
-        echo "FAIL: NASM backend accepted unsupported GUI calls" >&2
-        exit 1
-    fi
-    if ! grep -qi 'GUI calls' build/gui-nasm.out; then
-        cat build/gui-nasm.out >&2
-        echo "FAIL: NASM rejection message did not identify GUI calls" >&2
-        exit 1
-    fi
-
-    if ./build/ylang build-asm examples/structs.yl -o build/structs-nasm > build/structs-nasm.out 2>&1; then
-        echo "FAIL: NASM backend accepted unsupported struct values" >&2
-        exit 1
-    fi
-    if ! grep -qi 'struct values' build/structs-nasm.out; then
-        cat build/structs-nasm.out >&2
-        echo "FAIL: NASM rejection message did not identify struct values" >&2
-        exit 1
-    fi
-else
-    if ./build/ylang build-asm examples/gui.yl -o build/gui-nasm > build/gui-nasm.out 2>&1; then
-        echo "FAIL: NASM backend unexpectedly built on an unsupported platform" >&2
-        exit 1
-    fi
-    grep -q 'build-asm currently supports Linux x86-64 only' build/gui-nasm.out
-fi
 
 # Build the SDL2-backed GUI integration only where its development package exists.
 if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists sdl2; then
@@ -1747,14 +3970,141 @@ if ./build/ylang check tests/owned-string-return-copy.yl > build/owned-string-re
 fi
 grep -q 'E2116' build/owned-string-return-copy.out
 
-# Ownership in structs, globals and arrays is rejected until their cleanup rules exist.
-for fixture in owned-string-struct-field owned-string-global owned-string-array; do
+# Global owning storage remains rejected because module init/shutdown glue is not implemented.
+if ./build/ylang check tests/owned-string-global.yl > build/owned-string-global.out 2>&1; then
+    echo "FAIL: YLang accepted global owned storage" >&2
+    exit 1
+fi
+grep -q 'E2118' build/owned-string-global.out
+
+# Owning fields and nested owning structs transfer and drop recursively.
+./build/ylang build tests/owned-string-struct-field.yl -o build/test-owned-string-struct-field >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-struct-field > build/owned-string-struct-field.stdout 2> build/owned-string-struct-field.stderr
+printf '10 11\n7 6 3\n7 6 3\n' > build/owned-string-struct-field.expected
+diff -u build/owned-string-struct-field.expected build/owned-string-struct-field.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-struct-field.stderr
+
+cat > build/owned-string-struct-copy.yl <<'EOF'
+struct Owner { owned_string value; }
+function main() -> int {
+    let Owner first = Owner(string.own("one"));
+    let Owner second = first;
+    print(second.value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-copy.yl > build/owned-string-struct-copy.out 2>&1; then
+    echo "FAIL: YLang accepted an owning struct copy" >&2
+    exit 1
+fi
+grep -q 'E2115' build/owned-string-struct-copy.out
+
+cat > build/owned-string-struct-param-copy.yl <<'EOF'
+struct Owner { owned_string value; }
+function consume(Owner value) -> int {
+    print(value.value);
+    return 0;
+}
+function main() -> int {
+    let Owner first = Owner(string.own("one"));
+    consume(first);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-param-copy.yl > build/owned-string-struct-param-copy.out 2>&1; then
+    echo "FAIL: YLang accepted an owning struct parameter copy" >&2
+    exit 1
+fi
+grep -q 'E2115' build/owned-string-struct-param-copy.out
+
+cat > build/owned-string-struct-return-copy.yl <<'EOF'
+struct Owner { owned_string value; }
+function bad_return(Owner value) -> Owner {
+    return value;
+}
+function main() -> int {
+    let Owner first = Owner(string.own("one"));
+    let Owner second = bad_return(move(first));
+    print(second.value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-return-copy.yl > build/owned-string-struct-return-copy.out 2>&1; then
+    echo "FAIL: YLang accepted returning an owning struct by copy" >&2
+    exit 1
+fi
+grep -q 'E2116' build/owned-string-struct-return-copy.out
+
+cat > build/owned-string-struct-borrow-copy.yl <<'EOF'
+struct Owner { owned_string value; }
+function main() -> int {
+    let Owner first = Owner(string.own("one"));
+    let owned_string second = first.value;
+    print(second);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-borrow-copy.yl > build/owned-string-struct-borrow-copy.out 2>&1; then
+    echo "FAIL: YLang accepted copying a borrowed struct field" >&2
+    exit 1
+fi
+grep -q 'E2210' build/owned-string-struct-borrow-copy.out
+
+cat > build/owned-string-struct-whole-assignment.yl <<'EOF'
+struct Owner { owned_string value; }
+function main() -> int {
+    let mut Owner first = Owner(string.own("one"));
+    let Owner second = Owner(string.own("two"));
+    first = move(second);
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-whole-assignment.yl > build/owned-string-struct-whole-assignment.out 2>&1; then
+    echo "FAIL: YLang accepted whole owning struct reassignment" >&2
+    exit 1
+fi
+grep -q 'E2118' build/owned-string-struct-whole-assignment.out
+
+cat > build/owned-string-struct-array.yl <<'EOF'
+struct Owner { owned_string value; }
+function main() -> int {
+    let Owner values[] = [Owner(string.own("one"))];
+    return 0;
+}
+EOF
+if ./build/ylang check build/owned-string-struct-array.yl > build/owned-string-struct-array.out 2>&1; then
+    echo "FAIL: YLang accepted an array of owning structs" >&2
+    exit 1
+fi
+grep -q 'E2118' build/owned-string-struct-array.out
+
+# Fixed-size local arrays may own fresh values and explicit moves; reads are borrowed.
+./build/ylang build tests/owned-string-array.yl -o build/test-owned-string-array >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-array > build/owned-string-array.stdout 2> build/owned-string-array.stderr
+printf 'first moved third-item\n5\n' > build/owned-string-array.expected
+diff -u build/owned-string-array.expected build/owned-string-array.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-array.stderr
+
+for fixture in owned-string-array-copy owned-string-array-owning-argument; do
     if ./build/ylang check "tests/$fixture.yl" > "build/$fixture.out" 2>&1; then
-        echo "FAIL: YLang accepted unsupported owned_string storage in $fixture" >&2
+        echo "FAIL: YLang accepted borrowed owned-array data in $fixture" >&2
         exit 1
     fi
-    grep -q 'E2118' "build/$fixture.out"
+    grep -q 'E2210' "build/$fixture.out"
 done
+
+if ./build/ylang check tests/owned-string-array-overwrite.yl > build/owned-string-array-overwrite.out 2>&1; then
+    echo "FAIL: YLang accepted replacement of an owning array element" >&2
+    exit 1
+fi
+grep -q 'E2118' build/owned-string-array-overwrite.out
+
+# Owned locals and owned parameters must be released on a value-less return.
+./build/ylang build tests/owned-string-void-return.yl -o build/test-owned-string-void-return >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-void-return > build/owned-string-void-return.stdout 2> build/owned-string-void-return.stderr
+printf 'local-return\nparameter-return local-return\n' > build/owned-string-void-return.expected
+diff -u build/owned-string-void-return.expected build/owned-string-void-return.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-void-return.stderr
 
 # Branch and match-arm exits release each locally owned value.
 ./build/ylang build tests/owned-string-control-flow-cleanup.yl -o build/test-owned-string-control-flow-cleanup >/dev/null
@@ -1776,6 +4126,49 @@ YLANG_MEMORY_STATS=1 ./build/test-owned-string-loop-cleanup > build/owned-string
 printf 'iteration\ninner\nouter\n' > build/owned-string-loop-cleanup.expected
 diff -u build/owned-string-loop-cleanup.expected build/owned-string-loop-cleanup.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-loop-cleanup.stderr
+
+# Replacing an owned value releases the previous allocation, including move assignment.
+./build/ylang build tests/owned-string-reassignment.yl -o build/test-owned-string-reassignment >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-reassignment > build/owned-string-reassignment.stdout 2> build/owned-string-reassignment.stderr
+printf 'second\nsource\n' > build/owned-string-reassignment.expected
+diff -u build/owned-string-reassignment.expected build/owned-string-reassignment.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-reassignment.stderr
+
+# A moved owner can be initialized again without reviving the old allocation.
+./build/ylang build tests/owned-string-reinitialize-after-move.yl -o build/test-owned-string-reinitialize-after-move >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-reinitialize-after-move > build/owned-string-reinitialize-after-move.stdout 2> build/owned-string-reinitialize-after-move.stderr
+printf 'old reinitialized\n' > build/owned-string-reinitialize-after-move.expected
+diff -u build/owned-string-reinitialize-after-move.expected build/owned-string-reinitialize-after-move.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-reinitialize-after-move.stderr
+
+# Returning branches do not leak moved-state into paths that continue.
+./build/ylang build tests/owned-string-returning-branches.yl -o build/test-owned-string-returning-branches >/dev/null
+YLANG_MEMORY_STATS=1 ./build/test-owned-string-returning-branches > build/owned-string-returning-branches.stdout 2> build/owned-string-returning-branches.stderr
+printf 'no-else\nif-else\nif-else\nelse-return\nelse-return\nfor\nwhile\nmatch\nmatch\n' > build/owned-string-returning-branches.expected
+diff -u build/owned-string-returning-branches.expected build/owned-string-returning-branches.stdout
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-returning-branches.stderr
+
+# Statements after break are unreachable and cannot revive a moved binding.
+if ./build/ylang check tests/owned-string-break-unreachable.yl > build/owned-string-break-unreachable.out 2>&1; then
+    echo "FAIL: unreachable code after break revived a moved owned_string" >&2
+    exit 1
+fi
+grep -q 'E2110' build/owned-string-break-unreachable.out
+
+# Statements after continue are unreachable and cannot revive a moved binding.
+if ./build/ylang check tests/owned-string-continue-unreachable.yl > build/owned-string-continue-unreachable.out 2>&1; then
+    echo "FAIL: unreachable code after continue revived a moved owned_string" >&2
+    exit 1
+fi
+grep -q 'E2110' build/owned-string-continue-unreachable.out
+
+# A conditional continue path must contribute its moved state to the loop exit,
+# even when the other branch returns.
+if ./build/ylang check tests/owned-string-continue-branch.yl > build/owned-string-continue-branch.out 2>&1; then
+    echo "FAIL: conditional continue path lost its moved owned_string state" >&2
+    exit 1
+fi
+grep -q 'E2110' build/owned-string-continue-branch.out
 
 # Opt-in runtime allocation diagnostics: the default program output must stay unchanged.
 ./build/ylang build tests/memory-stats.yl -o build/test-memory-stats >/dev/null
@@ -2036,6 +4429,13 @@ grep -q 'JSON output exceeds the 16 MiB limit' build/json-escape-limit/control-o
 printf 'Ada\n42\n1.5\nyes\n' | ./build/test-terminal-input > build/terminal-input.stdout
 diff -u tests/expected-terminal-input.txt build/terminal-input.stdout
 
+# std.ansi is usable by ordinary terminal programs without std.tui initialization.
+./build/ylang check tests/ansi-module.yl >/dev/null
+./build/ylang build tests/ansi-module.yl -o build/test-ansi-module >/dev/null
+./build/test-ansi-module > build/ansi-module.out
+printf '\033[31mred\033[0m\n\033[2J\033[H\n\033[?25l\n\033[?25h\n\033[?1049h\n\033[?1049l\n' > build/ansi-module.expected
+cmp build/ansi-module.expected build/ansi-module.out
+
 # Module loading must stop at the documented recursion-depth limit.
 mkdir -p build/import-depth
 i=0
@@ -2208,3 +4608,959 @@ if [ "$fallback_version" != "$(cat VERSION)" ]; then
 fi
 
 echo "All YLang tests passed."
+
+# YLang 2.4 declaration and function syntax.
+cat > build/syntax-2.4-basic.yl <<'EOF'
+const LIMIT: int = 4 + 6;
+let offset: int = 2;
+
+fn int add(a: int, b: int) {
+    return a + b;
+}
+
+fn void announce() {
+    print("YLang 2.4");
+}
+
+fn int main() {
+    let result: int = add(LIMIT, offset);
+    mut counter: int = 0;
+    counter = counter + 1;
+    announce();
+    print(result);
+    print(counter);
+    return 0;
+}
+EOF
+./build/ylang check build/syntax-2.4-basic.yl >/dev/null
+./build/ylang build build/syntax-2.4-basic.yl -o build/test-syntax-2.4-basic >/dev/null
+./build/test-syntax-2.4-basic > build/syntax-2.4-basic.out
+printf 'YLang 2.4\n12\n1\n' > build/syntax-2.4-basic.expected
+diff -u build/syntax-2.4-basic.expected build/syntax-2.4-basic.out
+
+# Immutable let bindings cannot be reassigned.
+cat > build/syntax-2.4-let-reassign.yl <<'EOF'
+fn int main() {
+    let value: int = 1;
+    value = 2;
+    return value;
+}
+EOF
+if ./build/ylang check build/syntax-2.4-let-reassign.yl > build/syntax-2.4-let-reassign.out 2>&1; then
+    echo "FAIL: YLang 2.4 accepted reassignment of an immutable let binding" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to an immutable binding." build/syntax-2.4-let-reassign.out
+
+# const initializers must be compile-time expressions, unlike let and mut.
+cat > build/syntax-2.4-const-runtime.yl <<'EOF'
+fn int runtime_value() {
+    return 7;
+}
+fn int main() {
+    const value: int = runtime_value();
+    return value;
+}
+EOF
+if ./build/ylang check build/syntax-2.4-const-runtime.yl > build/syntax-2.4-const-runtime.out 2>&1; then
+    echo "FAIL: YLang 2.4 accepted a runtime expression as a const initializer" >&2
+    exit 1
+fi
+grep -Fq "A const initializer must be a compile-time constant expression." build/syntax-2.4-const-runtime.out
+
+# The reserved move keyword is also a valid ownership-transfer expression.
+cat > build/syntax-2.4-move.yl <<'EOF'
+fn int main() {
+    let first: owned_string = string.own("YLang");
+    let transferred: owned_string = move(first);
+    print(transferred);
+    return 0;
+}
+EOF
+./build/ylang check build/syntax-2.4-move.yl >/dev/null
+./build/ylang build build/syntax-2.4-move.yl -o build/test-syntax-2.4-move >/dev/null
+./build/test-syntax-2.4-move > build/syntax-2.4-move.out
+printf 'YLang\n' > build/syntax-2.4-move.expected
+diff -u build/syntax-2.4-move.expected build/syntax-2.4-move.out
+
+# Fixed-width bitwise operations preserve the operand type and reject mixed widths.
+cat > build/fixed-width-bitwise.yl <<'EOF'
+fn int main() {
+    let a: i8 = 6;
+    let b: i8 = 3;
+    let and_value: i8 = a & b;
+    let or_value: i8 = a | b;
+    let xor_value: i8 = a ^ b;
+    let not_value: i8 = ~a;
+    let left_value: i8 = a << i8(1);
+    let right_value: i8 = i8(-8) >> i8(2);
+    print(and_value, or_value, xor_value, not_value, left_value, right_value);
+    return 0;
+}
+EOF
+./build/ylang check build/fixed-width-bitwise.yl >/dev/null
+./build/ylang build build/fixed-width-bitwise.yl -o build/fixed-width-bitwise >/dev/null
+[ "$(./build/fixed-width-bitwise)" = "2 7 5 -7 12 -2" ]
+
+cat > build/mixed-fixed-width-bitwise.yl <<'EOF'
+fn int main() {
+    let a: i8 = 1;
+    let b: i16 = 2;
+    let invalid: i8 = a & b;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/mixed-fixed-width-bitwise.yl > build/mixed-fixed-width-bitwise.out 2>&1; then
+    echo "FAIL: bitwise operator accepted mixed fixed-width types" >&2
+    exit 1
+fi
+grep -Fq "Fixed-width bitwise operands require the same integer type" build/mixed-fixed-width-bitwise.out
+
+cat > build/mixed-fixed-width-shift.yl <<'EOF'
+fn int main() {
+    let a: i8 = 1;
+    let count: i16 = 2;
+    let invalid: i8 = a << count;
+    return invalid;
+}
+EOF
+if ./build/ylang check build/mixed-fixed-width-shift.yl > build/mixed-fixed-width-shift.out 2>&1; then
+    echo "FAIL: shift operator accepted mixed fixed-width types" >&2
+    exit 1
+fi
+grep -Fq "Fixed-width shift operands require the same integer type" build/mixed-fixed-width-shift.out
+
+
+# YLang 2.4 tuples: construction, nested access, mutation, function parameters,
+# structural equality, and deterministic rejection of invalid tuple operations.
+cat > build/tuple-core.yl <<'EOF'
+fn int sum_pair(pair: (int, int)) {
+    return pair.0 + pair.1;
+}
+
+fn int main() {
+    let pair: (int, int) = (10, 20);
+    let nested: ((int, int), bool) = ((1, 2), true);
+    mut editable: (int, int) = (3, 4);
+    editable.0 = 8;
+    editable.1 = editable.1 + 1;
+
+    let text_pair: (int, string) = (7, "ylang");
+    let equal_pair: (int, string) = (7, "ylang");
+
+    print(pair.0, pair.1);
+    print(nested.0.0, nested.0.1, nested.1);
+    print(editable.0, editable.1);
+    print(sum_pair(pair));
+    print(text_pair == equal_pair);
+    return 0;
+}
+EOF
+./build/ylang check build/tuple-core.yl >/dev/null
+./build/ylang build build/tuple-core.yl -o build/tuple-core >/dev/null
+cat > build/tuple-core.expected <<'EOF'
+10 20
+1 2 true
+8 5
+30
+true
+EOF
+./build/tuple-core > build/tuple-core.out
+diff -u build/tuple-core.expected build/tuple-core.out
+
+cat > build/tuple-invalid-index.yl <<'EOF'
+fn int main() {
+    let pair: (int, int) = (1, 2);
+    return pair.2;
+}
+EOF
+if ./build/ylang check build/tuple-invalid-index.yl > build/tuple-invalid-index.out 2>&1; then
+    echo "FAIL: tuple access accepted an out-of-range element index" >&2
+    exit 1
+fi
+grep -Fq "Tuple element index is out of range" build/tuple-invalid-index.out
+
+cat > build/tuple-type-mismatch.yl <<'EOF'
+fn int main() {
+    let pair: (int, bool) = (1, 2);
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-type-mismatch.yl > build/tuple-type-mismatch.out 2>&1; then
+    echo "FAIL: tuple annotation accepted an element with the wrong type" >&2
+    exit 1
+fi
+grep -Fq "Variable initializer type mismatch" build/tuple-type-mismatch.out
+
+
+# YLang 2.4 tuple return values and evaluation-order guarantees.
+# Calls nested inside tuple literals must execute from left to right, even
+# when the tuple is nested and returned by value from a function.
+cat > build/tuple-return-order.yl <<'EOF'
+fn int tuple_first() {
+    print(1);
+    return 10;
+}
+
+fn int tuple_second() {
+    print(2);
+    return 20;
+}
+
+fn int tuple_third() {
+    print(3);
+    return 30;
+}
+
+fn (int, int) tuple_pair_from_calls() {
+    return (tuple_first(), tuple_second());
+}
+
+fn ((int, int), int) tuple_nested_from_calls() {
+    return ((tuple_first(), tuple_second()), tuple_third());
+}
+
+fn int main() {
+    let pair: (int, int) = tuple_pair_from_calls();
+    print(pair.0, pair.1);
+
+    let nested: ((int, int), int) = tuple_nested_from_calls();
+    print(nested.0.0, nested.0.1, nested.1);
+    print(nested == ((10, 20), 30));
+    return 0;
+}
+EOF
+./build/ylang check build/tuple-return-order.yl >/dev/null
+./build/ylang build build/tuple-return-order.yl -o build/tuple-return-order >/dev/null
+cat > build/tuple-return-order.expected <<'EOF'
+1
+2
+10 20
+1
+2
+3
+10 20 30
+true
+EOF
+./build/tuple-return-order > build/tuple-return-order.out
+diff -u build/tuple-return-order.expected build/tuple-return-order.out
+
+# An immutable tuple binding does not become mutable through element access.
+cat > build/tuple-immutable-element-write.yl <<'EOF'
+fn int main() {
+    let pair: (int, int) = (1, 2);
+    pair.0 = 3;
+    return pair.0;
+}
+EOF
+if ./build/ylang check build/tuple-immutable-element-write.yl > build/tuple-immutable-element-write.out 2>&1; then
+    echo "FAIL: tuple element assignment bypassed immutable binding checks" >&2
+    exit 1
+fi
+grep -Fq "Cannot assign to an immutable binding." build/tuple-immutable-element-write.out
+
+# Tuple type declarations are capped at the same 64-element limit as tuple values.
+{
+    printf 'fn int main() {\n    let too_many: ('
+    i=0
+    while [ "$i" -lt 65 ]; do
+        [ "$i" -eq 0 ] || printf ', '
+        printf 'int'
+        i=$((i + 1))
+    done
+    printf ') = 0;\n    return 0;\n}\n'
+} > build/tuple-too-many-type-elements.yl
+if ./build/ylang check build/tuple-too-many-type-elements.yl > build/tuple-too-many-type-elements.out 2>&1; then
+    echo "FAIL: a tuple type with more than 64 elements was accepted" >&2
+    exit 1
+fi
+grep -Fq "A tuple type cannot contain more than 64 element types." build/tuple-too-many-type-elements.out
+
+
+# Fixed-size arrays can store tuple values and pass them to array parameters.
+# Each tuple stays a value type: indexing an array yields the complete tuple.
+cat > build/tuple-array.yl <<'EOF'
+fn int sum_pairs(pairs: (int, int)[]) {
+    return pairs[0].0 + pairs[0].1 + pairs[1].0 + pairs[1].1;
+}
+
+fn int main() {
+    let pairs: (int, int)[2] = [(1, 2), (3, 4)];
+    let first: (int, int) = pairs[0];
+    let second: (int, int) = pairs[1];
+
+    print(first.0, first.1);
+    print(second.0, second.1);
+    print(sum_pairs(pairs));
+    return 0;
+}
+EOF
+./build/ylang check build/tuple-array.yl >/dev/null
+./build/ylang build build/tuple-array.yl -o build/tuple-array >/dev/null
+cat > build/tuple-array.expected <<'EOF'
+1 2
+3 4
+10
+EOF
+./build/tuple-array > build/tuple-array.out
+diff -u build/tuple-array.expected build/tuple-array.out
+
+
+# Type nesting is bounded and produces a source diagnostic instead of exhausting
+# the parser's C stack on deeply nested tuple types.
+{
+    type='(int, int)'
+    i=0
+    while [ "$i" -lt 66 ]; do
+        type="($type, int)"
+        i=$((i + 1))
+    done
+    printf 'fn int main() {\n    let value: %s = 0;\n    return 0;\n}\n' "$type" \
+        > build/type-depth.yl
+}
+if ./build/ylang check build/type-depth.yl > build/type-depth.out 2>&1; then
+    echo "FAIL: an excessively nested tuple type was accepted" >&2
+    exit 1
+fi
+grep -Fq "Type nesting exceeds the maximum supported depth of 64." build/type-depth.out
+
+
+# YLang 2.4: first owned dynamic collection vertical slice (Array<int>).
+cat > build/dynamic-array-core.yl <<'EOF'
+fn Array<int> make_values() {
+    mut values: Array<int> = array.new(2);
+    array.push(values, 10);
+    array.push(values, 20);
+    return move(values);
+}
+
+fn int sum_values(values: Array<int>) {
+    return array.get(values, 0) + array.get(values, 1);
+}
+
+fn int main() {
+    mut values: Array<int> = make_values();
+    print(array.length(values));
+    print(array.get(values, 0));
+    print(array.get(values, 1));
+    print(array.set(values, 1, 25));
+    print(array.get(values, 1));
+    print(array.resize(values, 4));
+    print(array.length(values));
+    print(array.get(values, 2));
+    print(sum_values(move(values)));
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-core.yl >/dev/null
+./build/ylang build build/dynamic-array-core.yl -o build/dynamic-array-core >/dev/null
+cat > build/dynamic-array-core.expected <<'EOF'
+2
+10
+20
+true
+25
+true
+4
+0
+35
+EOF
+./build/dynamic-array-core > build/dynamic-array-core.out
+diff -u build/dynamic-array-core.expected build/dynamic-array-core.out
+
+# Scope cleanup must release dynamic arrays before process shutdown.
+YLANG_MEMORY_STATS=1 ./build/dynamic-array-core > build/dynamic-array-core.memory.stdout 2> build/dynamic-array-core.memory.stderr
+diff -u build/dynamic-array-core.expected build/dynamic-array-core.memory.stdout
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-core.memory.stderr
+
+cat > build/dynamic-array-scope-cleanup.yl <<'EOF'
+fn int early_return() {
+    mut values: Array<int> = array.new(3);
+    array.push(values, 41);
+    return 7;
+}
+
+fn int main() {
+    {
+        mut scoped: Array<int> = array.new(4);
+        array.push(scoped, 10);
+    }
+    print(early_return());
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-scope-cleanup.yl >/dev/null
+./build/ylang build build/dynamic-array-scope-cleanup.yl -o build/dynamic-array-scope-cleanup >/dev/null
+[ "$(YLANG_MEMORY_STATS=1 ./build/dynamic-array-scope-cleanup 2> build/dynamic-array-scope-cleanup.stderr)" = "7" ]
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-scope-cleanup.stderr
+
+# break and continue must clean every owned array in nested active scopes.
+cat > build/dynamic-array-loop-cleanup.yl <<'EOF'
+fn int main() {
+    mut index: int = 0;
+    while (index < 4) {
+        {
+            mut values: Array<int> = array.new(2);
+            array.push(values, index);
+            index = index + 1;
+            if (index == 1) {
+                continue;
+            }
+            if (index == 3) {
+                break;
+            }
+        }
+    }
+    print(index);
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-loop-cleanup.yl >/dev/null
+./build/ylang build build/dynamic-array-loop-cleanup.yl -o build/dynamic-array-loop-cleanup >/dev/null
+[ "$(YLANG_MEMORY_STATS=1 ./build/dynamic-array-loop-cleanup 2> build/dynamic-array-loop-cleanup.stderr)" = "3" ]
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-loop-cleanup.stderr
+
+# Explicit release consumes the owner.
+cat > build/dynamic-array-free.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(1);
+    print(array.free(values));
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-free.yl >/dev/null
+./build/ylang build build/dynamic-array-free.yl -o build/dynamic-array-free >/dev/null
+[ "$(./build/dynamic-array-free)" = "true" ]
+
+cat > build/dynamic-array-use-after-free.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(1);
+    array.free(values);
+    print(array.length(values));
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-use-after-free.yl > build/dynamic-array-use-after-free.out 2>&1; then
+    echo "FAIL: a freed dynamic array owner remained usable" >&2
+    exit 1
+fi
+grep -Fq "This value was already moved and cannot be used again." build/dynamic-array-use-after-free.out
+
+# A dynamic array handle cannot be copied into another owner.
+cat > build/dynamic-array-copy.yl <<'EOF'
+fn int main() {
+    let first: Array<int> = array.new(1);
+    let second: Array<int> = first;
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-copy.yl > build/dynamic-array-copy.out 2>&1; then
+    echo "FAIL: dynamic array ownership was copied implicitly" >&2
+    exit 1
+fi
+grep -Fq "Initializing Array<int> from another variable copies ownership." build/dynamic-array-copy.out
+
+# A function taking Array<int> owns the argument; callers must transfer it.
+cat > build/dynamic-array-copy-argument.yl <<'EOF'
+fn int consume(values: Array<int>) {
+    return array.length(values);
+}
+fn int main() {
+    let values: Array<int> = array.new(1);
+    return consume(values);
+}
+EOF
+if ./build/ylang check build/dynamic-array-copy-argument.yl > build/dynamic-array-copy-argument.out 2>&1; then
+    echo "FAIL: passing a dynamic array copied its owner" >&2
+    exit 1
+fi
+grep -Fq "Passing an Array<int> variable copies ownership." build/dynamic-array-copy-argument.out
+
+# Dynamic arrays currently support int elements only.
+cat > build/dynamic-array-unsupported-element.yl <<'EOF'
+fn int main() {
+    let values: Array<float> = array.new(2);
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-unsupported-element.yl > build/dynamic-array-unsupported-element.out 2>&1; then
+    echo "FAIL: Array<float> was accepted before its storage rules were implemented" >&2
+    exit 1
+fi
+grep -Fq "Array<T> currently supports int elements only." build/dynamic-array-unsupported-element.out
+
+# Runtime bounds failures are deterministic.
+cat > build/dynamic-array-bounds.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(1);
+    array.get(values, 0);
+    return 0;
+}
+EOF
+./build/ylang build build/dynamic-array-bounds.yl -o build/dynamic-array-bounds >/dev/null
+if ./build/dynamic-array-bounds > build/dynamic-array-bounds.out 2>&1; then
+    echo "FAIL: out-of-bounds dynamic array access succeeded" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "array.get index is out of bounds" build/dynamic-array-bounds.out
+
+# Invalid allocation capacities fail at runtime instead of wrapping.
+cat > build/dynamic-array-invalid-capacity.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(-1);
+    return 0;
+}
+EOF
+./build/ylang build build/dynamic-array-invalid-capacity.yl -o build/dynamic-array-invalid-capacity >/dev/null
+if ./build/dynamic-array-invalid-capacity > build/dynamic-array-invalid-capacity.out 2>&1; then
+    echo "FAIL: negative Array<int> capacity was accepted" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq "array.new capacity is outside the supported range" build/dynamic-array-invalid-capacity.out
+
+# Resize capacity overflow is reported without changing the live array.
+cat > build/dynamic-array-resize-limit.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    array.push(values, 73);
+    if (array.resize(values, 16777217)) {
+        return 1;
+    }
+    if (array.length(values) != 1) {
+        return 2;
+    }
+    if (array.get(values, 0) != 73) {
+        return 3;
+    }
+    print("resize-limit-ok");
+    return 0;
+}
+EOF
+./build/ylang check build/dynamic-array-resize-limit.yl >/dev/null
+./build/ylang build build/dynamic-array-resize-limit.yl -o build/dynamic-array-resize-limit >/dev/null
+[ "$(YLANG_MEMORY_STATS=1 ./build/dynamic-array-resize-limit 2> build/dynamic-array-resize-limit.stderr)" = "resize-limit-ok" ]
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/dynamic-array-resize-limit.stderr
+
+# Array<int> cannot be stored globally or in a struct until aggregate drop glue exists.
+cat > build/dynamic-array-global.yl <<'EOF'
+let values: Array<int> = array.new(2);
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/dynamic-array-global.yl > build/dynamic-array-global.out 2>&1; then
+    echo "FAIL: global Array<int> owner was accepted" >&2
+    exit 1
+fi
+grep -Fq "Global Array<int> owners are not supported." build/dynamic-array-global.out
+
+# Content mutation of an immutable array binding is rejected.
+cat > build/dynamic-array-immutable-mutation.yl <<'EOF'
+fn int main() {
+    let values: Array<int> = array.new(1);
+    array.push(values, 10);
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-immutable-mutation.yl > build/dynamic-array-immutable-mutation.out 2>&1; then
+    echo "FAIL: mutation through an immutable Array<int> binding was accepted" >&2
+    exit 1
+fi
+grep -Fq "Mutating an Array<int> requires a mutable binding." build/dynamic-array-immutable-mutation.out
+
+# Function return types are still checked when the declared type is Array<int>.
+cat > build/dynamic-array-return-type.yl <<'EOF'
+fn Array<int> invalid_array() {
+    return 42;
+}
+fn int main() {
+    return 0;
+}
+EOF
+if ./build/ylang check build/dynamic-array-return-type.yl > build/dynamic-array-return-type.out 2>&1; then
+    echo "FAIL: a function returning Array<int> accepted an int return value" >&2
+    exit 1
+fi
+grep -Fq "Expected a Array<int> return value" build/dynamic-array-return-type.out
+
+
+# Tuple mutation evaluates each right-hand side exactly once, including nested paths.
+cat > build/tuple-assignment-order.yl <<'EOF'
+fn int next_value() {
+    print("rhs");
+    return 41;
+}
+
+fn int main() {
+    mut pair: (int, int) = (1, 2);
+    mut nested: ((int, int), bool) = ((3, 4), true);
+    pair.0 = next_value();
+    nested.0.1 = next_value();
+    print(pair.0, pair.1);
+    print(nested.0.0, nested.0.1, nested.1);
+    return 0;
+}
+EOF
+./build/ylang check build/tuple-assignment-order.yl >/dev/null
+./build/ylang build build/tuple-assignment-order.yl -o build/tuple-assignment-order >/dev/null
+cat > build/tuple-assignment-order.expected <<'EOF'
+rhs
+rhs
+41 2
+3 41 true
+EOF
+./build/tuple-assignment-order > build/tuple-assignment-order.out
+diff -u build/tuple-assignment-order.expected build/tuple-assignment-order.out
+
+# Tuple element assignment must preserve the element's declared type.
+cat > build/tuple-assignment-type.yl <<'EOF'
+fn int main() {
+    mut pair: (int, bool) = (1, true);
+    pair.0 = true;
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-assignment-type.yl > build/tuple-assignment-type.out 2>&1; then
+    echo "FAIL: tuple element assignment accepted a mismatched value type" >&2
+    exit 1
+fi
+grep -Fq "Assignment type mismatch" build/tuple-assignment-type.out
+
+# Nested tuple access must reject an index that is valid on the outer tuple
+# but invalid on the selected inner tuple.
+cat > build/tuple-nested-invalid-index.yl <<'EOF'
+fn int main() {
+    let nested: ((int, bool), int) = ((1, true), 2);
+    return nested.0.2;
+}
+EOF
+if ./build/ylang check build/tuple-nested-invalid-index.yl > build/tuple-nested-invalid-index.out 2>&1; then
+    echo "FAIL: nested tuple access accepted an out-of-range inner index" >&2
+    exit 1
+fi
+grep -Fq "Tuple element index is out of range" build/tuple-nested-invalid-index.out
+
+
+# Owned aggregate values are rejected in tuples until aggregate move/drop glue exists.
+cat > build/tuple-owned-array-reject.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(1);
+    let invalid: (Array<int>, int) = (values, 1);
+    return 0;
+}
+EOF
+if ./build/ylang check build/tuple-owned-array-reject.yl > build/tuple-owned-array-reject.out 2>&1; then
+    echo "FAIL: tuple accepted an owned Array<int> element without aggregate drop glue" >&2
+    exit 1
+fi
+grep -Fq "This owning or borrowed value cannot currently be stored in a tuple." build/tuple-owned-array-reject.out
+
+
+# Random standard module: inclusive integer bounds, [0, 1) floats, booleans,
+# and deterministic output after reseeding.
+cat > build/random-basic.yl <<'EOF'
+import std.random;
+
+fn int main() {
+    random.seed(12345);
+    let first: int = random.integer(10, 20);
+    let fraction: float = random.decimal();
+    let flag: bool = random.boolean();
+    if (first < 10 || first > 20) { return 1; }
+    if (fraction < 0.0 || fraction >= 1.0) { return 2; }
+    if (flag) { print("bool-ok"); } else { print("bool-ok"); }
+    random.seed(12345);
+    if (random.integer(10, 20) != first) { return 3; }
+    print("random-ok");
+    return 0;
+}
+EOF
+./build/ylang check build/random-basic.yl >/dev/null
+./build/ylang build build/random-basic.yl -o build/random-basic >/dev/null
+printf 'bool-ok\nrandom-ok\n' > build/random-basic.expected
+./build/random-basic > build/random-basic.out
+diff -u build/random-basic.expected build/random-basic.out
+
+cat > build/random-wrong-arity.yl <<'EOF'
+fn int main() {
+    random.integer(1);
+    return 0;
+}
+EOF
+if ./build/ylang check build/random-wrong-arity.yl > build/random-wrong-arity.out 2>&1; then
+    echo "FAIL: random.int accepted the wrong arity" >&2
+    exit 1
+fi
+grep -Fq 'E2100' build/random-wrong-arity.out
+
+cat > build/random-wrong-type.yl <<'EOF'
+fn int main() {
+    random.integer(1.0, 2);
+    return 0;
+}
+EOF
+if ./build/ylang check build/random-wrong-type.yl > build/random-wrong-type.out 2>&1; then
+    echo "FAIL: random.int accepted a non-integer argument" >&2
+    exit 1
+fi
+grep -Fq 'E2101' build/random-wrong-type.out
+
+cat > build/random-invalid-range.yl <<'EOF'
+fn int main() {
+    random.integer(20, 10);
+    return 0;
+}
+EOF
+./build/ylang build build/random-invalid-range.yl -o build/random-invalid-range >/dev/null
+if ./build/random-invalid-range > build/random-invalid-range.out 2>&1; then
+    echo "FAIL: random.int accepted a minimum greater than its maximum" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq 'random.integer minimum exceeds maximum' build/random-invalid-range.out
+
+# Unicode string and f-string escapes decode fixed-width code points to UTF-8.
+cat > build/unicode-escapes.yl <<'EOF'
+fn int main() {
+    let text: string = "\u0041 \U0001F600";
+    let message: string = f"Escaped: \u0041";
+    print(text);
+    print(message);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-escapes.yl -o build/unicode-escapes >/dev/null
+./build/unicode-escapes > build/unicode-escapes.out
+cat > build/unicode-escapes.expected <<'EOF'
+A 😀
+Escaped: A
+EOF
+diff -u build/unicode-escapes.expected build/unicode-escapes.out
+
+# Unicode chr values are scalar values; conversion and UTF-8 output are checked.
+cat > build/unicode-chr.yl <<'EOF'
+fn int get_codepoint(value: chr) {
+    return std::ord(value);
+}
+
+fn int main() {
+    let smile: chr = std::chr(128512);
+    let euro: chr = std::chr(8364);
+    let letter: chr = std::chr(65);
+    let max_scalar: chr = std::chr(1114111);
+    print(smile);
+    print(euro);
+    print(letter);
+    print(get_codepoint(smile));
+    print(std::ord(euro));
+    print(std::ord(max_scalar));
+    print(max_scalar);
+    print(to_string(smile));
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr.yl -o build/unicode-chr >/dev/null
+./build/unicode-chr > build/unicode-chr.out
+cat > build/unicode-chr.expected <<'EOF'
+😀
+€
+A
+128512
+8364
+1114111
+􏿿
+😀
+EOF
+diff -u build/unicode-chr.expected build/unicode-chr.out
+
+cat > build/unicode-chr-invalid.yl <<'EOF'
+fn int main() {
+    let invalid: chr = std::chr(1114112);
+    print(invalid);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr-invalid.yl -o build/unicode-chr-invalid >/dev/null
+if ./build/unicode-chr-invalid > build/unicode-chr-invalid.out 2>&1; then
+    echo "FAIL: std::chr accepted a code point above U+10FFFF" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq 'std::chr expects a valid Unicode scalar value' build/unicode-chr-invalid.out
+
+cat > build/unicode-chr-surrogate.yl <<'EOF'
+fn int main() {
+    let invalid: chr = std::chr(55296);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr-surrogate.yl -o build/unicode-chr-surrogate >/dev/null
+if ./build/unicode-chr-surrogate > build/unicode-chr-surrogate.out 2>&1; then
+    echo "FAIL: std::chr accepted a surrogate code point" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq 'std::chr expects a valid Unicode scalar value' build/unicode-chr-surrogate.out
+
+cat > build/unicode-chr-negative.yl <<'EOF'
+fn int main() {
+    let invalid: chr = std::chr(-1);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr-negative.yl -o build/unicode-chr-negative >/dev/null
+if ./build/unicode-chr-negative > build/unicode-chr-negative.out 2>&1; then
+    echo "FAIL: std::chr accepted a negative code point" >&2
+    exit 1
+else
+    status=$?
+    test "$status" -eq 70
+fi
+grep -Fq 'std::chr expects a valid Unicode scalar value' build/unicode-chr-negative.out
+
+cat > build/unicode-ord-wrong-type.yl <<'EOF'
+fn int main() {
+    return std::ord(65);
+}
+EOF
+if ./build/ylang check build/unicode-ord-wrong-type.yl > build/unicode-ord-wrong-type.out 2>&1; then
+    echo "FAIL: std::ord accepted a non-chr argument" >&2
+    exit 1
+fi
+grep -Fq 'std::ord expects a chr Unicode character' build/unicode-ord-wrong-type.out
+
+cat > build/unicode-chr-nul.yl <<'EOF'
+fn int main() {
+    let nul: chr = std::chr(0);
+    print(nul);
+    return 0;
+}
+EOF
+./build/ylang build build/unicode-chr-nul.yl -o build/unicode-chr-nul >/dev/null
+./build/unicode-chr-nul > build/unicode-chr-nul.out
+printf '\000\n' > build/unicode-chr-nul.expected
+cmp build/unicode-chr-nul.expected build/unicode-chr-nul.out
+
+# Mutable reference parameters are writable, including compound assignments.
+cat > build/write-through-reference-parameter.yl <<'EOF'
+fn int update(value: &mut int) {
+    *value = 40;
+    *value += 2;
+    return 0;
+}
+fn int main() {
+    let mut value: int = 10;
+    update(&mut value);
+    print(value);
+    return 0;
+}
+EOF
+./build/ylang build build/write-through-reference-parameter.yl -o build/write-through-reference-parameter >/dev/null
+[ "$(./build/write-through-reference-parameter)" = "42" ]
+
+
+# A mutable reference can replace a non-owning aggregate value as a whole.
+cat > build/write-through-struct-reference.yl <<'EOF'
+struct ReferenceWritePoint {
+    int x;
+    int y;
+}
+fn int main() {
+    let mut point: ReferenceWritePoint = ReferenceWritePoint(1, 2);
+    {
+        let reference: &mut ReferenceWritePoint = &mut point;
+        *reference = ReferenceWritePoint(8, 9);
+    }
+    print(point.x, point.y);
+    return 0;
+}
+EOF
+./build/ylang build build/write-through-struct-reference.yl -o build/write-through-struct-reference >/dev/null
+[ "$(./build/write-through-struct-reference)" = "8 9" ]
+
+
+# Replacing an owned binding releases the previous allocation and transfers
+# the replacement without copying or leaking either owner.
+cat > build/owned-string-replacement.yl <<'EOF'
+function main() -> int {
+    let mut owned_string current = string.own("old");
+    let owned_string replacement = string.own("new");
+    current = move(replacement);
+    print(current);
+    return 0;
+}
+EOF
+./build/ylang build build/owned-string-replacement.yl -o build/owned-string-replacement >/dev/null
+YLANG_MEMORY_STATS=1 ./build/owned-string-replacement > build/owned-string-replacement.out 2> build/owned-string-replacement.err
+printf 'new\n' > build/owned-string-replacement.expected
+diff -u build/owned-string-replacement.expected build/owned-string-replacement.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-replacement.err
+
+# Ownership can pass through a callee and return to the caller exactly once.
+cat > build/owned-string-forward-return.yl <<'EOF'
+function relay(owned_string value) -> owned_string {
+    return move(value);
+}
+function main() -> int {
+    let owned_string original = string.own("transferred");
+    let owned_string result = relay(move(original));
+    print(result);
+    return 0;
+}
+EOF
+./build/ylang build build/owned-string-forward-return.yl -o build/owned-string-forward-return >/dev/null
+YLANG_MEMORY_STATS=1 ./build/owned-string-forward-return > build/owned-string-forward-return.out 2> build/owned-string-forward-return.err
+printf 'transferred\n' > build/owned-string-forward-return.expected
+diff -u build/owned-string-forward-return.expected build/owned-string-forward-return.out
+grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-forward-return.err
+
+
+# A mutable reference can replace an Array<int> owner by moving another array.
+# The old allocation is released before the new handle is installed.
+cat > build/replace-array-through-reference.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    array.push(values, 10);
+    mut replacement: Array<int> = array.new(1);
+    array.push(replacement, 42);
+    {
+        let reference: &mut Array<int> = &mut values;
+        *reference = move(replacement);
+    }
+    print(array.length(values), array.get(values, 0));
+    return 0;
+}
+EOF
+./build/ylang build build/replace-array-through-reference.yl -o build/replace-array-through-reference >/dev/null
+YLANG_MEMORY_STATS=1 ./build/replace-array-through-reference > build/replace-array-through-reference.out 2> build/replace-array-through-reference.err
+printf '1 42\n' > build/replace-array-through-reference.expected
+diff -u build/replace-array-through-reference.expected build/replace-array-through-reference.out
+grep -Fq "YLang dynamic array stats: live_arrays=0" build/replace-array-through-reference.err
+
+
+# A reference assignment must not silently copy another dynamic-array owner.
+cat > build/copy-array-through-reference.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(1);
+    mut replacement: Array<int> = array.new(1);
+    let reference: &mut Array<int> = &mut values;
+    *reference = replacement;
+    return 0;
+}
+EOF
+if ./build/ylang check build/copy-array-through-reference.yl > build/copy-array-through-reference.out 2>&1; then
+    echo "FAIL: dynamic-array ownership was copied through a reference" >&2
+    exit 1
+fi
+grep -Fq "Assigning an Array<int> variable copies ownership." build/copy-array-through-reference.out
+

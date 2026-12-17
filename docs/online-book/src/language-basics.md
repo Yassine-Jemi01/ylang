@@ -72,6 +72,30 @@ When learning a control-flow construct:
 
 Consult the [Complete Language Specification](reference/language-spec.md) for the supported grammar and exact restrictions.
 
+## Switch statements
+
+Use `switch` when one integer or unit-enum value selects one independent branch:
+
+```ylang
+function describe(int choice) -> int {
+    switch (choice) {
+        case 1:
+            print("first");
+            break;
+        case 2:
+            print("second");
+            break;
+        default:
+            print("other");
+    }
+    return 0;
+}
+```
+
+The selector is evaluated once. Integer labels must be compile-time constant expressions that fit the selector type; enum labels must belong to the selector's enum. Duplicate case values and duplicate `default` labels are errors. The compiler ends each arm automatically, so there is no implicit fallthrough. `default` is optional; an unmatched value executes no arm. `break` exits the nearest loop or switch, while `continue` still requires and targets the nearest enclosing loop. Unlike `match`, `switch` does not require exhaustive coverage. Supported selectors are `int`, `byte`, `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, and declared unit enums; `u64`, `bool`, floats, `char`, and `chr` are rejected.
+
+Consult the [Complete Language Specification](reference/language-spec.md) for the complete contract and compiler diagnostics.
+
 ## User-defined data
 
 YLang 2.x includes experimental structs and unit enums. Structs group named fields into a single value; enums represent one of a declared set of variants. These features are useful for modeling small domains, but their limits and backend support are not the same as Rust's.

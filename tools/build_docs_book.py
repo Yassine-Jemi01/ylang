@@ -36,6 +36,7 @@ REFERENCE_DOCS = (
     "YLANG-2.0-DESIGN.md",
     "CHANGELOG-2.0.0.md",
     "MEMORY-MODEL.md",
+    "OWNERSHIP-AND-BORROWING.md",
     "CHANGELOG-2.1.0.md",
     "CHANGELOG-2.2.0.md",
     "ACCEPTANCE-2.2.0.md",
@@ -44,6 +45,12 @@ REFERENCE_DOCS = (
     "JSON.md",
     "CHANGELOG-2.3.0.md",
     "ROADMAP-2.3.0.md",
+    "CHANGELOG-2.4.0.md",
+    "ROADMAP-2.4.0.md",
+    "ROADMAP-2.4.md",
+    "YLANG-2.4-DECISIONS.md",
+    "SYNTAX-2.4-RFC.md",
+    "FFI-SPEC.md",
     "PERFORMANCE.md",
     "CLI.md",
     "TERMINAL.md",
@@ -56,6 +63,7 @@ REFERENCE_DOCS = (
     "BETA-RELEASE-CHECKLIST.md",
     "RELEASE-CHECKLIST-2.3.0.md",
     "POST-RELEASE-CHECKLIST-2.3.0.md",
+    "RELEASE-CHECKLIST-2.4.0.md",
 )
 
 LINK = re.compile(r"\]\(([^)]+)\)")

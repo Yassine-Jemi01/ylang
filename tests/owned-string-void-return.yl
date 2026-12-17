@@ -1,0 +1,17 @@
+fn void early_void_return() {
+    let owned_string local = string.own("local-return");
+    print(local);
+    return;
+}
+
+fn void owned_parameter_void_return(value: owned_string) {
+    let owned_string local = string.own("local-return");
+    print(value, local);
+    return;
+}
+
+fn int main() {
+    early_void_return();
+    owned_parameter_void_return(string.own("parameter-return"));
+    return 0;
+}

@@ -132,9 +132,9 @@ def load_manifest():
             optional_count += 1
         else:
             core_count += 1
-    if core_count != 16 or optional_count != 10:
+    if core_count != 16 or optional_count != 11:
         raise SystemExit(
-            f"Invalid 2.3 exercise tracks: expected 16 core and 10 optional, "
+            f"Invalid 2.4 exercise tracks: expected 16 core and 11 optional, "
             f"found {core_count} core and {optional_count} optional."
         )
     return manifest
@@ -296,12 +296,42 @@ def command_hint(number, manifest):
     print(f"{number:02d}. {item['title']}\nHint: {item['hint']}")
 
 
+def restore_file_atomically(target, content, mode):
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb", dir=target.parent, prefix=".ylanglings-rollback-",
+            suffix=".tmp", delete=False,
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+            temporary.write(content)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        os.chmod(temporary_path, mode)
+        os.replace(temporary_path, target)
+    finally:
+        if temporary_path is not None:
+            try:
+                temporary_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
 def command_reset(number, manifest):
     if number < 1 or number > len(manifest):
         raise SystemExit("Unknown exercise number. Run 'ylanglings list'.")
     item = manifest[number - 1]
     target = exercise_path(item)
     starter = starter_path(item)
+    # Load and validate progress before changing the learner's source file.
+    progress = load_progress()
+    progress["completed"] = sorted(completed_exercises(progress, manifest) - {number})
+    try:
+        previous_content = target.read_bytes()
+        previous_mode = target.stat().st_mode & 0o777
+        starter_mode = starter.stat().st_mode & 0o777
+    except OSError as error:
+        raise SystemExit(f"Could not read exercise files before reset: {error}") from error
     temporary_path = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -313,6 +343,7 @@ def command_reset(number, manifest):
                 shutil.copyfileobj(source, temporary)
             temporary.flush()
             os.fsync(temporary.fileno())
+        os.chmod(temporary_path, starter_mode)
         os.replace(temporary_path, target)
     except OSError as error:
         raise SystemExit(f"Could not restore exercise starter: {error}") from error
@@ -323,9 +354,16 @@ def command_reset(number, manifest):
             except OSError:
                 # Do not mask the primary reset error with a cleanup failure.
                 pass
-    progress = load_progress()
-    progress["completed"] = sorted(completed_exercises(progress, manifest) - {number})
-    save_progress(progress)
+    try:
+        save_progress(progress)
+    except SystemExit as save_error:
+        try:
+            restore_file_atomically(target, previous_content, previous_mode)
+        except OSError as rollback_error:
+            raise SystemExit(
+                f"{save_error}; additionally could not roll back the exercise file: {rollback_error}"
+            ) from rollback_error
+        raise
     print(f"Restored starter: {target}")
 
 

@@ -21,6 +21,11 @@ From the repository root, run `make tui-example` to build the keyboard-driven, r
 | `tui.hide_cursor()` / `tui.show_cursor()` | `bool` | Control cursor visibility |
 | `tui.sleep_ms(milliseconds)` | `bool` | Sleep without busy-waiting |
 | `tui.last_error()` | `string` | Return the most recent TUI error |
+| `tui.set_fg(color)` / `tui.set_bg(color)` | `bool` | Set a 256-color foreground or background (0–255). |
+| `tui.reset_style()` | `bool` | Restore default text attributes and colors. |
+| `tui.clear_line()` | `bool` | Clear the current terminal line. |
+| `tui.scroll(lines)` | `bool` | Scroll the viewport; positive moves up, negative moves down. |
+| `tui.bell()` | `bool` | Send the terminal bell character. |
 
 ## Key codes
 
@@ -38,4 +43,4 @@ Call `tui.init()` before entering the UI loop and always call `tui.shutdown()` b
 
 The API is synchronous. `tui.read_key()` blocks until input arrives; `tui.poll_key()` is nonblocking and returns `-1` when idle. Use `tui.sleep_ms()` between event-loop polls to avoid busy loops.
 
-The C backend is supported. The experimental NASM backend rejects raw TUI calls. POSIX raw-key behavior has a pseudo-terminal integration test; Windows console input is implemented but still requires a dedicated interactive Windows test before claiming parity.
+The C backend is supported. POSIX raw-key behavior has a pseudo-terminal integration test; Windows console input is implemented but still requires a dedicated interactive Windows test before claiming parity.

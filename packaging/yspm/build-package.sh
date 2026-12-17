@@ -46,7 +46,6 @@ doc_files=(
     docs/language-spec.md
     CHANGELOG.md
     "docs/CHANGELOG-${VERSION}.md"
-    docs/ROADMAP-2.3.0.md
     docs/JSON.md
     docs/HTTP-STREAMING.md
     docs/error-codes.md
@@ -57,15 +56,23 @@ doc_files=(
     docs/CHANGELOG-2.0-BETA.md
     docs/MEMORY-MODEL.md
     docs/GAME2D.md
-    docs/WINDOWS.md
     docs/HTTP.md
     docs/PERFORMANCE.md
     docs/SECURITY.md
     docs/DEBUGGER.md
     docs/DEBUGGER-SPEC.md
     docs/ROADMAP-2.2.0.md
+    docs/NIX.md
+    docs/WINDOWS.md
+    docs/GUI-API-SPEC.md
     docs/RELEASE-CHECKLIST-2.3.0.md
     docs/POST-RELEASE-CHECKLIST-2.3.0.md
+    docs/OWNERSHIP-AND-BORROWING.md
+    docs/POINTERS-AND-COMPOSITION.md
+    docs/FFI-SPEC.md
+    docs/STRUCTS.md
+    docs/ENUMS.md
+    docs/ANSI.md
 )
 
 # Keep the current version's changelog from the dynamic entry above, and ship
@@ -76,6 +83,19 @@ fi
 if [[ "$VERSION" != "2.3.0" ]]; then
     doc_files+=(docs/CHANGELOG-2.3.0.md)
 fi
+
+# Include version-matched release notes, roadmap, and release checklist.
+# These files are staged before invoking YSPM so they are part of the archive.
+roadmap="docs/ROADMAP-$VERSION.md"
+release_checklist="docs/RELEASE-CHECKLIST-$VERSION.md"
+for required_doc in "$roadmap" "$release_checklist"; do
+    if [[ -f "$ROOT/$required_doc" ]]; then
+        doc_files+=("$required_doc")
+    else
+        echo "build-yspm-package: missing version-matched document: $required_doc" >&2
+        exit 1
+    fi
+done
 
 for file in "${doc_files[@]}"; do
     if [[ -f "$ROOT/$file" ]]; then
@@ -97,3 +117,4 @@ mkdir -p "$OUTPUT_DIR"
 
 test -s "$OUTPUT"
 printf 'Built YSPM package: %s\n' "$OUTPUT"
+

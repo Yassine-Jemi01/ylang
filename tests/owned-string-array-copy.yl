@@ -1,0 +1,6 @@
+fn int main() {
+    let owned_string values[] = [string.own("owned")];
+    let owned_string copy = values[0];
+    print(copy);
+    return 0;
+}

@@ -16,8 +16,8 @@
 (import_declaration) @keyword
 (from_import_declaration) @keyword
 [
-  "function" "return" "let" "const" "if" "else" "loop" "while" "for"
-  "break" "continue" "and" "or" "not" "await" "struct" "enum" "match"
+  "function" "fn" "return" "let" "mut" "const" "async" "unsafe" "move" "if" "else" "loop" "while" "for"
+  "break" "continue" "and" "or" "not" "await" "struct" "enum" "match" "switch" "case" "default"
   "from" "import"
 ] @keyword
 (boolean) @boolean
@@ -30,5 +30,5 @@
 (call_expression function: (identifier) @function)
 (member_expression property: (identifier) @property)
 [
-  "=" "+=" "-=" "*=" "/=" "+" "-" "*" "/" "%" "==" "!=" "<" "<=" ">" ">=" "->" "!"
+  "=" "+=" "-=" "*=" "/=" "+" "-" "*" "/" "%" "&" "|" "^" "~" "<<" ">>" "==" "!=" "<" "<=" ">" ">=" "->" "!"
 ] @operator

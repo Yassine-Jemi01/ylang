@@ -1,5 +1,5 @@
-let string blank;
-let int counter;
+let mut string blank;
+let mut int counter;
 function main() -> int {
     print(f"blank='{blank}', counter={counter}");
     return 0;

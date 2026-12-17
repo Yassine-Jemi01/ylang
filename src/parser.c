@@ -2,6 +2,7 @@
 #include "internal.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,6 +30,7 @@ typedef struct {
     int base_column;
     unsigned expression_depth;
     unsigned statement_depth;
+    unsigned type_depth;
     bool statement_depth_reported;
 } Parser;
 
@@ -114,7 +116,8 @@ static void synchronize(Parser *p)
 {
     while (p->current.type != TOKEN_EOF) {
         if (p->previous.type == TOKEN_SEMICOLON ||
-            p->current.type == TOKEN_FUNCTION || p->current.type == TOKEN_LET ||
+            p->current.type == TOKEN_FUNCTION || p->current.type == TOKEN_FN ||
+            p->current.type == TOKEN_LET || p->current.type == TOKEN_MUT || p->current.type == TOKEN_CONST ||
             p->current.type == TOKEN_IF || p->current.type == TOKEN_RETURN) {
             return;
         }
@@ -204,16 +207,177 @@ static StructField *find_struct_field(StructDecl *structure, const char *name)
     return NULL;
 }
 
-static YType parse_type(Parser *p)
+static bool parser_type_contains_struct(Compiler *compiler, YType type,
+                                       YType wanted, unsigned depth)
 {
+    if (type == wanted) return true;
+    if (depth > 64U) return true;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    if (!composite) return false;
+    if (composite->kind == COMPOSITE_TUPLE) {
+        for (size_t i = 0; i < composite->element_count; i++) {
+            if (parser_type_contains_struct(compiler, composite->elements[i],
+                                            wanted, depth + 1U)) return true;
+        }
+        return false;
+    }
+    if (composite->kind == COMPOSITE_OPTION) {
+        return parser_type_contains_struct(compiler, composite->element, wanted, depth + 1U);
+    }
+    if (composite->kind == COMPOSITE_RESULT) {
+        return parser_type_contains_struct(compiler, composite->element, wanted, depth + 1U) ||
+               parser_type_contains_struct(compiler, composite->second, wanted, depth + 1U);
+    }
+    return false;
+}
+
+static YType parse_type(Parser *p);
+
+static void skip_excessive_type(Parser *p)
+{
+    if (p->current.type == TOKEN_LEFT_PAREN) {
+        unsigned nesting = 0U;
+        do {
+            if (p->current.type == TOKEN_LEFT_PAREN) nesting++;
+            else if (p->current.type == TOKEN_RIGHT_PAREN && nesting > 0U)
+                nesting--;
+            advance_parser(p);
+        } while (p->current.type != TOKEN_EOF && nesting > 0U);
+        return;
+    }
+
+    /* The other recursive form currently supported is a chain of raw pointer
+       modifiers ending in one named base type. Consume it iteratively. */
+    while (match(p, TOKEN_STAR)) (void)match(p, TOKEN_MUT);
+    if (p->current.type == TOKEN_IDENTIFIER) {
+        advance_parser(p);
+    } else if (p->current.type != TOKEN_COMMA &&
+               p->current.type != TOKEN_RIGHT_PAREN &&
+               p->current.type != TOKEN_SEMICOLON &&
+               p->current.type != TOKEN_EOF) {
+        advance_parser(p);
+    }
+}
+
+static YType parse_type_impl(Parser *p)
+{
+    if (match(p, TOKEN_LEFT_PAREN)) {
+        Token opening = p->previous;
+        YType *elements = NULL;
+        size_t count = 0U;
+        bool valid = true;
+        if (p->current.type == TOKEN_RIGHT_PAREN) {
+            diagnostic(p->compiler, p->current, "error", "E2171",
+                       "A tuple type must contain at least two element types.",
+                       "Use a tuple type such as (int, string).");
+            advance_parser(p);
+            return TYPE_ERROR;
+        }
+        do {
+            Token element_token = p->current;
+            YType element = parse_type(p);
+            if (element == TYPE_VOID || element == TYPE_BORROWED_STRING ||
+                element == TYPE_OWNED_STRING ||
+                ylang_type_contains_reference(p->compiler, element)) {
+                diagnostic(p->compiler, element_token, "error", "E2171",
+                           "This type cannot currently be stored in a tuple.",
+                           "Tuple elements must be scalar, struct, enum, pointer, or nested tuple values.");
+                valid = false;
+            }
+            /* Keep malformed or adversarial tuple type lists from growing
+               the compiler's type vector without bound. The parser still
+               consumes every element so it can recover at the closing ')'. */
+            if (count < 64U) {
+                elements = arena_vector_append(&p->compiler->arena, elements, count,
+                                               sizeof(*elements), &element);
+            }
+            count++;
+            if (!match(p, TOKEN_COMMA)) break;
+        } while (p->current.type != TOKEN_RIGHT_PAREN);
+        consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after tuple element types.",
+                "Close the tuple type, for example (int, string).");
+        if (count < 2U) {
+            diagnostic(p->compiler, opening, "error", "E2171",
+                       "A tuple type must contain at least two element types.",
+                       "Use a tuple type such as (int, string).");
+            return TYPE_ERROR;
+        }
+        if (count > 64U) {
+            diagnostic(p->compiler, opening, "error", "E2171",
+                       "A tuple type cannot contain more than 64 element types.",
+                       "Keep tuple types at 64 elements or fewer, or declare a struct for larger records.");
+            return TYPE_ERROR;
+        }
+        if (!valid || p->compiler->had_error) {
+            /* Keep going only if all elements resolved; had_error may be from
+               an earlier unrelated diagnostic, so validate explicitly. */
+            for (size_t i = 0; i < count; i++) {
+                if (elements[i] == TYPE_ERROR) return TYPE_ERROR;
+            }
+            if (!valid) return TYPE_ERROR;
+        }
+        return ylang_type_make_tuple(p->compiler, elements, count);
+    }
+    if (match(p, TOKEN_AMPERSAND)) {
+        Token reference_token = p->previous;
+        bool mutable_reference = match(p, TOKEN_MUT);
+        YType referent = parse_type(p);
+        if (referent == TYPE_ERROR) return TYPE_ERROR;
+        if (referent == TYPE_VOID || referent == TYPE_NULL) {
+            diagnostic(p->compiler, reference_token, "error", "E2190",
+                       "A reference must point to a concrete value type.",
+                       "Use a reference such as &int, &mut Point, or a reference to another storable type.");
+            return TYPE_ERROR;
+        }
+        return ylang_type_make_reference(p->compiler, referent,
+                                         mutable_reference);
+    }
+    if (match(p, TOKEN_STAR)) {
+        Token pointer_token = p->previous;
+        bool mutable_pointer = match(p, TOKEN_MUT);
+        YType pointee = parse_type(p);
+        if (pointee == TYPE_ERROR) return TYPE_ERROR;
+        if (!ylang_type_is_valid_raw_pointer_target(p->compiler, pointee)) {
+            diagnostic(p->compiler, pointer_token, "error", "E2163",
+                       "A raw pointer cannot target void, null, owned values, or types containing owned storage.",
+                       "Point to a storable scalar, enum, struct, tuple, or another raw pointer.");
+            return TYPE_ERROR;
+        }
+        return ylang_type_make_raw_pointer(p->compiler, pointee, mutable_pointer);
+    }
     Token token = consume(p, TOKEN_IDENTIFIER,
-        "Expected a type name such as 'int', 'float', 'bool', 'char', 'byte', 'string', or 'void'.",
+        "Expected a type name such as 'int', 'fixed-width integer', 'float', 'bool', 'char', 'chr', 'byte', 'string', or 'void'.",
         "Write the type before the variable or parameter name.");
+    if (token_is(&token, "Array")) {
+        consume(p, TOKEN_LESS,
+                "Expected '<' after Array.",
+                "Write the element type, for example Array<int>.");
+        YType element = parse_type(p);
+        consume(p, TOKEN_GREATER,
+                "Expected '>' after Array element type.",
+                "Close the Array type, for example Array<int>.");
+        if (element != TYPE_INT) {
+            diagnostic(p->compiler, token, "error", "E2175",
+                       "Array<T> currently supports int elements only.",
+                       "Use Array<int>; additional element types will be enabled after their storage and ownership rules are implemented.");
+            return TYPE_ERROR;
+        }
+        return ylang_type_make_dynamic_array(p->compiler, element);
+    }
     if (token_is(&token, "int")) return TYPE_INT;
     if (token_is(&token, "float")) return TYPE_FLOAT;
     if (token_is(&token, "bool")) return TYPE_BOOL;
     if (token_is(&token, "char")) return TYPE_CHAR;
+    if (token_is(&token, "chr")) return TYPE_CHR;
     if (token_is(&token, "byte")) return TYPE_BYTE;
+    if (token_is(&token, "i8")) return TYPE_I8;
+    if (token_is(&token, "i16")) return TYPE_I16;
+    if (token_is(&token, "i32")) return TYPE_I32;
+    if (token_is(&token, "i64")) return TYPE_I64;
+    if (token_is(&token, "u8")) return TYPE_U8;
+    if (token_is(&token, "u16")) return TYPE_U16;
+    if (token_is(&token, "u32")) return TYPE_U32;
+    if (token_is(&token, "u64")) return TYPE_U64;
     if (token_is(&token, "string")) return TYPE_STRING;
     if (token_is(&token, "borrowed_string")) return TYPE_BORROWED_STRING;
     if (token_is(&token, "owned_string")) return TYPE_OWNED_STRING;
@@ -225,8 +389,24 @@ static YType parse_type(Parser *p)
     StructDecl *structure = find_struct(p->compiler, token_copy(p->compiler, token));
     if (structure) return structure->type;
     diagnostic(p->compiler, token, "error", "E2002", "Unknown type name.",
-               "Available built-in types are int, float, bool, char, byte, string, and void; user-defined enums and structs must be declared before use.");
+               "Available built-in types are int, i8, i16, i32, i64, u8, u16, u32, u64, byte, float, bool, char, chr, string, and void; user-defined enums and structs must be declared before use.");
     return TYPE_ERROR;
+}
+
+static YType parse_type(Parser *p)
+{
+    enum { YLANG_MAX_TYPE_NESTING = 64 };
+    if (p->type_depth >= YLANG_MAX_TYPE_NESTING) {
+        diagnostic(p->compiler, p->current, "error", "E2174",
+                   "Type nesting exceeds the maximum supported depth of 64.",
+                   "Simplify the nested type or declare an intermediate struct.");
+        skip_excessive_type(p);
+        return TYPE_ERROR;
+    }
+    p->type_depth++;
+    YType type = parse_type_impl(p);
+    p->type_depth--;
+    return type;
 }
 
 const char *type_name(YType type)
@@ -238,7 +418,19 @@ const char *type_name(YType type)
         case TYPE_FLOAT: return "float";
         case TYPE_BOOL: return "bool";
         case TYPE_CHAR: return "char";
+        case TYPE_CHR: return "chr";
         case TYPE_BYTE: return "byte";
+        case TYPE_I8: return "i8";
+        case TYPE_I16: return "i16";
+        case TYPE_I32: return "i32";
+        case TYPE_I64: return "i64";
+        case TYPE_U8: return "u8";
+        case TYPE_U16: return "u16";
+        case TYPE_U32: return "u32";
+        case TYPE_U64: return "u64";
+        case TYPE_RAW_PTR_INT: return "*int";
+        case TYPE_MUT_RAW_PTR_INT: return "*mut int";
+        case TYPE_NULL: return "null";
         case TYPE_STRING: return "string";
         case TYPE_BORROWED_STRING: return "borrowed_string";
         case TYPE_OWNED_STRING: return "owned_string";
@@ -273,6 +465,30 @@ static Expr *parse_fstring(Parser *p, Token token)
     while (pos < length) {
         char ch = inside[pos];
         if (ch == '\\' && pos + 1 < length) {
+            if (inside[pos + 1U] == 'u' || inside[pos + 1U] == 'U') {
+                unsigned char encoded[4];
+                size_t encoded_length = 0U;
+                size_t consumed = 0U;
+                if (!decode_unicode_escape_sequence(inside + pos + 1U,
+                                                    length - pos - 1U,
+                                                    encoded, &encoded_length,
+                                                    &consumed)) {
+                    diagnostic(p->compiler, token, "error", "E2016",
+                               "Invalid Unicode escape sequence in f-string.",
+                               "Use \\u followed by four hex digits or \\U followed by eight valid Unicode scalar hex digits.");
+                    pos += 2U;
+                } else {
+                    if (encoded_length == 1U && encoded[0] == 0U) {
+                        diagnostic(p->compiler, token, "error", "E2015",
+                                   "F-string text cannot contain NUL bytes.",
+                                   "Use a byte buffer for binary data; keep string values NUL-free.");
+                    }
+                    sb_append_n(&text, (const char *)encoded, encoded_length);
+                    pos += consumed + 1U;
+                }
+                continue;
+            }
+
             unsigned char decoded = 0;
             size_t consumed = 0;
             if (decode_escape_sequence(inside + pos + 1, length - pos - 1,
@@ -375,6 +591,60 @@ static Expr *parse_fstring(Parser *p, Token token)
     return expr;
 }
 
+static Expr *parser_make_tuple_member(Compiler *c, Expr *target,
+                                       Token index_token)
+{
+    char *text = token_copy(c, index_token);
+    const char *start = text;
+    Expr *result = target;
+    for (const char *p = text; ; p++) {
+        if (*p != '.' && *p != '\0') continue;
+        size_t length = (size_t)(p - start);
+        if (length == 0U) {
+            diagnostic(c, index_token, "error", "E2172",
+                       "Tuple element access requires a non-negative decimal index.",
+                       "Use an index such as value.0 or value.1.");
+            return new_expr(c, EXPR_ERROR, index_token);
+        }
+        char part[32];
+        if (length >= sizeof(part)) {
+            diagnostic(c, index_token, "error", "E2172",
+                       "Tuple element index is too large.",
+                       "Use a smaller non-negative decimal index.");
+            return new_expr(c, EXPR_ERROR, index_token);
+        }
+        memcpy(part, start, length);
+        part[length] = '\0';
+        for (size_t i = 0; i < length; i++) {
+            if (part[i] < '0' || part[i] > '9') {
+                diagnostic(c, index_token, "error", "E2172",
+                           "Tuple element access requires a non-negative decimal index.",
+                           "Use an index such as value.0 or value.1.");
+                return new_expr(c, EXPR_ERROR, index_token);
+            }
+        }
+        char *end = NULL;
+        errno = 0;
+        unsigned long long parsed = strtoull(part, &end, 10);
+        if (errno != 0 || end == part || *end != '\0' ||
+            parsed > (unsigned long long)SIZE_MAX) {
+            diagnostic(c, index_token, "error", "E2172",
+                       "Tuple element index is out of range.",
+                       "Use a smaller non-negative decimal index.");
+            return new_expr(c, EXPR_ERROR, index_token);
+        }
+        Expr *member_expr = new_expr(c, EXPR_MEMBER, index_token);
+        member_expr->as.member.target = result;
+        member_expr->as.member.is_tuple_index = true;
+        member_expr->as.member.tuple_index = (size_t)parsed;
+        member_expr->as.member.name = arena_strndup(&c->arena, part, length);
+        result = member_expr;
+        if (*p == '\0') break;
+        start = p + 1;
+    }
+    return result;
+}
+
 static Expr *parse_primary(Parser *p)
 {
     Token token = p->current;
@@ -396,6 +666,7 @@ static Expr *parse_primary(Parser *p)
     if (match(p, TOKEN_CHAR)) return new_expr(p->compiler, EXPR_CHAR, token);
     if (match(p, TOKEN_FSTRING)) return parse_fstring(p, token);
     if (match(p, TOKEN_TRUE) || match(p, TOKEN_FALSE)) return new_expr(p->compiler, EXPR_BOOL, token);
+    if (match(p, TOKEN_NULL)) return new_expr(p->compiler, EXPR_NULL, token);
     if (match(p, TOKEN_LEFT_BRACKET)) {
         Expr *array = new_expr(p->compiler, EXPR_ARRAY, token);
         if (p->current.type != TOKEN_RIGHT_BRACKET) {
@@ -409,11 +680,47 @@ static Expr *parse_primary(Parser *p)
                 "Close the array literal, for example [1, 2, 3].");
         return array;
     }
-    if (match(p, TOKEN_IDENTIFIER)) {
+    if (match(p, TOKEN_IDENTIFIER) || match(p, TOKEN_MOVE)) {
         Expr *expr = new_expr(p->compiler, EXPR_NAME, token);
         char *name = token_copy(p->compiler, token);
+        expr->as.name.name = name;
+        /* The std namespace uses Rust-style :: qualification in 2.4. */
+        if (match(p, TOKEN_DOUBLE_COLON)) {
+            Token member = consume(p, TOKEN_IDENTIFIER,
+                "Expected a standard-library function after '::'.",
+                "Use std::chr(code) or std::ord(character).");
+            StringBuilder qualified;
+            sb_init(&qualified);
+            sb_append(&qualified, "std.");
+            sb_append_n(&qualified, member.start, member.length);
+            name = arena_strndup(&p->compiler->arena, qualified.data, qualified.length);
+            sb_destroy(&qualified);
+            expr->as.name.name = name;
+            if (match(p, TOKEN_LEFT_PAREN)) {
+                Expr *call = new_expr(p->compiler, EXPR_CALL, token);
+                call->as.call.name = name;
+                while (p->current.type != TOKEN_RIGHT_PAREN && p->current.type != TOKEN_EOF) {
+                    Expr *arg = parse_expression(p);
+                    append_ptr(p->compiler, (void ***)&call->as.call.args,
+                               &call->as.call.count, arg);
+                    if (!match(p, TOKEN_COMMA)) break;
+                }
+                consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after arguments.",
+                        "Add ')' after the last argument.");
+                return call;
+            }
+            diagnostic(p->compiler, member, "error", "E2003",
+                       "A standard-library namespace member must be called.",
+                       "Use std::chr(code) or std::ord(character).");
+            return new_expr(p->compiler, EXPR_ERROR, member);
+        }
         /* Namespaced standard-library calls use the familiar module.function form. */
         if (match(p, TOKEN_DOT)) {
+            if (p->current.type == TOKEN_NUMBER) {
+                Token index_token = p->current;
+                advance_parser(p);
+                return parser_make_tuple_member(p->compiler, expr, index_token);
+            }
             Token member = consume(p, TOKEN_IDENTIFIER,
                 "Expected a member name after '.'.",
                 "For example: math.sqrt(value), string.length(value), or io.read_line().");
@@ -423,7 +730,8 @@ static Expr *parse_primary(Parser *p)
                 token_is(&token, "gui") || token_is(&token, "http") ||
                 token_is(&token, "env") || token_is(&token, "json") ||
                 token_is(&token, "tui") || token_is(&token, "terminal") ||
-                token_is(&token, "voice")) {
+                token_is(&token, "voice") || token_is(&token, "ptr") ||
+                token_is(&token, "array") || token_is(&token, "random")) {
                 StringBuilder qualified;
                 sb_init(&qualified);
                 sb_append_n(&qualified, token.start, token.length);
@@ -452,6 +760,27 @@ static Expr *parse_primary(Parser *p)
                 Expr *member_expr = new_expr(p->compiler, EXPR_MEMBER, token);
                 member_expr->as.member.target = expr;
                 member_expr->as.member.name = token_copy(p->compiler, member);
+                if (match(p, TOKEN_LEFT_PAREN)) {
+                    StringBuilder qualified;
+                    sb_init(&qualified);
+                    sb_append(&qualified, name);
+                    sb_append(&qualified, ".");
+                    sb_append_n(&qualified, member.start, member.length);
+                    Expr *call = new_expr(p->compiler, EXPR_CALL, token);
+                    call->as.call.name = arena_strndup(&p->compiler->arena,
+                        qualified.data ? qualified.data : "", qualified.length);
+                    sb_destroy(&qualified);
+                    while (p->current.type != TOKEN_RIGHT_PAREN &&
+                           p->current.type != TOKEN_EOF) {
+                        Expr *arg = parse_expression(p);
+                        append_ptr(p->compiler, (void ***)&call->as.call.args,
+                                   &call->as.call.count, arg);
+                        if (!match(p, TOKEN_COMMA)) break;
+                    }
+                    consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after arguments.",
+                            "Add ')' after the last argument.");
+                    return call;
+                }
                 return member_expr;
             }
         }
@@ -480,7 +809,37 @@ static Expr *parse_primary(Parser *p)
         return expr;
     }
     if (match(p, TOKEN_LEFT_PAREN)) {
-        Expr *expr = parse_expression(p);
+        Token opening = p->previous;
+        if (p->current.type == TOKEN_RIGHT_PAREN) {
+            diagnostic(p->compiler, p->current, "error", "E1003",
+                       "Expected an expression inside parentheses.",
+                       "Use a value, a parenthesized expression, or a tuple literal such as (1, 2).");
+            advance_parser(p);
+            return new_expr(p->compiler, EXPR_ERROR, opening);
+        }
+        Expr *first = parse_expression(p);
+        if (match(p, TOKEN_COMMA)) {
+            Expr *tuple = new_expr(p->compiler, EXPR_TUPLE, opening);
+            append_ptr(p->compiler, (void ***)&tuple->as.tuple.items,
+                       &tuple->as.tuple.count, first);
+            while (p->current.type != TOKEN_RIGHT_PAREN &&
+                   p->current.type != TOKEN_EOF) {
+                Expr *item = parse_expression(p);
+                append_ptr(p->compiler, (void ***)&tuple->as.tuple.items,
+                           &tuple->as.tuple.count, item);
+                if (!match(p, TOKEN_COMMA)) break;
+            }
+            consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after tuple literal.",
+                    "Close the tuple literal, for example (1, \"two\").");
+            if (tuple->as.tuple.count < 2U) {
+                diagnostic(p->compiler, opening, "error", "E2172",
+                           "A tuple literal must contain at least two values.",
+                           "Use a tuple literal such as (1, 2), or remove the trailing comma for a grouped expression.");
+                return new_expr(p->compiler, EXPR_ERROR, opening);
+            }
+            return tuple;
+        }
+        Expr *expr = first;
         consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after expression.",
                 "Close the expression with ')'.");
         return expr;
@@ -497,10 +856,14 @@ static int precedence(TokenType type)
         case TOKEN_EQUAL: case TOKEN_PLUS_EQUAL: return 1;
         case TOKEN_OR: return 2;
         case TOKEN_AND: return 3;
-        case TOKEN_EQUAL_EQUAL: case TOKEN_BANG_EQUAL: return 4;
-        case TOKEN_LESS: case TOKEN_LESS_EQUAL: case TOKEN_GREATER: case TOKEN_GREATER_EQUAL: return 5;
-        case TOKEN_PLUS: case TOKEN_MINUS: return 6;
-        case TOKEN_STAR: case TOKEN_SLASH: case TOKEN_PERCENT: return 7;
+        case TOKEN_PIPE: return 4;
+        case TOKEN_CARET: return 5;
+        case TOKEN_AMPERSAND: return 6;
+        case TOKEN_EQUAL_EQUAL: case TOKEN_BANG_EQUAL: return 7;
+        case TOKEN_LESS: case TOKEN_LESS_EQUAL: case TOKEN_GREATER: case TOKEN_GREATER_EQUAL: return 8;
+        case TOKEN_SHIFT_LEFT: case TOKEN_SHIFT_RIGHT: return 9;
+        case TOKEN_PLUS: case TOKEN_MINUS: return 10;
+        case TOKEN_STAR: case TOKEN_SLASH: case TOKEN_PERCENT: return 11;
         default: return 0;
     }
 }
@@ -547,18 +910,23 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
 
     Expr *left;
     Token op = p->current;
-    if (match(p, TOKEN_MINUS) || match(p, TOKEN_NOT) || match(p, TOKEN_BANG) || match(p, TOKEN_AWAIT)) {
+    if (match(p, TOKEN_MINUS) || match(p, TOKEN_NOT) ||
+        match(p, TOKEN_BANG) || match(p, TOKEN_TILDE) ||
+        match(p, TOKEN_AWAIT) || match(p, TOKEN_AMPERSAND) ||
+        match(p, TOKEN_STAR)) {
         op = p->previous;
-        Expr *right = parse_precedence(p, 8);
+        bool mutable_borrow = op.type == TOKEN_AMPERSAND && match(p, TOKEN_MUT);
+        Expr *right = parse_precedence(p, 12);
         left = new_expr(p->compiler, EXPR_UNARY, op);
         left->as.unary.op = op;
         left->as.unary.right = right;
+        left->is_mutable_borrow = mutable_borrow;
     } else {
         left = parse_primary(p);
     }
 
     for (;;) {
-        if (p->current.type == TOKEN_LEFT_BRACKET && min_precedence <= 8) {
+        if (p->current.type == TOKEN_LEFT_BRACKET && min_precedence <= 13) {
             Token bracket = p->current;
             advance_parser(p);
             Expr *index = parse_expression(p);
@@ -570,12 +938,18 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
             left = indexed;
             continue;
         }
-        if (p->current.type == TOKEN_DOT && min_precedence <= 8) {
+        if (p->current.type == TOKEN_DOT && min_precedence <= 12) {
             Token dot = p->current;
             advance_parser(p);
+            if (p->current.type == TOKEN_NUMBER) {
+                Token index_token = p->current;
+                advance_parser(p);
+                left = parser_make_tuple_member(p->compiler, left, index_token);
+                continue;
+            }
             Token member = consume(p, TOKEN_IDENTIFIER,
-                "Expected a member name after '.'.",
-                "Write a field access such as 'point.x' or 'points[index].x'.");
+                "Expected a member name or tuple index after '.'.",
+                "Write a field access such as 'point.x' or a tuple access such as 'pair.0'.");
             Expr *member_expr = new_expr(p->compiler, EXPR_MEMBER, dot);
             member_expr->as.member.target = left;
             member_expr->as.member.name = token_copy(p->compiler, member);
@@ -620,11 +994,13 @@ static Expr *parse_precedence(Parser *p, int min_precedence)
         int next_min = prec + ((op.type == TOKEN_EQUAL || op.type == TOKEN_PLUS_EQUAL) ? 0 : 1);
         Expr *right = parse_precedence(p, next_min);
         if (op.type == TOKEN_EQUAL || op.type == TOKEN_PLUS_EQUAL) {
+            bool reference_dereference = left->kind == EXPR_UNARY &&
+                left->as.unary.op.type == TOKEN_STAR;
             if (left->kind != EXPR_NAME && left->kind != EXPR_INDEX &&
-                left->kind != EXPR_MEMBER) {
+                left->kind != EXPR_MEMBER && !reference_dereference) {
                 diagnostic(p->compiler, op, "error", "E1004",
-                           "The left side of an assignment must be a variable, array element, or struct field.",
-                           "Write an assignment such as 'count = count + 1;', 'values[0] = 1;', or 'point.x = 10;'.");
+                           "The left side of an assignment must be a variable, field, array element, or dereferenced mutable reference.",
+                           "Write an assignment such as 'count = count + 1;', 'values[0] = 1;', 'point.x = 10;', or '*reference = 10;'.");
                 left = new_expr(p->compiler, EXPR_ERROR, op);
             } else {
                 Expr *assign = new_expr(p->compiler, EXPR_ASSIGN, op);
@@ -672,26 +1048,84 @@ static Stmt *parse_block_after_open(Parser *p, Token opening)
 static Stmt *parse_variable(Parser *p, bool global)
 {
     Token start = p->previous;
-    bool is_const = match(p, TOKEN_CONST);
-    YType type = parse_type(p);
+    bool is_const = start.type != TOKEN_MUT;
+    bool is_compile_time_const = start.type == TOKEN_CONST;
+    if (start.type == TOKEN_LET && match(p, TOKEN_CONST)) {
+        /* Accept the 2.3 spelling during the 2.4 migration window. */
+        is_const = true;
+        is_compile_time_const = true;
+    } else if (start.type == TOKEN_LET && match(p, TOKEN_MUT)) {
+        /* Also accept the familiar Rust-style spelling: let mut name: Type. */
+        is_const = false;
+    }
+    Parser lookahead = *p;
+    if (lookahead.current.type == TOKEN_IDENTIFIER) advance_parser(&lookahead);
+    bool name_first = lookahead.previous.type == TOKEN_IDENTIFIER &&
+                      lookahead.current.type == TOKEN_COLON;
+    Token name_token = synthetic_token(TOKEN_IDENTIFIER, p->current);
+    YType type;
+    if (name_first) {
+        name_token = consume(p, TOKEN_IDENTIFIER,
+            "Expected a variable name after the declaration keyword.",
+            "For example: let count: int = 0;");
+        consume(p, TOKEN_COLON,
+                "Expected ':' between the variable name and its type.",
+                "Use the form 'let count: int = 0;'.");
+        type = parse_type(p);
+    } else {
+        type = parse_type(p);
+    }
     if (type == TYPE_BORROWED_STRING) {
         diagnostic(p->compiler, p->previous, "error", "E2120",
                    "borrowed_string can only be used as a function parameter type.",
                    "Use borrowed_string in a parameter list, or use string / owned_string for stored values.");
     }
-    Token name_token = consume(p, TOKEN_IDENTIFIER,
-        "Expected a variable name after the type.",
-        "For example: let int count = 0;");
     bool is_array = false;
+    bool has_explicit_array_length = false;
+    size_t explicit_array_length = 0U;
     if (match(p, TOKEN_LEFT_BRACKET)) {
         is_array = true;
-        consume(p, TOKEN_RIGHT_BRACKET, "Array declarations use empty brackets after the name.",
-                "Use a declaration such as 'let int values[] = [1, 2, 3];'.");
-        if (is_const) {
-            diagnostic(p->compiler, name_token, "error", "E2017",
-                       "const arrays are not supported yet.",
-                       "Use a mutable array declaration for now.");
+        has_explicit_array_length = true;
+        Token length_token = consume(p, TOKEN_NUMBER,
+            "Expected a positive integer array length inside brackets.",
+            "Use a fixed-size type such as int[4].");
+        if (length_token.length > 0U) {
+            char *length_text = token_copy(p->compiler, length_token);
+            char *end = NULL;
+            errno = 0;
+            unsigned long long parsed = strtoull(length_text, &end, 0);
+            if (errno != 0 || end == length_text || *end != '\0' ||
+                parsed == 0ULL || parsed > (unsigned long long)SIZE_MAX) {
+                diagnostic(p->compiler, length_token, "error", "E2016",
+                           "Array length must be a positive compile-time integer literal.",
+                           "Use a positive decimal or hexadecimal integer literal, for example int[4].");
+            } else {
+                explicit_array_length = (size_t)parsed;
+            }
         }
+        consume(p, TOKEN_RIGHT_BRACKET, "Expected ']' after the fixed array length.",
+                "Close the array type, for example int[4].");
+    }
+    if (!name_first) {
+        name_token = consume(p, TOKEN_IDENTIFIER,
+            "Expected a variable name after its type.",
+            "Use 'let count: int = 0;' or the legacy 'let int count = 0;'.");
+    }
+    if (match(p, TOKEN_LEFT_BRACKET)) {
+        if (is_array) {
+            diagnostic(p->compiler, name_token, "error", "E2016",
+                       "An array declaration cannot specify its length twice.",
+                       "Put the fixed length in the type, for example let values: int[4] = [1, 2, 3, 4].");
+        } else {
+            is_array = true;
+            consume(p, TOKEN_RIGHT_BRACKET, "Array declarations use empty brackets after the name.",
+                    "Use a declaration such as 'let int values[] = [1, 2, 3];'.");
+        }
+    }
+    if (is_array && is_compile_time_const) {
+        diagnostic(p->compiler, name_token, "error", "E2017",
+                   "Immutable arrays are not supported yet.",
+                   "Use a mutable array declaration for now.");
     }
     Expr *initializer = NULL;
     if (match(p, TOKEN_EQUAL)) initializer = parse_expression(p);
@@ -707,16 +1141,19 @@ static Stmt *parse_variable(Parser *p, bool global)
     }
     if (is_const && !initializer) {
         diagnostic(p->compiler, name_token, "error", "E2003",
-                   "A const variable must be initialized at declaration.",
-                   "Give it a value, for example 'let const int limit = 10;'.");
+                   "An immutable binding must be initialized at declaration.",
+                   "Give it an initial value, for example 'let limit: int = 10;'.");
     }
     consume(p, TOKEN_SEMICOLON, "Expected ';' after variable declaration.",
             "The declaration may be missing ';' before this token.");
     VarDecl *var = new_var(p->compiler, name_token, token_copy(p->compiler, name_token),
                            type, is_const, global, initializer);
+    var->is_compile_time_const = is_compile_time_const;
     var->is_array = is_array;
-    var->array_length = is_array && initializer && initializer->kind == EXPR_ARRAY ?
-                        initializer->as.array.count : 0;
+    var->has_explicit_array_length = has_explicit_array_length;
+    var->array_length = has_explicit_array_length ? explicit_array_length :
+                        (is_array && initializer && initializer->kind == EXPR_ARRAY ?
+                         initializer->as.array.count : 0U);
     Stmt *stmt = new_stmt(p->compiler, STMT_VAR, start);
     stmt->as.variable = var;
     return stmt;
@@ -797,14 +1234,85 @@ static Stmt *parse_match_after_keyword(Parser *p, Token token)
     return stmt;
 }
 
+static Stmt *parse_switch_after_keyword(Parser *p, Token token)
+{
+    Stmt *stmt = new_stmt(p->compiler, STMT_SWITCH, token);
+    consume(p, TOKEN_LEFT_PAREN, "Expected '(' after switch.",
+            "Write switch (value) { case 1: ... break; default: ... }.");
+    stmt->as.switch_stmt.value = parse_expression(p);
+    consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after switch value.",
+            "Close the switch selector with ')'.");
+    consume(p, TOKEN_LEFT_BRACE, "Expected '{' before switch arms.",
+            "Place case labels and an optional default label inside braces.");
+
+    while (p->current.type != TOKEN_RIGHT_BRACE &&
+           p->current.type != TOKEN_EOF) {
+        Token arm_token = p->current;
+        SwitchArm *arm = arena_alloc(&p->compiler->arena, sizeof(*arm));
+        arm->token = arm_token;
+        arm->label = NULL;
+        arm->body = NULL;
+        arm->constant_value = 0;
+        arm->is_constant = false;
+        arm->is_default = false;
+        if (match(p, TOKEN_CASE)) {
+            arm->label = parse_expression(p);
+            consume(p, TOKEN_COLON, "Expected ':' after switch case value.",
+                    "Write case CONSTANT: followed by its statements.");
+        } else if (match(p, TOKEN_DEFAULT)) {
+            arm->is_default = true;
+            consume(p, TOKEN_COLON, "Expected ':' after default.",
+                    "Write default: followed by its statements.");
+        } else {
+            diagnostic(p->compiler, p->current, "error", "E1002",
+                       "Expected 'case' or 'default' in switch body.",
+                       "Start each switch arm with case CONSTANT: or default:.");
+            advance_parser(p);
+            continue;
+        }
+
+        Stmt *body = new_stmt(p->compiler, STMT_BLOCK, arm_token);
+        while (p->current.type != TOKEN_CASE &&
+               p->current.type != TOKEN_DEFAULT &&
+               p->current.type != TOKEN_RIGHT_BRACE &&
+               p->current.type != TOKEN_EOF) {
+            Token before = p->current;
+            Stmt *item = parse_statement(p);
+            if (item) append_ptr(p->compiler, (void ***)&body->as.block.items,
+                                 &body->as.block.count, item);
+            if (p->current.start == before.start && p->current.type == before.type) {
+                if (p->current.type != TOKEN_EOF) advance_parser(p);
+                else break;
+            }
+        }
+        arm->body = body;
+        append_ptr(p->compiler, (void ***)&stmt->as.switch_stmt.arms,
+                   &stmt->as.switch_stmt.arm_count, arm);
+    }
+
+    consume(p, TOKEN_RIGHT_BRACE, "Expected '}' after switch arms.",
+            "Close the switch statement with '}'.");
+    return stmt;
+}
+
 static Stmt *parse_statement_impl(Parser *p)
 {
     Token token = p->current;
+    if (match(p, TOKEN_UNSAFE)) {
+        consume(p, TOKEN_LEFT_BRACE,
+                "Expected '{' after unsafe.",
+                "Write unsafe { ... } with pointer operations in the block.");
+        Stmt *stmt = new_stmt(p->compiler, STMT_UNSAFE, token);
+        stmt->as.unsafe_body = parse_block_after_open(p, p->previous);
+        return stmt;
+    }
     if (p->current.type == TOKEN_IDENTIFIER && token_is(&p->current, "match")) {
         advance_parser(p);
         return parse_match_after_keyword(p, token);
     }
-    if (match(p, TOKEN_LET)) return parse_variable(p, false);
+    if (match(p, TOKEN_SWITCH)) return parse_switch_after_keyword(p, token);
+    if (match(p, TOKEN_LET) || match(p, TOKEN_MUT) || match(p, TOKEN_CONST))
+        return parse_variable(p, false);
     if (match(p, TOKEN_LEFT_BRACE)) return parse_block_after_open(p, token);
 
     if (match(p, TOKEN_PRINT)) {
@@ -861,7 +1369,7 @@ static Stmt *parse_statement_impl(Parser *p)
                 "Write for (let int i = 0; i < limit; i = i + 1) { ... }.");
         if (match(p, TOKEN_SEMICOLON)) {
             stmt->as.for_stmt.initializer = NULL;
-        } else if (match(p, TOKEN_LET)) {
+        } else if (match(p, TOKEN_LET) || match(p, TOKEN_MUT) || match(p, TOKEN_CONST)) {
             stmt->as.for_stmt.initializer = parse_variable(p, false);
         } else {
             Stmt *init = new_stmt(p->compiler, STMT_EXPR, p->current);
@@ -958,15 +1466,87 @@ static Stmt *parse_statement(Parser *p)
     return stmt;
 }
 
-static Function *parse_function(Parser *p)
+static Function *parse_extern_function(Parser *p)
 {
-    Token start = p->previous;
+    Token string_token = consume(p, TOKEN_STRING,
+        "Expected \"C\" after extern.",
+        "Use 'extern \"C\" function name(...) -> type;'.");
+    bool valid_abi = string_token.length == 3U &&
+                     string_token.start[0] == '"' &&
+                     string_token.start[1] == 'C' &&
+                     string_token.start[2] == '"';
+    if (!valid_abi) {
+        diagnostic(p->compiler, string_token, "error", "E2160",
+                   "Only the C calling convention is supported by FFI.",
+                   "Use extern \"C\" for a C ABI declaration.");
+    }
+    Token function_token = consume(p, TOKEN_FUNCTION,
+        "Expected 'function' after extern \"C\".",
+        "Use 'extern \"C\" function name(...) -> type;'.");
+    (void)function_token;
     Token name_token = consume(p, TOKEN_IDENTIFIER,
-        "Expected a function name after 'function'.",
-        "For example: function add(int a, int b) -> int { ... }");
+        "Expected an external function name.",
+        "Use a static C symbol name without spaces or quotes.");
+    if (name_token.length == 0U) return NULL;
     Function *function = arena_alloc(&p->compiler->arena, sizeof(*function));
     function->token = name_token;
     function->name = token_copy(p->compiler, name_token);
+    function->c_name = arena_alloc(&p->compiler->arena, strlen(function->name) + 1U);
+    (void)snprintf(function->c_name, strlen(function->name) + 1U, "%s", function->name);
+    function->is_extern = true;
+    function->module = p->compiler->current_module;
+    consume(p, TOKEN_LEFT_PAREN,
+            "Expected '(' after external function name.",
+            "Write the parameter list inside parentheses.");
+    if (p->current.type != TOKEN_RIGHT_PAREN) {
+        do {
+            YType type = parse_type(p);
+            Token param_name = consume(p, TOKEN_IDENTIFIER,
+                "Expected a parameter name after its type.",
+                "Use the legacy FFI form: extern \"C\" function name(int value) -> int;");
+            VarDecl *param = new_var(p->compiler, param_name,
+                token_copy(p->compiler, param_name), type, false, false, NULL);
+            param->initialized = true;
+            append_ptr(p->compiler, (void ***)&function->params,
+                       &function->param_count, param);
+            if (!match(p, TOKEN_COMMA)) break;
+        } while (p->current.type != TOKEN_RIGHT_PAREN);
+    }
+    consume(p, TOKEN_RIGHT_PAREN,
+            "Expected ')' after external function parameters.",
+            "Close the external function parameter list.");
+    consume(p, TOKEN_ARROW,
+            "Expected '->' before the external return type.",
+            "Specify a supported C ABI return type.");
+    function->return_type = parse_type(p);
+    function->body = NULL;
+    consume(p, TOKEN_SEMICOLON,
+            "Expected ';' after external function declaration.",
+            "External declarations do not have a YLang body.");
+    return function;
+}
+
+static Function *parse_function(Parser *p)
+{
+    Token start = p->previous;
+    bool new_syntax = start.type == TOKEN_FN;
+    YType declared_return_type = TYPE_ERROR;
+    if (new_syntax) declared_return_type = parse_type(p);
+    Token name_token;
+    if (p->current.type == TOKEN_MOVE) {
+        advance_parser(p);
+        name_token = p->previous;
+    } else {
+        name_token = consume(p, TOKEN_IDENTIFIER,
+            new_syntax ? "Expected a function name after its return type."
+                       : "Expected a function name after 'function'.",
+            new_syntax ? "For example: fn int add(a: int, b: int) { ... }"
+                       : "For example: function add(int a, int b) -> int { ... }");
+    }
+    Function *function = arena_alloc(&p->compiler->arena, sizeof(*function));
+    function->token = name_token;
+    function->name = token_copy(p->compiler, name_token);
+    function->is_extern = false;
     function->c_name = arena_alloc(&p->compiler->arena, strlen(function->name) + 8);
     (void)sprintf(function->c_name, "yl_fn_%s", function->name);
     consume(p, TOKEN_LEFT_PAREN, "Expected '(' after function name.",
@@ -974,10 +1554,22 @@ static Function *parse_function(Parser *p)
     if (p->current.type != TOKEN_RIGHT_PAREN) {
         do {
             Token param_type_token = p->current;
-            YType type = parse_type(p);
-            Token param_name = consume(p, TOKEN_IDENTIFIER,
-                "Expected a parameter name after its type.",
-                "For example: function greet(string name) -> void.");
+            Token param_name;
+            YType type;
+            if (new_syntax) {
+                param_name = consume(p, TOKEN_IDENTIFIER,
+                    "Expected a parameter name.",
+                    "Use the form 'name: Type'.");
+                consume(p, TOKEN_COLON,
+                        "Expected ':' between the parameter name and its type.",
+                        "Use the form 'fn void greet(name: string) { ... }'.");
+                type = parse_type(p);
+            } else {
+                type = parse_type(p);
+                param_name = consume(p, TOKEN_IDENTIFIER,
+                    "Expected a parameter name after its type.",
+                    "For example: function greet(string name) -> void.");
+            }
             VarDecl *param = new_var(p->compiler, param_name,
                 token_copy(p->compiler, param_name), type, false, false, NULL);
             if (match(p, TOKEN_LEFT_BRACKET)) {
@@ -995,9 +1587,13 @@ static Function *parse_function(Parser *p)
     }
     consume(p, TOKEN_RIGHT_PAREN, "Expected ')' after parameters.",
             "Close the parameter list with ')'.");
-    consume(p, TOKEN_ARROW, "Expected '->' before function return type.",
-            "For example: function main() -> int { ... }");
-    function->return_type = parse_type(p);
+    if (new_syntax) {
+        function->return_type = declared_return_type;
+    } else {
+        consume(p, TOKEN_ARROW, "Expected '->' before function return type.",
+                "For example: function main() -> int { ... }");
+        function->return_type = parse_type(p);
+    }
     if (function->return_type == TYPE_BORROWED_STRING) {
         diagnostic(p->compiler, function->token, "error", "E2120",
                    "A borrowed_string cannot be returned.",
@@ -1078,6 +1674,50 @@ static EnumDecl *parse_enum(Parser *p, Token enum_token)
     return enumeration;
 }
 
+static void parser_validate_raw_pointer_targets(Compiler *compiler,
+                                                 YType type, Token token,
+                                                 unsigned depth)
+{
+    if (depth > 64U) return;
+    CompositeType *composite = ylang_type_composite(compiler, type);
+    if (!composite) return;
+
+    switch (composite->kind) {
+        case COMPOSITE_RAW_POINTER:
+            if (!ylang_type_is_valid_raw_pointer_target(
+                    compiler, composite->element)) {
+                diagnostic(compiler, token, "error", "E2163",
+                           "A raw pointer cannot target void, null, owned values, or types containing owned storage.",
+                           "Point to a storable scalar, enum, struct, tuple, or another raw pointer.");
+            }
+            /* A pointer may itself point to another pointer or a tuple that
+               contains pointers. Revalidate those nested types after any
+               recursively declared struct has finished collecting fields. */
+            parser_validate_raw_pointer_targets(compiler, composite->element,
+                                                token, depth + 1U);
+            break;
+        case COMPOSITE_TUPLE:
+            for (size_t i = 0; i < composite->element_count; i++) {
+                parser_validate_raw_pointer_targets(compiler,
+                    composite->elements[i], token, depth + 1U);
+            }
+            break;
+        case COMPOSITE_OPTION:
+        case COMPOSITE_SLICE:
+        case COMPOSITE_REFERENCE:
+        case COMPOSITE_DYNAMIC_ARRAY:
+            parser_validate_raw_pointer_targets(compiler, composite->element,
+                                                token, depth + 1U);
+            break;
+        case COMPOSITE_RESULT:
+            parser_validate_raw_pointer_targets(compiler, composite->element,
+                                                token, depth + 1U);
+            parser_validate_raw_pointer_targets(compiler, composite->second,
+                                                token, depth + 1U);
+            break;
+    }
+}
+
 static StructDecl *parse_struct(Parser *p, Token struct_token)
 {
     Token name_token = consume(p, TOKEN_IDENTIFIER,
@@ -1121,17 +1761,25 @@ static StructDecl *parse_struct(Parser *p, Token struct_token)
                        "This struct field is declared more than once.",
                        "Every field name must be unique within its struct.");
         }
+        bool recursive_field = field_type != TYPE_ERROR &&
+            parser_type_contains_struct(p->compiler, field_type,
+                                        structure->type, 0U);
+        bool unsupported_owned_field =
+            ylang_type_contains_owned_storage(p->compiler, field_type) &&
+            field_type != TYPE_OWNED_STRING &&
+            !ylang_type_is_struct(p->compiler, field_type);
         if (field_type == TYPE_VOID || field_type == TYPE_ERROR ||
-            field_type == TYPE_BORROWED_STRING ||
-            field_type == TYPE_OWNED_STRING || field_type == structure->type) {
+            field_type == TYPE_BORROWED_STRING || unsupported_owned_field ||
+            ylang_type_contains_reference(p->compiler, field_type) ||
+            recursive_field) {
             diagnostic(p->compiler, field_type_token, "error",
-                       (field_type == TYPE_OWNED_STRING ||
-                        field_type == TYPE_BORROWED_STRING) ? "E2118" : "E2072",
+                       (field_type == TYPE_BORROWED_STRING ||
+                        unsupported_owned_field) ? "E2118" : "E2072",
                        "This field type is not supported in a struct.",
-                       field_type == TYPE_OWNED_STRING
-                           ? "Struct fields cannot own strings until field drop glue is implemented."
-                           : field_type == TYPE_BORROWED_STRING
-                               ? "Borrowed strings cannot be stored in struct fields."
+                       field_type == TYPE_BORROWED_STRING
+                           ? "Borrowed strings cannot be stored in struct fields."
+                           : unsupported_owned_field
+                               ? "Only owned_string fields and nested structs with generated ownership cleanup are supported in this stage."
                                : "Fields must use a valid non-void type; recursive by-value struct fields are not supported.");
         } else if (!duplicate) {
             StructField *field = arena_alloc(&p->compiler->arena, sizeof(*field));
@@ -1156,6 +1804,13 @@ static StructDecl *parse_struct(Parser *p, Token struct_token)
     }
     consume(p, TOKEN_RIGHT_BRACE, "Expected '}' after struct fields.",
             "Close the struct declaration with '}'.");
+    /* A self-pointer is parsed before the struct's remaining fields exist.
+       Revalidate pointer targets now that the full field list is available. */
+    for (size_t i = 0; i < structure->field_count; i++) {
+        StructField *field = structure->fields[i];
+        parser_validate_raw_pointer_targets(p->compiler, field->type,
+                                            field->token, 0U);
+    }
     (void)match(p, TOKEN_SEMICOLON);
     return structure;
 }
@@ -1212,6 +1867,85 @@ static char *decode_import_path(Parser *p, Token token)
                    "Provide a relative or absolute .yl file path.");
     }
     return path;
+}
+
+static ImportDecl *parse_module_import(Parser *p, Token import_token)
+{
+    ImportDecl *import = arena_alloc(&p->compiler->arena, sizeof(*import));
+    import->is_module_import = true;
+    Token path_token = p->current;
+    if (p->current.type == TOKEN_STRING) {
+        advance_parser(p);
+        path_token = p->previous;
+        import->path = decode_import_path(p, path_token);
+    } else if (p->current.type == TOKEN_IDENTIFIER) {
+        StringBuilder path;
+        sb_init(&path);
+        bool expect_segment = true;
+        while (p->current.type == TOKEN_IDENTIFIER) {
+            Token segment = p->current;
+            advance_parser(p);
+            sb_append_n(&path, segment.start, segment.length);
+            expect_segment = false;
+            if (p->current.type != TOKEN_DOT) break;
+            sb_append(&path, ".");
+            advance_parser(p);
+            if (p->current.type != TOKEN_IDENTIFIER) {
+                diagnostic(p->compiler, p->current, "error", "E1020",
+                           "Expected a module name after '.'.",
+                           "Use a module path such as import std.math;.");
+                expect_segment = true;
+                break;
+            }
+            expect_segment = true;
+        }
+        import->path = expect_segment ?
+            arena_strndup(&p->compiler->arena, "", 0) :
+            arena_strndup(&p->compiler->arena, path.data ? path.data : "", path.length);
+        sb_destroy(&path);
+        if (import->path[0] == '\0')
+            diagnostic(p->compiler, path_token, "error", "E1020",
+                       "A module path cannot be empty.", "Provide a module name such as std.math.");
+    } else {
+        path_token = consume(p, TOKEN_STRING,
+            "Expected a module path after 'import'.",
+            "Use import std.math; or import \"./math.yl\" as math;.");
+        import->path = decode_import_path(p, path_token);
+    }
+    import->token = path_token.length ? path_token : import_token;
+    if (p->current.type == TOKEN_IDENTIFIER && token_is(&p->current, "as")) {
+        advance_parser(p);
+        Token alias = consume(p, TOKEN_IDENTIFIER,
+            "Expected a local module name after 'as'.",
+            "Use an alias such as import std.math as maths;.");
+        if (alias.length != 0U) import->module_alias = token_copy(p->compiler, alias);
+    } else {
+        const char *base = import->path;
+        size_t path_length = strlen(import->path);
+        /* Strip a source-file extension before splitting dotted module paths;
+           otherwise "./helpers.yl" would incorrectly infer the alias "yl". */
+        if (path_length >= 3U &&
+            strcmp(import->path + path_length - 3U, ".yl") == 0) {
+            path_length -= 3U;
+        }
+        for (size_t i = 0; i < path_length; i++) {
+            if (import->path[i] == '.' || import->path[i] == '/' ||
+                import->path[i] == '\\') {
+                base = import->path + i + 1U;
+            }
+        }
+        size_t length = (size_t)((import->path + path_length) - base);
+        if (length == 0U)
+            diagnostic(p->compiler, import->token, "error", "E1020",
+                       "Could not infer a local name for this module.",
+                       "Add an explicit alias with 'as name'.");
+        else
+            import->module_alias = arena_strndup(&p->compiler->arena, base, length);
+    }
+    (void)consume(p, TOKEN_SEMICOLON,
+                  "Expected ';' after the module import.",
+                  "End the import declaration with ';'.");
+    return import;
 }
 
 static ImportDecl *parse_import(Parser *p, Token from_token)
@@ -1284,7 +2018,8 @@ static ImportDecl *parse_import(Parser *p, Token from_token)
         if (name_token.length == 0) break;
         ImportName *name = arena_alloc(&p->compiler->arena, sizeof(*name));
         name->token = name_token;
-        name->name = token_copy(p->compiler, name_token);
+        name->source_name = token_copy(p->compiler, name_token);
+        name->name = name->source_name;
         append_ptr(p->compiler, (void ***)&import->names,
                    &import->name_count, name);
         /* Accept the function-like spelling for compatibility: import helper()
@@ -1293,6 +2028,16 @@ static ImportDecl *parse_import(Parser *p, Token from_token)
             (void)consume(p, TOKEN_RIGHT_PAREN,
                           "Imported names cannot have arguments.",
                           "Use empty parentheses only, for example import system_data().");
+        }
+        /* The contextual word as does not become a reserved lexer keyword. */
+        if (p->current.type == TOKEN_IDENTIFIER &&
+            token_is(&p->current, "as")) {
+            advance_parser(p);
+            Token alias_token = consume(p, TOKEN_IDENTIFIER,
+                "Expected a local name after 'as'.",
+                "Use an alias such as 'import trim as trim_text'.");
+            if (alias_token.length != 0U)
+                name->name = token_copy(p->compiler, alias_token);
         }
         if (p->current.type != TOKEN_COMMA) break;
         advance_parser(p);
@@ -1331,17 +2076,30 @@ Program *parse_program(Compiler *c)
             advance_parser(&p);
             (void)parse_struct(&p, struct_token);
         } else if (p.current.type == TOKEN_IDENTIFIER &&
+                   token_is(&p.current, "extern")) {
+            advance_parser(&p);
+            Function *function = parse_extern_function(&p);
+            if (function) append_ptr(c, (void ***)&program->functions,
+                                    &program->function_count, function);
+        } else if (p.current.type == TOKEN_IDENTIFIER &&
+                   token_is(&p.current, "import")) {
+            Token import_token = p.current;
+            advance_parser(&p);
+            ImportDecl *import = parse_module_import(&p, import_token);
+            append_ptr(c, (void ***)&program->imports,
+                       &program->import_count, import);
+        } else if (p.current.type == TOKEN_IDENTIFIER &&
                    token_is(&p.current, "from")) {
             Token from_token = p.current;
             advance_parser(&p);
             ImportDecl *import = parse_import(&p, from_token);
             append_ptr(c, (void ***)&program->imports,
                        &program->import_count, import);
-        } else if (match(&p, TOKEN_LET)) {
+        } else if (match(&p, TOKEN_LET) || match(&p, TOKEN_MUT) || match(&p, TOKEN_CONST)) {
             Stmt *global_stmt = parse_variable(&p, true);
             append_ptr(c, (void ***)&program->globals, &program->global_count,
                        global_stmt->as.variable);
-        } else if (match(&p, TOKEN_FUNCTION)) {
+        } else if (match(&p, TOKEN_FN) || match(&p, TOKEN_FUNCTION)) {
             Function *function = parse_function(&p);
             append_ptr(c, (void ***)&program->functions,
                        &program->function_count, function);

@@ -1,6 +1,6 @@
 # HTTP وواجهات API
 
-توفر YLang واجهة HTTP تجريبية عبر libcurl في C Backend. تشمل طلبات متزامنة، ومهاماً غير متزامنة محدودة، وPull-based Streaming.
+يوفر نطاق YLang 2.4 الموثق واجهة HTTP عبر libcurl في C Backend. تشمل طلبات متزامنة وPull-based Streaming ومهام HTTP محدودة. `await` مخصص لمقابض HTTP Task، وليس نظام Async/Await عاماً لكل دوال اللغة. هذه الإضافات خارج تعهد التوافق للإصدار المستقر 2.3.
 
 ## المتطلبات
 
@@ -9,7 +9,7 @@
 - Fedora: `sudo dnf install libcurl-devel pkgconf-pkg-config`
 - Debian/Ubuntu: `sudo apt install libcurl4-openssl-dev pkg-config`
 - macOS: `brew install curl pkg-config`
-- Windows MSYS2 MINGW64: `pacman -S mingw-w64-x86_64-curl mingw-w64-x86_64-pkgconf`
+- Windows MSYS2 UCRT64: `pacman -S mingw-w64-ucrt-x86_64-curl mingw-w64-ucrt-x86_64-pkgconf`
 
 البرامج التي لا تستخدم HTTP لا تحتاج libcurl. يستطيع `ylang check` فحص الاستدعاءات دون ربط Runtime الخاص بالشبكة، لكن البناء الأصلي يحتاج الاعتماديات.
 
