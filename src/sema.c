@@ -928,6 +928,14 @@ static YType check_expr(Checker *checker, Expr *expr)
                 return expr->type;
             }
             expr->as.assign.variable = var;
+            if (ylang_type_reference_element(c, target_type) != TYPE_ERROR) {
+                diagnostic(c, expr->token, "error", "E2204",
+                           "Reference bindings cannot be reassigned in this stage.",
+                           "Create the reference once at its declaration; explicit reborrowing and reassignment will be added later.");
+                (void)check_expr(checker, expr->as.assign.right);
+                expr->type = TYPE_ERROR;
+                return expr->type;
+            }
             if (ylang_type_is_dynamic_array(c, target_type)) {
                 diagnostic(c, expr->token, "error", "E2178",
                            "Array<int> bindings cannot be reassigned.",
@@ -2683,6 +2691,13 @@ static void check_stmt(Checker *checker, Stmt *stmt)
                     diagnostic(c, var->initializer->token, "error", "E2115",
                                "Initializing an owned_string from another variable copies ownership.",
                                "Use move(name) to transfer ownership, or string.own(value) to clone a string.");
+                }
+                if (ylang_type_reference_element(c, var->type) != TYPE_ERROR &&
+                    ylang_type_reference_is_mutable(c, var->type) &&
+                    var->initializer->kind == EXPR_NAME) {
+                    diagnostic(c, var->initializer->token, "error", "E2205",
+                               "Mutable references cannot be copied into another binding.",
+                               "Use the original '&mut' binding, or wait for explicit reborrowing support.");
                 }
                 if (ylang_type_is_dynamic_array(c, var->type)) {
                     c->uses_dynamic_array = true;
