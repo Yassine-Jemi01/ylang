@@ -274,7 +274,12 @@ class CliStateTests(unittest.TestCase):
             starter = root / "starter" / "exercise.yl"
             exercise.write_text("learner changes\n", encoding="utf-8")
             starter.write_text("original starter\n", encoding="utf-8")
-            if os.name != "nt":
+            supports_posix_modes = (
+                os.name == "posix"
+                and not sys.platform.startswith("win")
+                and sys.platform != "msys"
+            )
+            if supports_posix_modes:
                 exercise.chmod(0o600)
                 starter.chmod(0o640)
             config = Path(directory) / "config"
@@ -292,7 +297,7 @@ class CliStateTests(unittest.TestCase):
                         "starter": "starter/exercise.yl",
                     }])
                 self.assertEqual(exercise.read_text(encoding="utf-8"), "original starter\n")
-                if os.name != "nt":
+                if supports_posix_modes:
                     self.assertEqual(exercise.stat().st_mode & 0o777, 0o640)
                 self.assertEqual(ylanglings.load_progress(), {"completed": []})
                 self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
