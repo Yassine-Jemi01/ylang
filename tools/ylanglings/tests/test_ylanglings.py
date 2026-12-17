@@ -490,3 +490,29 @@ class CliStateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_reset_does_not_change_exercise_when_progress_load_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "exercises"
+            root.mkdir()
+            (root / "starter").mkdir()
+            exercise = root / "exercise.yl"
+            starter = root / "starter" / "exercise.yl"
+            exercise.write_text("learner changes\\n", encoding="utf-8")
+            starter.write_text("original starter\\n", encoding="utf-8")
+            config = Path(directory) / "config"
+            with mock.patch.object(ylanglings, "ROOT", Path(directory)), mock.patch.object(
+                ylanglings, "EXERCISES", root
+            ), mock.patch.object(ylanglings, "CONFIG", config), mock.patch.object(
+                ylanglings, "load_progress",
+                side_effect=SystemExit("simulated progress read failure"),
+            ):
+                with self.assertRaisesRegex(SystemExit, "simulated progress read failure"):
+                    ylanglings.command_reset(1, [{
+                        "title": "Reset fixture",
+                        "file": "exercise.yl",
+                        "starter": "starter/exercise.yl",
+                    }])
+            self.assertEqual(exercise.read_text(encoding="utf-8"), "learner changes\\n")
+            self.assertEqual(list(root.glob(".ylanglings-reset-*.tmp")), [])
