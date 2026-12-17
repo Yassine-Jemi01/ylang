@@ -112,6 +112,7 @@ bool ylang_type_is_slice(Compiler *c, YType type);
 bool ylang_type_is_reference(Compiler *c, YType type);
 bool ylang_type_is_tuple(Compiler *c, YType type);
 bool ylang_type_contains_owned_storage(Compiler *c, YType type);
+bool ylang_type_contains_reference(Compiler *c, YType type);
 
 Program *parse_program(Compiler *c);
 bool load_program_modules(Compiler *c, const char *input_path);
