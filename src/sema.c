@@ -958,7 +958,8 @@ static YType check_expr(Checker *checker, Expr *expr)
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
-            if (ylang_type_is_dynamic_array(c, target_type)) {
+            if (ylang_type_is_dynamic_array(c, target_type) &&
+                !assignment_through_reference) {
                 diagnostic(c, expr->token, "error", "E2178",
                            "Array<int> bindings cannot be reassigned.",
                            "Use array.push/array.resize to change contents, or create a new owner with move(name).");
@@ -1052,6 +1053,17 @@ static YType check_expr(Checker *checker, Expr *expr)
                     fit_fixed_integer_literal(c, right_expr, target_type)) {
                     right = target_type;
                 }
+            }
+            if (assignment_through_reference &&
+                ylang_type_is_dynamic_array(c, target_type)) {
+                if (right_expr && right_expr->kind == EXPR_NAME) {
+                    diagnostic(c, right_expr->token, "error", "E2177",
+                               "Assigning an Array<int> variable copies ownership.",
+                               "Transfer the replacement explicitly with move(name), or create a new array.");
+                    expr->type = TYPE_ERROR;
+                    return expr->type;
+                }
+                expr->assignment_replaces_dynamic_array = true;
             }
             if (right != TYPE_ERROR && target_type != TYPE_ERROR && right != target_type) {
                 char suggestion[256];
