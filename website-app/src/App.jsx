@@ -124,7 +124,7 @@ function Header() {
         </button>
         <nav className={`site-nav ${menuOpen ? 'site-nav--open' : ''}`} aria-label="Main navigation">
           <a href="#language" onClick={() => setMenuOpen(false)}>Language</a>
-          <a href="#preview" onClick={() => setMenuOpen(false)}>2.4 development</a>
+          <a href="#preview" onClick={() => setMenuOpen(false)}>2.4 stabilization</a>
           <a href="#install" onClick={() => setMenuOpen(false)}>Get started</a>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
@@ -323,9 +323,9 @@ function DevelopmentSection() {
     <section className="section preview-section" id="preview">
       <div className="container">
         <div className="section-heading">
-          <p className="eyebrow"><span className="eyebrow-mark" /> 2.4 / IN DEVELOPMENT</p>
+          <p className="eyebrow"><span className="eyebrow-mark" /> 2.4 / STABILIZATION</p>
           <h2>More control. Clear boundaries.</h2>
-          <p>YLang 2.4 is under development; 2.3.0 remains the latest stable release. These cards describe the bounded 2.4 development scope, not a released compatibility promise. Check the roadmap for pending verification gates.</p>
+          <p>The planned YLang 2.4 feature scope is now frozen. Work is focused on bug fixes, edge cases, platform reliability, YSPM, and YLanglings. The stable 2.3.0 release remains available while 2.4 completes its stabilization and release checks.</p>
         </div>
         <div className="feature-grid preview-grid">
           <FeatureCard
