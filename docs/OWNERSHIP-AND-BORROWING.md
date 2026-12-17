@@ -1,6 +1,6 @@
 # YLang Ownership and Borrowing — Implementation Contract
 
-Status: conservative lexical ownership/borrowing foundation for the 2.5 development line. This is not yet a complete borrow checker or full ownership/drop-glue implementation.
+Status on `ylang-2.4-dev`: conservative lexical ownership/borrowing implementation candidate. The compiler supports the documented local `&T` / `&mut T` subset and ownership checks, but this is not a complete borrow checker or full ownership/drop-glue implementation. Release promotion depends on same-head regression, sanitizer, and platform validation.
 
 ## Goals
 
