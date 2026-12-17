@@ -1312,6 +1312,56 @@ EOF
 [ "$(./build/borrow-struct-field)" = "9
 9 4" ]
 
+# Dynamic array mutation and free cannot invalidate a live reference to its owner.
+cat > build/array-mutate-while-borrowed.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    {
+        let reference: &Array<int> = &values;
+        array.push(values, 10);
+        print(*reference);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/array-mutate-while-borrowed.yl > build/array-mutate-while-borrowed.out 2>&1; then
+    echo "FAIL: array mutation while borrowed was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot mutate or free an Array<int> while it is borrowed." build/array-mutate-while-borrowed.out
+
+cat > build/array-free-while-borrowed.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    {
+        let reference: &Array<int> = &values;
+        array.free(values);
+        print(*reference);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/array-free-while-borrowed.yl > build/array-free-while-borrowed.out 2>&1; then
+    echo "FAIL: array free while borrowed was accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot mutate or free an Array<int> while it is borrowed." build/array-free-while-borrowed.out
+
+# Array mutation becomes available again after the reference scope ends.
+cat > build/array-mutate-after-borrow.yl <<'EOF'
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    {
+        let reference: &Array<int> = &values;
+    }
+    array.push(values, 10);
+    print(array.length(values), array.get(values, 0));
+    return 0;
+}
+EOF
+./build/ylang build build/array-mutate-after-borrow.yl -o build/array-mutate-after-borrow >/dev/null
+[ "$(./build/array-mutate-after-borrow)" = "1 10" ]
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
