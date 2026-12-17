@@ -1788,6 +1788,13 @@ printf 'no-else\nif-else\nif-else\nelse-return\nelse-return\nfor\nwhile\nmatch\n
 diff -u build/owned-string-returning-branches.expected build/owned-string-returning-branches.stdout
 grep -Eq 'YLang memory stats: tracked_allocations=0 tracked_bytes=0' build/owned-string-returning-branches.stderr
 
+# Statements after break are unreachable and cannot revive a moved binding.
+if ./build/ylang check tests/owned-string-break-unreachable.yl > build/owned-string-break-unreachable.out 2>&1; then
+    echo "FAIL: unreachable code after break revived a moved owned_string" >&2
+    exit 1
+fi
+grep -q 'E2110' build/owned-string-break-unreachable.out
+
 # Opt-in runtime allocation diagnostics: the default program output must stay unchanged.
 ./build/ylang build tests/memory-stats.yl -o build/test-memory-stats >/dev/null
 YLANG_MEMORY_STATS=1 ./build/test-memory-stats > build/memory-stats.stdout 2> build/memory-stats.stderr
