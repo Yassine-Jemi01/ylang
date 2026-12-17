@@ -1012,7 +1012,7 @@ static YType check_expr(Checker *checker, Expr *expr)
                 !ylang_type_is_dynamic_array(c, target_type)) {
                 diagnostic(c, expr->token, "error", "E2208",
                            "Cannot replace this owning storage through a reference yet.",
-                           "Dynamic-array replacement remains restricted until its ownership handle has dedicated replacement semantics.");
+                           "This type needs dedicated drop glue before reference-based replacement can be safe.");
                 expr->type = TYPE_ERROR;
                 return expr->type;
             }
