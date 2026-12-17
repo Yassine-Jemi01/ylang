@@ -1360,6 +1360,61 @@ EOF
 ./build/ylang build build/array-mutate-after-borrow.yl -o build/array-mutate-after-borrow >/dev/null
 [ "$(./build/array-mutate-after-borrow)" = "1 10" ]
 
+# Direct call-site borrows are temporary and released as soon as the synchronous call returns.
+cat > build/direct-call-borrows.yl <<'EOF'
+fn int inspect(value: &int) {
+    return *value;
+}
+fn int increment(value: &mut int) {
+    *value = *value + 1;
+    return *value;
+}
+fn int main() {
+    let mut number: int = 40;
+    print(inspect(&number));
+    print(increment(&mut number));
+    print(number);
+    return 0;
+}
+EOF
+./build/ylang build build/direct-call-borrows.yl -o build/direct-call-borrows >/dev/null
+[ "$(./build/direct-call-borrows)" = "40
+41
+41" ]
+
+# Multiple direct shared borrows of one owner are allowed in the same call.
+cat > build/direct-shared-borrow-alias.yl <<'EOF'
+fn int sum(first: &int, second: &int) {
+    return *first + *second;
+}
+fn int main() {
+    let value: int = 21;
+    print(sum(&value, &value));
+    return 0;
+}
+EOF
+./build/ylang build build/direct-shared-borrow-alias.yl -o build/direct-shared-borrow-alias >/dev/null
+[ "$(./build/direct-shared-borrow-alias)" = "42" ]
+
+# Two direct exclusive borrows of the same owner in one call are rejected.
+cat > build/direct-exclusive-borrow-alias.yl <<'EOF'
+fn int update_both(first: &mut int, second: &mut int) {
+    *first = 1;
+    *second = 2;
+    return 0;
+}
+fn int main() {
+    let mut value: int = 0;
+    update_both(&mut value, &mut value);
+    return 0;
+}
+EOF
+if ./build/ylang check build/direct-exclusive-borrow-alias.yl > build/direct-exclusive-borrow-alias.out 2>&1; then
+    echo "FAIL: overlapping direct exclusive call borrows were accepted" >&2
+    exit 1
+fi
+grep -Fq "Cannot access an owner while it is mutably borrowed." build/direct-exclusive-borrow-alias.out
+
 # A null element in an inferred tuple has no type context and must be rejected.
 cat > build/tuple-null-without-context.yl <<'EOF'
 fn int main() {
