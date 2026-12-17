@@ -79,7 +79,7 @@ The C backend supports local `&T` shared and `&mut T` exclusive references under
 
 - References may be declared as local bindings, used as function parameters, and passed through synchronous call-site borrows.
 - A mutable reference can be reborrowed as shared or mutable in a nested lexical scope. The parent reference is unavailable while its child reborrow is active.
-- Local struct/tuple fields and indexed elements can be borrowed. The checker conservatively tracks the root binding, so distinct fields or indices are treated as overlapping.
+- Local struct/tuple fields and indexed elements can be borrowed. Shared borrows may read owning array elements, but mutable borrows of owning array elements are rejected until element-level drop glue exists. The checker conservatively tracks the root binding, so distinct fields or indices are treated as overlapping.
 - Shared borrows may coexist. A mutable borrow excludes other access to the same tracked place. Moving or mutating an owner while borrowed is rejected.
 - Branch, match-arm, loop-body, `for`-initializer, `break`, `continue`, and early-return scope exits are covered by regression tests.
 - References cannot be returned, stored in globals or aggregate fields, placed in dynamic arrays, or passed across FFI boundaries. Reference binding reassignment and non-lexical last-use analysis are not supported.
