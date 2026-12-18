@@ -49,9 +49,9 @@ The implemented reference syntax is `&T` and `&mut T`; the supported subset and 
 The C backend and semantic checker support:
 
 ```yl
-let owned_string source = string.own("YLang");
-let owned_string joined = owned_string.concat(source, "!");
-let owned_string destination = move(joined);
+let source: owned_string = string.own("YLang");
+let joined: owned_string = owned_string.concat(source, "!");
+let destination: owned_string = move(joined);
 print(source, destination);
 ```
 
