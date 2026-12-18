@@ -26,6 +26,7 @@ YLang لغة مترجمة (Compiled). تكتب البرنامج في ملف ين
 - [الأنواع والتحويلات الصريحة](types.md)
 - [الدوال والوحدات](modules.md)
 - [المكتبة القياسية](standard-library.md)
+- [الإدخال والإخراج من الطرفية](terminal-input.md)
 - [دعم المنصات](platform-support.md)
 - [الإدخال والإخراج الثنائي](binary-io.md)
 - [الصوت والملفات الصوتية والصوت](voice-audio.md)
