@@ -39,7 +39,7 @@ make ylanglings-test ylanglings-verify PYTHON=python
 ## 3. بناء برنامج أصلي
 
 ```ylang
-function main() -> int {
+fn int main() {
     print("Hello, Windows");
     print("Answer:", 40 + 2);
     return 0;
