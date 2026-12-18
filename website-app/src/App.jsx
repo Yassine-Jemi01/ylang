@@ -117,14 +117,14 @@ function Header() {
       <div className="container nav-wrap">
         <a className="brand" href="#top" aria-label="YLang home">
           <img className="brand-wordmark" src="./ylang-logo-dark.svg" alt="YLang" width="112" height="37" />
-          <span className="brand-version">2.3.0</span>
+          <span className="brand-version">2.4.0</span>
         </a>
         <button className="mobile-menu" type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)}>
           {menuOpen ? <FiX /> : <FiMenu />}
         </button>
         <nav className={`site-nav ${menuOpen ? 'site-nav--open' : ''}`} aria-label="Main navigation">
           <a href="#language" onClick={() => setMenuOpen(false)}>Language</a>
-          <a href="#preview" onClick={() => setMenuOpen(false)}>2.4 stabilization</a>
+          <a href="#preview" onClick={() => setMenuOpen(false)}>2.4.0 release</a>
           <a href="#install" onClick={() => setMenuOpen(false)}>Get started</a>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
@@ -156,13 +156,13 @@ function Header() {
                   <a href={`${SITE}learn/reference/JSON.html`}><FiCode /> JSON support <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}learn/reference/CHANGELOG-2.3.0.html`}><FiLayers /> 2.3 stable release notes <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0`}><FiLayers /> 2.3.0 previous release notes <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}learn/reference/CHANGELOG-2.4.0.html`}><FiLayers /> 2.4 development changelog <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`${SITE}learn/reference/CHANGELOG-2.4.0.html`}><FiLayers /> 2.4.0 stable release notes <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}learn/reference/ROADMAP-2.4.0.html`}><FiLayers /> 2.4 completion roadmap <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`${SITE}learn/reference/ROADMAP-2.4.0.html`}><FiLayers /> 2.4.0 release scope <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
@@ -221,7 +221,7 @@ function Hero() {
       <div className="container hero-grid">
         <div className="hero-copy">
           <p className="eyebrow"><span className="eyebrow-mark" /> OPEN SOURCE · BUILT IN THE OPEN</p>
-          <div className="release-pill"><span className="release-dot" /> Stable release <span className="pill-divider" /> v2.3.0</div>
+          <div className="release-pill"><span className="release-dot" /> Stable release <span className="pill-divider" /> v2.4.0</div>
           <h1>Readable code.<br /><span>Native programs.</span></h1>
           <p className="hero-lede">A compiled programming language with explicit types, helpful diagnostics, and a compiler you can explore. Clear syntax in your editor; a native executable at the end.</p>
           <div className="hero-actions">
@@ -230,9 +230,9 @@ function Hero() {
             <a className="button button-secondary" href={BOOK}>Read the book <FiBookOpen aria-hidden="true" /></a>
           </div>
           <p className="hero-footnote"><FiCode aria-hidden="true" /> Small language. Real compiler. Open source.</p>
-          <a className="hero-dev-link" href={`${SITE}learn/reference/CHANGELOG-2.3.0.html`}>
+          <a className="hero-dev-link" href={`https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0`}>
             <span className="hero-dev-dot" aria-hidden="true" />
-            Read the YLang 2.3 release notes
+            Read the YLang 2.4.0 release notes
             <FiArrowUpRight aria-hidden="true" />
           </a>
         </div>
@@ -323,9 +323,9 @@ function DevelopmentSection() {
     <section className="section preview-section" id="preview">
       <div className="container">
         <div className="section-heading">
-          <p className="eyebrow"><span className="eyebrow-mark" /> 2.4 / STABILIZATION</p>
+          <p className="eyebrow"><span className="eyebrow-mark" /> 2.4.0 / STABLE RELEASE</p>
           <h2>More control. Clear boundaries.</h2>
-          <p>The planned YLang 2.4 feature scope is now frozen. Work is focused on bug fixes, edge cases, platform reliability, YSPM, and YLanglings. The stable 2.3.0 release remains available while 2.4 completes its stabilization and release checks.</p>
+          <p>YLang 2.4.0 is now the latest stable release. It brings the updated language syntax, fixed-width integers, switch, tuples, bounded arrays, ownership and pointer subsets, partial C ABI imports, standard-library improvements, and expanded developer tooling. The release notes document the exact supported subsets and deferred features.</p>
         </div>
         <div className="feature-grid preview-grid">
           <FeatureCard
@@ -379,12 +379,12 @@ function DevelopmentSection() {
           />
         </div>
         <div className="preview-links">
-          <a className="text-link" href={SITE + 'learn/reference/ROADMAP-2.4.0.html'}>2.4 completion roadmap <FiArrowUpRight aria-hidden="true" /></a>
-          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.4.0.html'}>2.4 development changelog <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/ROADMAP-2.4.0.html'}>2.4.0 release scope <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.4.0.html'}>2.4.0 stable release notes <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/HTTP.html'}>HTTP and streaming guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/JSON.html'}>JSON standard-library guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/DEBUGGER.html'}>Debugger CLI guide <FiArrowUpRight aria-hidden="true" /></a>
-          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.3.0.html'}>YLang 2.3.0 release notes <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.3.0.html'}>YLang 2.3.0 previous release notes <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/SECURITY.html'}>Security model and HTTP defaults <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/PERFORMANCE.html'}>Performance benchmarks <FiArrowUpRight aria-hidden="true" /></a>
         </div>
@@ -484,7 +484,7 @@ function Footer() {
           <a href={BOOK}>Book</a><a href={DOCS}>Docs</a><a href={REPO} target="_blank" rel="noreferrer">GitHub <FiArrowUpRight aria-hidden="true" /></a>
         </div>
       </div>
-      <div className="container footer-bottom"><span>Open-source programming language project.</span><span>Stable release: 2.3.0</span></div>
+      <div className="container footer-bottom"><span>Open-source programming language project.</span><span>Stable release: 2.4.0</span></div>
     </footer>
   );
 }
