@@ -1659,6 +1659,18 @@ if ./build/ylang check build/array-push-through-reference-rejected.yl > build/ar
 fi
 grep -Fq "This array operation requires a named Array<int> owner." build/array-push-through-reference-rejected.out
 
+cat > build/array-resize-through-reference-rejected.yl <<'EOF'
+fn void invalid(values: &mut Array<int>) {
+    array.resize(values, 4);
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/array-resize-through-reference-rejected.yl > build/array-resize-through-reference-rejected.out 2>&1; then
+    echo "FAIL: array.resize accepted a mutable array reference" >&2
+    exit 1
+fi
+grep -Fq "This array operation requires a named Array<int> owner." build/array-resize-through-reference-rejected.out
+
 cat > build/array-free-through-reference-rejected.yl <<'EOF'
 fn void invalid(values: &Array<int>) {
     array.free(values);
