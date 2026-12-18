@@ -5,11 +5,11 @@
 ## الدوال
 
 ```ylang
-function answer() -> int {
+fn int answer() {
     return 42;
 }
 
-function main() -> int {
+fn int main() {
     print(answer());
     return 0;
 }
@@ -42,8 +42,48 @@ function main() -> int {
 
 ## قواعد وحدود حالية
 
-نظام الاستيراد ميزة تجريبية. لا يعني وجوده وجود Registry مركزي أو Dependency Solver. أسماء الاستيراد المستعارة وQualified module namespaces ليست جزءاً من العقد الحالي.
+يدعم YLang 2.4.0 الاستيراد الانتقائي، والأسماء المستعارة، واستيراد الوحدة كاملة ضمن namespace. لا يعني ذلك وجود Registry مركزي أو Dependency Solver.
 
 يتحقق المترجم من الأسماء المستوردة، ويبلغ عن الملفات أو الرموز غير الموجودة، ويرفض دورات الاستيراد. لا تفترض أن الاستيراد ينزّل اعتماديات من الإنترنت.
 
 للقواعد الدقيقة، راجع [مواصفات نظام الوحدات بالإنجليزية](../reference/MODULE-SYSTEM-SPEC.md).
+
+## صيغ الاستيراد في YLang 2.4
+
+يمكن استيراد أسماء محددة أو إعادة تسميتها، كما يمكن استيراد وحدة كاملة:
+
+```ylang
+from "./text.yl" import trim, split;
+from std.math import sqrt, clamp;
+from std.string import trim as trim_text;
+
+import std.math;
+import std.math as maths;
+import "./utils/math.yl" as local_math;
+
+fn int main() {
+    let a: float = math.sqrt(25.0);
+    let b: float = maths.sqrt(81.0);
+    let c: float = local_math.sqrt(16.0);
+    let cleaned: string = trim_text("  hello  ");
+    print(a, b, c, cleaned);
+    return 0;
+}
+```
+
+عند كتابة `import std.math;` يكون اسم namespace المحلي هو `math`. المسار المحلي المقتبس يستخدم اسم الملف دون `.yl` افتراضياً، ويمكن تغييره عبر `as`. في الاستيراد الانتقائي، يكشف `trim as trim_text` الاسم المحلي `trim_text` فقط. كلمة `as` سياقية داخل جمل الاستيراد.
+
+## حل الوحدات والظهور
+
+- يستورد `std.<name>` وحدة المصدر المقابلة من `stdlib/` في نسخة المصدر أو من مجلد المكتبة المثبتة. لا يعتمد حل مكتبات std على `YLANG_PATH`.
+- المسارات النسبية تُحل انطلاقاً من الملف الذي يحتوي على جملة الاستيراد.
+- يستخدم `YLANG_PATH` لمجلدات الوحدات الخارجية الإضافية.
+- تُحمّل الوحدة ذات المسار canonical مرة واحدة. يرفض المترجم الدورات، والملفات أو الأسماء غير الموجودة، وتكرار الأسماء المستعارة والتعارض مع التعريفات المحلية.
+- الاستيراد الانتقائي يكشف الأسماء المختارة فقط؛ واستيراد الوحدة كاملة ينشئ namespace. لا يعاد تصدير الاستيرادات العابرة تلقائياً.
+- لا يمكن للوحدات المستوردة تعريف نقطة الدخول `main()`.
+
+نظام الوحدات ليس مدير حزم: لا ينزّل الاعتماديات ولا يحل إصدارات الحزم. راجع [مرجع نظام الوحدات](../reference/MODULE-SYSTEM-SPEC.md).
+
+## استيراد دوال C عبر FFI
+
+يسمح التصريح `extern "C" fn int native_add(a: int, b: int);` باستدعاء دالة خارجية ذات C ABI دون جسم YLang. الأنواع المدعومة محدودة إلى `int` و`float` و`bool` و`char` و`byte`، ومعامل `string` المستعار طوال مدة الاستدعاء فقط، و`void` كنوع إرجاع. أضف مسارات ومكتبات الربط صراحة عبر `--link-dir PATH` و`--link-lib NAME`. الواجهة للاستيراد فقط؛ لا تدعم تصدير دوال YLang إلى C أو structs أو callbacks أو variadic functions. راجع [عقد FFI](../reference/FFI-SPEC.md).
