@@ -64,7 +64,7 @@ YLang is a compiled language. `ylang check` parses and performs semantic checks.
 
 ## 2. Source form and statements
 
-Statements end with `;`, blocks use `{` and `}`, and comments use `//` through the end of a line or `/* ... */` across lines. Block comments cannot be nested and must be closed. Keywords are lowercase and case-sensitive. Source files are text and embedded NUL bytes are rejected before lexing. Each source file passed to the CLI is compiled as one program. A program must define `function main() -> int` or `function main() -> void`, with no parameters.
+Statements end with `;`, blocks use `{` and `}`, and comments use `//` through the end of a line or `/* ... */` across lines. Block comments cannot be nested and must be closed. Keywords are lowercase and case-sensitive. Source files are text and embedded NUL bytes are rejected before lexing. Each source file passed to the CLI is compiled as one program. A program must define a parameterless entry point: `fn int main()` or `fn void main()`. The legacy `function main() -> int` and `function main() -> void` forms remain accepted.
 
 ## 3. Variables and constants
 
@@ -254,7 +254,7 @@ print("answer:", 42);
 print(f"Count: {n}");
 ```
 
-Supported printable values are `int`, `float`, `bool`, `char`, and `string`. `print` is a statement in this release.
+Supported printable values include `int`, the fixed-width integer types, `float`, `bool`, `char`, Unicode scalar `chr`, and `string`. `print` is a statement in this release.
 
 ## 7. Expressions and operators
 
@@ -297,7 +297,7 @@ for (let int i = 0; i < limit; i = i + 1) {
 
 ## Fixed-size arrays
 
-YLang supports fixed-size arrays with an explicit element type and an initializer. The length is inferred from the initializer. Arrays may be local or global, must contain at least one element, and all elements must have the same type.
+YLang supports fixed-size arrays with an explicit element type and an initializer. The length is inferred from the initializer. The current array declaration grammar retains the element-type-before-name form (for example, `let mut byte data[] = [...]`); the name-first `name: Type` form applies to scalar and supported aggregate local declarations, not to fixed-array declarators. Arrays may be local or global, must contain at least one element, and all elements must have the same type.
 
 ```ylang
 let int scores[] = [10, 20, 30];
@@ -317,7 +317,7 @@ function main() -> int {
 
 ## Owned dynamic arrays — initial C-backend subset
 
-The 2.4 development branch includes an initial owned `Array<int>` type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
+YLang 2.4.0 includes an initial owned `Array<int>` type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
 
     fn `Array<int>` make_values() {
         mut values: `Array<int>` = array.new(2);
