@@ -13,9 +13,9 @@ let byte header = byte(0x59);
 let string title = "Learning YLang";
 ```
 
-يأتي اسم النوع قبل اسم المتغير. من الأنواع الأساسية: `int` و`float` و`bool` و`char` و`byte` و`string`.
+في صياغة 2.4 يأتي اسم المتغير قبل نوعه. من الأنواع الأساسية: `int` و`float` و`bool` و`char` و`byte` و`string`.
 
-لإنشاء قيمة ثابتة استخدم `let const`:
+لإنشاء ثابت وقت الترجمة استخدم `const NAME: Type`:
 
 ```ylang
 let const int MAX_USERS = 100;
@@ -59,7 +59,7 @@ fn int main() {
 - `string.parse_int(text)` يحاول تحليل النص كعدد صحيح مع التعامل مع الفشل.
 
 ```ylang
-function main() -> int {
+fn int main() {
     let float price = 12.9;
     let int whole = to_int(price);
     print(whole);
@@ -78,3 +78,42 @@ function main() -> int {
 5. أعد `check`، ثم ابنِ البرنامج واختبره.
 
 `Option<T>` و`Result<T, E>` مواضيع تصميم وليستا نوعين مدعومين في اللغة حالياً. راجع [مواصفات اللغة الإنجليزية](../reference/language-spec.md) لمعرفة السلوك الدقيق.
+
+## الأعداد الصحيحة ثابتة العرض في 2.4.0
+
+توفر YLang الأنواع `i8` و`i16` و`i32` و`i64` و`u8` و`u16` و`u32` و`u64`. النوع `byte` اسم مكافئ لـ `u8`. يتحقق المترجم من المجال عند التهيئة والإسناد وتمرير المعاملات وإرجاع القيم. استخدم التحويلات الصريحة مثل `i16(value)` أو `u32(value)` أو `byte(value)`؛ القيم الخارجة عن المجال تؤدي إلى خطأ وقت التشغيل بدلاً من الالتفاف أو الاقتطاع الصامت. يدعم `u64` كامل المجال غير الموقّع.
+
+تدعم هذه الأنواع مع `int` عمليات البت `&` و`|` و`^` و`~` والإزاحتين `<<` و`>>` وفق قواعد تطابق الأنواع. يجب أن يكون عدد الإزاحة بين 0 و63. الإزاحة اليمنى للأعداد الموقعة سالبة حسابية.
+
+## Unicode: الفرق بين char وchr
+
+`char` يخزن بايتاً واحداً، بينما `chr` يمثل Unicode scalar واحداً من U+0000 إلى U+10FFFF باستثناء مجال surrogate. استخدم `std::chr(code)` لإنشاء القيمة بعد التحقق، و`std::ord(value)` لاستخراج رقمها. عند الطباعة، يتم ترميز `chr` إلى UTF-8. تدعم النصوص escapes من الشكل `\uNNNN` و`\UNNNNNNNN`، مع رفض القيم غير الصالحة.
+
+## Tuples
+
+تجمع tuples قيماً موضعية غير مالكة:
+
+```ylang
+fn int sum_pair(pair: (int, int)) {
+    return pair.0 + pair.1;
+}
+
+fn int main() {
+    mut pair: (int, int) = (10, 20);
+    pair.0 = 12;
+    print(sum_pair(pair));
+    return 0;
+}
+```
+
+تدعم tuples التداخل، والمعاملات والقيم المعادة، والتخزين في المصفوفات الثابتة، والمقارنة البنيوية إذا كانت العناصر قابلة للمقارنة. يتراوح عدد العناصر بين 2 و64، ويكون الوصول عبر `.0` و`.1` وهكذا. يجب أن تكون القيمة الجذرية mutable لتعديل عنصر. لا تقبل tuples عناصر مستعارة أو مالكة مثل `owned_string` و`Array<int>`؛ ولا يوجد destructuring أو drop glue للتراكيب.
+
+## الملكية والمراجع والمؤشرات
+
+يدعم C Backend `owned_string` ونقل الملكية عبر `move(value)`، إضافة إلى structs مالكة محدودة ومصفوفات محلية ثابتة من `owned_string`. يدعم أيضاً المراجع المحلية المعجمية `&T` و`&mut T`، لكن لا يمكن إرجاع المراجع أو تخزينها في globals أو aggregates، ولا يوجد تحليل non-lexical lifetimes.
+
+المؤشرات الخام `*T` و`*mut T` لا تملك الذاكرة. تتطلب عمليات `ptr.deref` و`ptr.write` و`ptr.offset` كتلة `unsafe { ... }`. لا يقدم المترجم فحصاً تلقائياً للعمر أو الحدود أو المحاذاة أو provenance أو aliasing. راجع [عقد الملكية والاستعارة](../reference/OWNERSHIP-AND-BORROWING.md) و[مرجع المؤشرات](../reference/POINTERS-AND-COMPOSITION.md).
+
+## Array<int> الديناميكية
+
+يوفر الإصدار واجهة محدودة لمصفوفة مملوكة من أعداد `int` فقط: `array.new` و`array.push` و`array.get` و`array.set` و`array.resize` و`array.length` و`array.free`. هي move-only؛ استخدم `mut` مع push/set/resize، وانقل الملكية عبر `move(values)`. لا توجد `Array<T>` عامة أو slices أو مصفوفات ديناميكية متداخلة أو صياغة فهرسة `values[index]`.
