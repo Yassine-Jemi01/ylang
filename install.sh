@@ -148,11 +148,11 @@ for editor_key in "${TARGET_EDITORS[@]}"; do
     fi
   done
   say "Registering YLang support for $editor_key"
-  while IFS=: read -r username _ uid gid _ home _; do
+  while IFS=: read -r username _ uid gid _ home shell; do
     [[ -n "$home" && "$home" == /* && "$home" != "/" && "$home" != "/nonexistent" && -d "$home" ]] || continue
     (( uid >= 1000 )) || continue
     [[ "$home" == /root ]] && continue
-    [[ -w "$home" ]] || continue
+    case "$shell" in */nologin|*/false) continue ;; esac
     install_for_home "$home" "$username"
   done < <(getent passwd)
 
