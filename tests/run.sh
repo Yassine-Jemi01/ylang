@@ -22,7 +22,7 @@ fn int main() {
 EOF
 ./build/ylang check build/terminal-optional-prompts.yl >/dev/null
 ./build/ylang build build/terminal-optional-prompts.yl -o build/terminal-optional-prompts >/dev/null
-printf 'Yassine\\n16\\n12.5\\nyes\\n' | ./build/terminal-optional-prompts > build/terminal-optional-prompts.out
+printf 'Yassine\n16\n12.5\nyes\n' | ./build/terminal-optional-prompts > build/terminal-optional-prompts.out
 [ "$(cat build/terminal-optional-prompts.out)" = "Yassine 16 12.5 true" ]
 
 cat > build/terminal-prompt-compatibility.yl <<'EOF'
@@ -33,7 +33,7 @@ fn int main() {
 }
 EOF
 ./build/ylang build build/terminal-prompt-compatibility.yl -o build/terminal-prompt-compatibility >/dev/null
-printf '16\\n' | ./build/terminal-prompt-compatibility > build/terminal-prompt-compatibility.out
+printf '16\n' | ./build/terminal-prompt-compatibility > build/terminal-prompt-compatibility.out
 [ "$(cat build/terminal-prompt-compatibility.out)" = "$(printf 'Age: 16')" ]
 
 cat > build/terminal-too-many-prompts.yl <<'EOF'
