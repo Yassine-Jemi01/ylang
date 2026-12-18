@@ -44,7 +44,7 @@ fn int main() {
 يجب أن تكون القيم الممررة إلى `json.set` و`json.push` أجزاء JSON صالحة مسبقاً. استخدم `json.escape` لترميز النصوص.
 
 ```ylang
-function main() -> int {
+fn int main() {
     let empty: owned_string = json.object();
     let name: owned_string = json.escape("Ada Lovelace");
     let profile: owned_string = json.set(empty, "name", name);
