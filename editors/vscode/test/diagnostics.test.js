@@ -68,6 +68,43 @@ const document = {
   }
 };
 
+// Compiler discovery should honor PATH first, then the standard user/system
+// install locations, while preserving explicitly configured paths.
+const compilerRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ylang-compiler-path-test-"));
+try {
+  const pathBin = path.join(compilerRoot, "path-bin");
+  const userBin = path.join(compilerRoot, ".local", "bin");
+  fs.mkdirSync(pathBin, { recursive: true });
+  fs.mkdirSync(userBin, { recursive: true });
+  const pathCompiler = path.join(pathBin, "ylang");
+  const userCompiler = path.join(userBin, "ylang");
+  fs.writeFileSync(pathCompiler, "");
+  fs.writeFileSync(userCompiler, "");
+  if (process.platform !== "win32") {
+    fs.chmodSync(pathCompiler, 0o755);
+    fs.chmodSync(userCompiler, 0o755);
+  }
+  assert.equal(
+    extension._compilerExecutable("ylang", pathBin, compilerRoot, process.platform),
+    pathCompiler,
+    "compiler discovery should prefer the executable found on PATH"
+  );
+  assert.equal(
+    extension._compilerExecutable("ylang", "", compilerRoot, process.platform),
+    userCompiler,
+    "compiler discovery should find a standard per-user installation"
+  );
+  const explicitCompiler = path.join(compilerRoot, "custom", "ylang");
+  assert.equal(
+    extension._compilerExecutable(explicitCompiler, pathBin, compilerRoot, process.platform),
+    explicitCompiler,
+    "an explicitly configured compiler path must remain authoritative"
+  );
+} finally {
+  fs.rmSync(compilerRoot, { recursive: true, force: true });
+}
+
+
 const diagnostics = extension._parseDiagnostics([
   "error[E1002]: Expected ';' after variable declaration.",
   "  --> /tmp/ylang-check/main.yl:12:30",
