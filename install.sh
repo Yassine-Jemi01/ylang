@@ -128,7 +128,7 @@ for editor_key in "${TARGET_EDITORS[@]}"; do
 done
 
 say "Installation complete."
-printf 'Compiler: %s/ylang (shared by all users)\n' "$BIN_DIR"
+printf 'Compiler: %s/bin/ylang (shared by all users)\n' "$PREFIX"
 printf 'Shared files: %s\n' "$SHARED_DIR"
 printf 'VS Code extension version: %s\n' "$EXT_VERSION"
 printf 'Restart the selected editor. Existing users and new accounts using /etc/skel have been registered.\n'
