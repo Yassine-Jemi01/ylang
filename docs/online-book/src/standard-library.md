@@ -14,7 +14,7 @@ The current documentation covers namespaces such as:
 - `io` for console and file-related operations.
 - `path` for path-related checks.
 - `image` for supported image-related operations.
-- `json` for parsing, validation, typed field access, escaping, and formatting. YLang 2.3.0 includes immutable raw-text builders; see [JSON support](reference/JSON.md).
+- `json` for parsing, validation, typed field access, escaping, and formatting. YLang 2.4.0 includes immutable raw-text builders; see [JSON support](reference/JSON.md).
 - `fs` for convenient text-file helpers layered over `io`, including owned reads and atomic writes.
 - `env.get(name)` for reading a process environment variable without launching a shell.
 - `http` for optional synchronous requests and bounded pull-based streaming through libcurl; see [HTTP and API Requests](reference/HTTP.md) and [HTTP Streaming](reference/HTTP-STREAMING.md).
@@ -22,7 +22,7 @@ The current documentation covers namespaces such as:
 - `ansi` for composable ANSI styles, colors, cursor movement, and screen sequences without initializing `tui`; see the [ANSI reference](reference/ANSI.md).
 - `voice` for local audio playback and callback-backed HTTP stream playback through SDL2_mixer; see [Voice and Audio Playback](voice-audio.md).
 
-The namespaces do not all have the same maturity. Basic language operations and experimental additions should be evaluated separately. HTTP streaming, environment access, Voice/audio, and raw-key TUI are optional additions and are outside the stable-core compatibility guarantee.
+The namespaces do not all have the same dependency requirements. Core source modules ship with YLang; GUI, Game2D, Voice, and some HTTP functionality depend on optional native libraries. Check the feature reference and platform guide before relying on a native integration.
 
 ## Random values
 
@@ -45,9 +45,9 @@ The `env.get(name)` helper reads a process environment variable without launchin
 See [Binary I/O](binary-io.md) for byte-oriented file access and its current limits. HTTP streaming can copy raw response chunks into reusable byte buffers with `http.stream_read_buffer`; do not use the text-only `http.stream_read` API for binary payloads. If a text chunk contains an embedded NUL byte, `http.stream_read` records a stream error, terminates that stream, and discards queued text bytes.
 
 ## JSON documents
-## Building JSON text in 2.3
+## Building JSON text (included in 2.4.0)
 
-YLang 2.3 adds immutable raw-text builders. The [JSON reference](reference/JSON.md) contains a complete example in which `json.object` and `json.array` create containers, `json.escape` encodes user text, and `json.set`, `json.push`, and `json.remove` return new owned strings. The original values are never modified in place. These builder functions are development additions and are not available in the stable 2.2.0 release.
+YLang 2.4.0 includes immutable raw-text builders. The [JSON reference](reference/JSON.md) contains a complete example in which `json.object` and `json.array` create containers, `json.escape` encodes user text, and `json.set`, `json.push`, and `json.remove` return new owned strings. The original values are never modified in place. These builder functions are part of the 2.4.0 stable release.
 
 
 The JSON API represents a document and extracted values as JSON text held in owned strings; it does not create a dynamic object tree. For input containing duplicate object keys, getters return the first value; `json.set` replaces that key and removes later duplicates, while `json.remove` removes all copies. Use `json.parse` or `json.valid` before trusting input, check optional keys with `json.has`, and inspect `json.last_error()` after a failed lookup or typed conversion.
@@ -56,7 +56,7 @@ YLang 2.2.0 introduced parsing, accessors, escaping, and pretty-printing. YLang 
 
 ## Owned dynamic arrays (2.4 C-backend subset)
 
-The 2.4 development branch adds an initial `Array<int>` API:
+YLang 2.4.0 includes an initial, bounded `Array<int>` API:
 
 - array.new(capacity) creates an empty owned array.
 - array.push(values, value) appends an integer.
@@ -95,9 +95,9 @@ GUI, Game2D, and Voice are optional and have their own SDL2 requirements. Voice 
 
 Write a small program that converts a string containing an integer into a numeric value using the documented helper. Test both valid and invalid text. Then choose one path or environment operation and document what happens when its input is missing or unexpected.
 
-## Writing standard-library modules in 2.4
+## Writing standard-library modules in 2.4.0
 
-The 2.4 development syntax uses the same function form in application code and standard-library source modules. Put the return type before the function name, and put each parameter name before its type:
+The 2.4.0 syntax uses the same function form in application code and standard-library source modules. Put the return type before the function name, and put each parameter name before its type:
 
 ```ylang
 fn bool path_exists(path: string) {
@@ -109,7 +109,7 @@ fn void print_message(message: string) {
 }
 ```
 
-Bindings are explicit: use `let name: Type` for immutable locals, `mut name: Type` for reassigned locals, and `const LIMIT: int` for compile-time constants. Do not mix the 2.3 declaration form (`function name(Type value) -> Type`) with the 2.4 form. The 2.3 stable language specification remains unchanged; see the 2.4 syntax RFC and release roadmap for the development contract.
+Bindings are explicit: use `let name: Type` for immutable locals, `mut name: Type` for reassigned locals, and `const LIMIT: int` for compile-time constants. Legacy 2.3 declarations (`function name(Type value) -> Type`) remain accepted for migration, but new modules should use the 2.4 form. See the 2.4 language specification and release roadmap for the stable contract.
 
 ## Unicode scalar helpers
 
@@ -119,3 +119,37 @@ YLang 2.4 adds the built-in `chr` type for Unicode scalar values. `char` remains
 - `std::ord(value: chr): int` returns the code point.
 
 Printing a `chr` writes its UTF-8 encoding. These helpers are built into the compiler/runtime and do not require a TUI import.
+
+## Source-module inventory
+
+The shipped source modules are resolved through `std.<module>` imports. The module names and main API families are:
+
+| Module | Main operations |
+| --- | --- |
+| `std.math` | `sqrt`, trigonometry, exponentials/logarithms, rounding, `pow`, `atan2`, `min`, `max`, `hypot`, `clamp` |
+| `std.random` | `integer`, `decimal`, `boolean`, `seed` |
+| `std.string` | `length`, `own`, `contains`, prefix/suffix checks, `concat`, `replace`, case conversion, `parse_int`, `is_int` |
+| `std.io` | line/file reads, owned reads, try-read, writes, atomic writes, existence and last-error access |
+| `std.path` | `exists`, `basename`, `extension` |
+| `std.fs` | text-file convenience functions, owned reads, atomic writes |
+| `std.json` | parse/validate/stringify/pretty, immutable object/array builders, set/remove/push, typed getters and array access |
+| `std.http` | GET/POST/request helpers, async task request, status, response headers, error access; see the HTTP references for task/stream APIs |
+| `std.env` | `get` |
+| `std.binary` | byte and endian-aware I/O, streams, dynamic byte buffers |
+| `std.terminal` | line and typed input, writes, clear, interactive check |
+| `std.ansi` | composable styles, foreground/background colors, cursor and screen sequences |
+| `std.tui` | raw-key input, terminal dimensions, cursor, clear, sleep, error access |
+| `std.image` | open a path with the operating system's default application |
+| `std.gui`, `std.game2d` | optional SDL2 window, input, drawing, frame and collision helpers |
+| `std.voice` | optional SDL2_mixer playback, stream playback, state, volume and lifecycle |
+
+The `chr` conversions `std::chr(int)` and `std::ord(chr)` are compiler/runtime built-ins rather than functions from the `std.chr` source module. The exact binary-buffer and HTTP streaming operations are documented in [Binary I/O](binary-io.md) and [HTTP Streaming](reference/HTTP-STREAMING.md).
+
+## Optional dependency and portability notes
+
+- The compiler's only supported code-generation backend is C17, invoked through GCC or Clang.
+- HTTP functionality depends on the libcurl support available to the selected build.
+- GUI and Game2D require SDL2 development/runtime support. The promoted headless lifecycle tests use Linux dummy video; they do not prove physical display support on every platform.
+- Voice requires SDL2_mixer. Mock/headless lifecycle coverage does not prove every physical device or codec path.
+- TUI uses terminal capabilities and is intended for interactive terminals; it is not required for ordinary console I/O.
+- `std.random` uses xorshift64* and is not cryptographically secure.
