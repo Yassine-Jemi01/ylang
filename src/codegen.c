@@ -1443,6 +1443,13 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
             sb_append(sb, expr->as.call.function ? expr->as.call.function->c_name :
                          (builtin_name ? builtin_name : "yl_missing_function"));
             sb_append(sb, "(");
+            if (expr->as.call.count == 0U &&
+                (strcmp(expr->as.call.name, "terminal.read_line") == 0 ||
+                 strcmp(expr->as.call.name, "terminal.read_int") == 0 ||
+                 strcmp(expr->as.call.name, "terminal.read_float") == 0 ||
+                 strcmp(expr->as.call.name, "terminal.read_bool") == 0)) {
+                sb_append(sb, "NULL");
+            }
             for (size_t i = 0; i < expr->as.call.count; i++) {
                 if (i) sb_append(sb, ", ");
                 Expr *arg = expr->as.call.args[i];
