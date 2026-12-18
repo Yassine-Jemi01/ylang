@@ -7,26 +7,26 @@
 تستخدم YLang تصريحات واضحة النوع:
 
 ```ylang
-let int age = 16;
-let float price = 12.5;
-let bool enabled = true;
-let string title = "Learning YLang";
+let age: int = 16;
+let price: float = 12.5;
+let enabled: bool = true;
+let title: string = "Learning YLang";
 ```
 
-اسم النوع يأتي قبل اسم المتغير. الأنواع الأساسية تشمل `int` و`float` و`bool` و`char` و`byte` و`string`.
+يأتي اسم المتغير قبل نوعه في صياغة 2.4. الأنواع الأساسية تشمل `int` و`float` و`bool` و`char` و`byte` و`string`.
 
-لإنشاء قيمة ثابتة استخدم `let const`:
+لإنشاء ثابت وقت الترجمة استخدم `const NAME: Type`:
 
 ```ylang
-let const int MAX_USERS = 100;
+const MAX_USERS: int = 100;
 ```
 
 ## الدوال
 
-تبدأ الدالة بالكلمة `function`، وتحدد أنواع المعاملات ونوع القيمة المعادة:
+تبدأ الدالة بالكلمة `fn`، ويأتي نوع الإرجاع قبل اسمها، بينما يأتي نوع كل معامل بعد اسمه:
 
 ```ylang
-function add(int left, int right) -> int {
+fn int add(left: int, right: int) {
     return left + right;
 }
 ```
@@ -39,7 +39,7 @@ let int total = add(20, 22);
 
 ## صياغة YLang 2.4 ضمن مسار التطوير
 
-في مسار التطوير 2.4، أصبحت الصياغة الجديدة للدوال والتصريحات متاحة:
+في الإصدار المستقر 2.4.0، الصياغة الموصى بها للدوال والتصريحات هي:
 
 ```ylang
 fn int add(left: int, right: int) {
@@ -60,7 +60,7 @@ fn int main() {
 - `mut name: Type` ينشئ متغيراً قابلاً لإعادة الإسناد.
 - `const NAME: Type` ينشئ ثابتاً يجب أن تكون قيمته قابلة للتقييم أثناء الترجمة. وتبقى الصياغة القديمة `let const Type NAME` مقبولة خلال الانتقال.
 
-تبقى صياغة 2.3 القديمة متاحة خلال مرحلة الانتقال. هذه الإضافات جزء من نطاق 2.4 غير المنشور، وليست ضمن تعهد التوافق للإصدار المستقر 2.3.
+تبقى صياغة 2.3 القديمة مقبولة للتوافق أثناء الانتقال، لكن الأمثلة الجديدة ينبغي أن تستخدم صياغة 2.4.
 
 ## الشروط
 
@@ -77,7 +77,7 @@ if (total == 42) {
 تدعم اللغة `while` و`for` و`loop()`. تستخدم `break` للخروج من أقرب حلقة أو `switch`، بينما تنتقل `continue` إلى الدورة التالية من أقرب حلقة فقط.
 
 ```ylang
-let int count = 0;
+mut count: int = 0;
 while (count < 3) {
     print(count);
     count++;
@@ -109,7 +109,7 @@ switch (choice) {
 المصفوفات ثابتة الحجم وتحتوي عناصر من النوع نفسه:
 
 ```ylang
-let int scores[] = [10, 20, 30];
+let scores: int[] = [10, 20, 30];
 print(scores[0]);
 ```
 
@@ -121,3 +121,32 @@ print(scores[0]);
 - تعرّف على [الدوال والوحدات](modules.md).
 - للتدريب العملي، استخدم [YLanglings باللغة الإنجليزية](../ylanglings.md).
 - راجع [مواصفات اللغة الإنجليزية](../reference/language-spec.md) لمعرفة القواعد والقيود الدقيقة.
+
+
+## ميزات YLang 2.4.0 الإضافية
+
+### الأعداد الصحيحة ثابتة العرض وعمليات البت
+
+تدعم اللغة الأنواع `i8` و`i16` و`i32` و`i64` و`u8` و`u16` و`u32` و`u64`، إضافة إلى `byte` كاسم مكافئ لـ `u8`. التحويل بينها صريح ومتحقق من المجال؛ لا يحدث التفاف أو اقتطاع صامت. يدعم C Backend العوامل `&` و`|` و`^` و`~` والإزاحتين `<<` و`>>` مع فحص الأنواع وعدد الإزاحة.
+
+### Unicode وchr
+
+يبقى `char` بايتاً واحداً، أما `chr` فيمثل Unicode scalar واحداً. تستخدم `std::chr(code)` للتحويل من رقم صحيح، و`std::ord(value)` لإرجاع رقم المحرف. الطباعة تنتج UTF-8، وتدعم النصوص escapes من الشكل `\uNNNN` و`\UNNNNNNNN` مع رفض surrogate والقيم خارج المجال.
+
+### Enums وmatch
+
+يدعم الإصدار unit enums دون قيم payload، ويشترط `match` وجود فرع واحد لكل variant دون تكرار. يدعم `switch` أنواعاً صحيحة محددة وunit enums؛ لا يوجد fallthrough تلقائي، و`default` اختياري. راجع [مرجع Enums وMatching](../reference/ENUMS.md).
+
+### المصفوفات والتراكيب والملكية
+
+توجد مصفوفات ثابتة الحجم، و`struct` بحقول مسماة، وtuples موضعية غير مالكة، وواجهة ديناميكية محدودة `Array<int>` فقط. الواجهة الديناميكية مملوكة وتستخدم `move(values)` لنقل الملكية. كما يدعم C Backend `owned_string` وتنظيف القيم المالكة، مع مراجع محلية معجمية `&T` و`&mut T` ضمن قيود موثقة.
+
+### المؤشرات الخام وunsafe
+
+أنواع المؤشرات هي `*T` و`*mut T`، ويمكن استخدام `ptr.address_of` و`ptr.address_of_mut` و`ptr.deref` و`ptr.write` و`ptr.offset`. يجب أن تكون عمليات dereference/write/offset داخل `unsafe { ... }`. لا يوفر المؤشر فحصاً تلقائياً للعمر أو الحدود أو provenance أو aliasing.
+
+### الوحدات وFFI
+
+تدعم الوحدات `import std.math;` و`import std.math as maths;` و`from std.string import trim;` بالإضافة إلى المسارات النسبية. واجهة `extern "C"` تسمح باستيراد دوال C ضمن مجموعة ABI محدودة، مع خيارات الربط `--link-dir` و`--link-lib`. لا يدعم الإصدار تصدير دوال YLang إلى C أو callbacks أو variadic functions. راجع [مرجع الوحدات](../reference/MODULE-SYSTEM-SPEC.md) و[عقد FFI](../reference/FFI-SPEC.md).
+
+راجع [مواصفات اللغة الكاملة](../reference/language-spec.md) لمعرفة جميع القواعد والحدود الدقيقة. C17 هو backend الوحيد المدعوم لتوليد الكود.
