@@ -1,49 +1,105 @@
 # The YLang Book
 
-Welcome to **The YLang Book**, the official guide to YLang 2.4 Mango, its compiler, runtime libraries, and developer tools.
+**YLang 2.4 Mango (2.4.0)** is the stable release documented by this book.
 
-This book combines a guided course with a technical reference. Tutorial chapters teach the language progressively; reference chapters define exact syntax, supported behavior, backend restrictions, and platform requirements. The reference is maintained with the compiler and release documentation.
+Welcome to the official learning guide and technical reference. This book covers the language syntax, compiler workflow, standard-library modules, developer tools, and the exact boundaries of the features shipped in 2.4.0.
 
-## Version covered
+- **New to YLang?** Start with the [Introduction](introduction.md), [install the compiler](getting-started.md), and build [your first program](hello-world.md).
+- **Already using YLang?** Jump to the [complete language specification](reference/language-spec.md), [standard library](standard-library.md), or [2.4.0 release notes](reference/CHANGELOG-2.4.0.md).
+- **Prefer Arabic?** Open the [Arabic edition](ar/index.html).
 
-This edition documents **YLang 2.4.0**, the current stable release. Start with the [2.4 language specification](reference/language-spec.md), then read the [2.4.0 release notes](reference/CHANGELOG-2.4.0.md) and [release scope](reference/ROADMAP-2.4.0.md) for the exact promoted features and explicit exclusions.
+## YLang 2.4 syntax at a glance
 
-The recommended 2.4 syntax uses `fn ReturnType name(...)`, `name: Type` parameters, `let name: Type` immutable bindings, `mut name: Type` mutable bindings, and `const NAME: Type` compile-time constants. Legacy 2.3 function and declaration spellings remain accepted for migration, but new examples use the 2.4 form.
+YLang is statically typed. The recommended 2.4 syntax puts the return type before the function name, writes parameter types after parameter names, and makes local bindings immutable unless `mut` is used.
 
-## What YLang 2.4 includes
+~~~ylang
+const LIMIT: int = 100;
 
-- Statically typed functions, explicit conversions, fixed-width integers, Unicode scalar `chr`, f-strings, and checked bitwise/shift operations.
-- Control flow including loops, `switch`, unit enums, and exhaustive `match`.
-- Fixed arrays, structs, non-owning tuples, bounded `Array<int>`, and explicit move/cleanup rules.
-- Conservative lexical `&T` / `&mut T` references and typed raw pointers with explicit `unsafe` operations.
-- Local and standard-library module imports, plus partial import-only C ABI FFI.
-- Standard-library modules for math, random, strings, files, JSON, HTTP, binary I/O, terminal/ANSI/TUI, and optional GUI/Game2D/Voice.
-- C17 code generation using GCC or Clang, a GDB/LLDB debugger wrapper, editor integrations, YLanglings, and Linux YSPM packaging.
+fn int add(left: int, right: int) {
+    let result: int = left + right;
+    return result;
+}
 
-These features are not unlimited. YLang does not provide general generics, traits, `impl`, `Option<T>`/`Result<T, E>`, general async/await, full lifetime inference, or a complete borrow checker. The dynamic collection feature is only `Array<int>`; FFI is import-only and supports a small C ABI type set. Raw pointers do not receive automatic lifetime, provenance, alignment, bounds, or alias analysis. Optional GUI and audio runtimes need native dependencies; physical-device and platform coverage is documented separately.
+fn int main() {
+    mut score: int = 0;
+    score = add(score, 42);
+    if (score < LIMIT) {
+        print("Score is below the limit");
+    }
+    return 0;
+}
+~~~
 
-The C17 backend is the only supported code-generation backend. YLang programs run with the launching user's operating-system permissions; YLang is not a sandbox and does not claim Rust-level memory safety.
+| Form | Meaning |
+| --- | --- |
+| `fn int add(left: int, right: int)` | Function returning `int` |
+| `let count: int = 1;` | Immutable local binding |
+| `mut count: int = 1;` | Reassignable local binding |
+| `const LIMIT: int = 100;` | Compile-time constant |
+| `name: Type` | Parameter or supported declaration annotation |
 
-## Arabic edition
+Legacy 2.3 declaration spellings remain accepted for migration. New code and examples should use the 2.4 syntax.
 
-Read the [Arabic learning path](ar/start-here.md) or open the [Arabic documentation portal](https://yassine-jemi01.github.io/ylang/docs-ar.html). The Arabic edition has its own right-to-left navigation. Language keywords, API identifiers, compiler diagnostics, and code examples remain in English.
+## What is included in 2.4.0?
 
-## Recommended reading path
+### Language
 
-1. Read the [Introduction](introduction.md).
-2. [Install YLang](getting-started.md) and verify the C toolchain.
-3. Build and run [your first program](hello-world.md).
-4. Learn the [compiler workflow](compiler-workflow.md).
-5. Practice with [YLanglings](ylanglings.md).
-6. Study [program structure](language-basics.md), [types](types.md), and [functions/modules](modules.md).
-7. Explore the [standard library](standard-library.md), then consult the feature-specific reference pages.
-8. Continue with [GUI and Game2D](gui-game2d.md) or the platform-specific guides when your project needs them.
+- Fixed-width signed and unsigned integers: `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, and `u64`; `byte` is the `u8` alias.
+- Checked explicit conversions, bitwise operators, and checked shift operations.
+- Unicode scalar values through `chr`, with `std::chr`, `std::ord`, UTF-8 output, and Unicode string escapes.
+- Control flow with `if`, loops, `switch`, unit enums, and exhaustive `match`.
+- Fixed-size arrays, named-field structs, non-owning tuples, and the bounded owned `Array<int>` API.
+- `owned_string`, explicit `move(...)`, deterministic owner cleanup, conservative lexical `&T` / `&mut T` references, and typed raw pointers with explicit `unsafe` operations.
+- Selective imports, import aliases, whole-module namespaces, and relative source-module imports.
 
-## Using the reference
+### Standard library and tools
 
-- **Language specification:** grammar, types, operators, control flow, arrays, strings, and implementation boundaries.
-- **Feature references:** exact contracts for structs, enums, ownership, pointers, FFI, JSON, HTTP, binary I/O, and tools.
-- **Release notes and roadmap:** what shipped in 2.4.0 and what remains deferred. A design proposal is not proof that a feature shipped.
-- **Compiler diagnostics:** use the full diagnostic and its code; see [Compiler Error Codes](reference/error-codes.md).
+- Source modules for math, random, strings, I/O, paths/files, JSON, HTTP, environment access, binary I/O, terminal input/output, ANSI styling, and TUI.
+- Optional SDL2-based GUI and Game2D helpers, plus optional SDL2_mixer Voice/audio functionality.
+- Partial import-only C ABI FFI, with explicit native linker options.
+- Compiler diagnostics, a GDB/LLDB debugger wrapper, editor integrations, YLanglings exercises, and Linux YSPM packaging.
 
-If an example appears to disagree with the compiler, prefer the canonical [language specification](reference/language-spec.md) and report a minimal reproducible example at the [GitHub repository](https://github.com/Yassine-Jemi01/ylang).
+## Important limits
+
+The feature set is intentionally bounded:
+
+- C17, using GCC or Clang, is the only supported code-generation path.
+- Dynamic collections are limited to `Array<int>`; this is not general `Array<T>` support.
+- FFI is import-only and supports a restricted C ABI type set; YLang-to-C exports, callbacks, and variadic functions are not included.
+- References use conservative lexical rules. There is no general lifetime inference or complete Rust-style borrow checker.
+- Raw pointers do not receive automatic lifetime, bounds, alignment, provenance, or alias analysis. Dereference, write, and offset operations require `unsafe`.
+- General generics, traits, `impl`, `Option<T>`, `Result<T, E>`, and general async/await are not part of 2.4.0.
+- GUI, Game2D, HTTP, and Voice may require optional native libraries. Their platform and device limitations are documented in their chapters.
+- YLang is not a sandbox and does not claim Rust-level memory safety.
+
+Read the [2.4.0 release notes](reference/CHANGELOG-2.4.0.md) and [release scope](reference/ROADMAP-2.4.0.md) for the shipped feature record. A design draft or aspirational roadmap is not proof that a feature is implemented.
+
+## Recommended learning path
+
+1. [Introduction](introduction.md) — what YLang is and how compilation works.
+2. [Install YLang](getting-started.md) — set up Git, Make, and a C17 compiler.
+3. [Your first program](hello-world.md) — compile and run a small `.yl` file.
+4. [Program structure](language-basics.md) and [types](types.md) — declarations, control flow, arrays, and conversions.
+5. [Functions and modules](modules.md) — organize code and import modules.
+6. [The standard library](standard-library.md) — explore the shipped APIs.
+7. Continue to [GUI and Game2D](gui-game2d.md), [platform support](platform-support.md), and the [language reference](reference/language-spec.md).
+
+## Reference map
+
+| If you need… | Read… |
+| --- | --- |
+| Exact grammar and supported syntax | [Language specification](reference/language-spec.md) |
+| Ownership, references, and pointers | [Ownership and Borrowing](reference/OWNERSHIP-AND-BORROWING.md) · [Typed Raw Pointers](reference/POINTERS-AND-COMPOSITION.md) |
+| Structs and enums | [Structs](reference/STRUCTS.md) · [Enums and Matching](reference/ENUMS.md) |
+| Imports and module resolution | [Module System](reference/MODULE-SYSTEM-SPEC.md) |
+| C interoperability | [FFI contract](reference/FFI-SPEC.md) |
+| JSON, HTTP, and binary data | [JSON](reference/JSON.md) · [HTTP](reference/HTTP.md) · [HTTP Streaming](reference/HTTP-STREAMING.md) · [Binary I/O](binary-io.md) |
+| Commands and diagnostics | [CLI reference](reference/CLI.md) · [Error codes](reference/error-codes.md) |
+| Platform setup | [Platform support](platform-support.md) · [Windows setup](reference/WINDOWS.md) |
+| Package management | [YSPM](reference/YSPM.md) |
+
+## Examples and compatibility
+
+Examples in this edition target YLang 2.4.0. Shell commands are separate from YLang source code, and optional native dependencies are called out in the relevant chapters. If an example conflicts with the compiler, use the [complete language specification](reference/language-spec.md) as the canonical syntax reference and report a minimal reproducible example in the [YLang repository](https://github.com/Yassine-Jemi01/ylang).
+
+The Arabic edition translates the learning material. Language keywords, API identifiers, command names, and compiler diagnostics remain in English so examples match the actual toolchain.
