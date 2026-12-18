@@ -4,7 +4,7 @@ set -Eeuo pipefail
 REPO_URL="https://github.com/Yassine-Jemi01/ylang.git"
 RELEASE_TAG="v2.4.0"
 SHARED_DIR="/usr/local/share/ylang"
-BIN_DIR="/usr/local/bin"
+PREFIX="/usr/local"
 
 say() { printf '\n[YLang] %s\n' "$*"; }
 die() { printf '\n[YLang] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -70,7 +70,7 @@ else
 fi
 
 say "Building and installing YLang compiler plus standard library"
-sudo make -C "$SHARED_DIR" install PREFIX="$BIN_DIR/.."
+sudo make -C "$SHARED_DIR" install PREFIX="$PREFIX"
 
 EXT_VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$SHARED_DIR/editors/vscode/package.json" | head -n 1)"
 [[ -n "$EXT_VERSION" ]] || die "Could not read the VS Code extension version from package.json."
