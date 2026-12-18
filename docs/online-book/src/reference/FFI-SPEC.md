@@ -1,6 +1,6 @@
 # YLang Foreign Function Interface (FFI) — Design
 
-Status: partial implementation for C ABI external-function imports. C-library imports, ABI checks, C emission, and `--link-dir/--link-lib` argument-vector linking have a passing static C fixture. The Rust `cdylib` proof in `tests/ffi/rust_add.rs` and the YLang caller in `tests/ffi-rust.yl` were built and executed successfully under both Linux GCC and Clang in CI run `49566621223` on commit `153ceb514b3239ef709543cd18f97c75c5d0c37c`; the program returned `42`. This verifies the current `int`/`i64` C ABI path on Linux, not a general Rust binding layer. Nix run `49566621095` also passed the compiler/test suite and optional-runtime development-shell build after `rustc` was added as a build-time tool. FFI remains partial and import-only: C function export, headers, C structs, callbacks, variadic functions, and project-level linker metadata are not implemented. macOS ABI/platform verification remains pending with the macOS CI job. Follow-up: [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144).
+Status in YLang 2.4.0: partial, import-only C ABI external-function support. C-library imports, ABI checks, C emission, and `--link-dir/--link-lib` argument-vector linking have a passing static C fixture. The Rust `cdylib` proof in `tests/ffi/rust_add.rs` and the YLang caller in `tests/ffi-rust.yl` were built and executed successfully under both Linux GCC and Clang in CI run `49566621223` on commit `153ceb514b3239ef709543cd18f97c75c5d0c37c`; the program returned `42`. This verifies the current `int`/`i64` C ABI path on Linux, not a general Rust binding layer. Nix run `49566621095` also passed the compiler/test suite and optional-runtime development-shell build after `rustc` was added as a build-time tool. FFI remains partial and import-only: C function export, headers, C structs, callbacks, variadic functions, and project-level linker metadata are not implemented. macOS ABI/platform verification remains pending with the macOS CI job. Follow-up: [issue #144](https://github.com/Yassine-Jemi01/ylang/issues/144).
 
 ## 1. Purpose
 
@@ -20,13 +20,13 @@ The C backend is the only supported code-generation backend and is the reference
 
 ## 3. Proposed source syntax
 
-The initial syntax follows the existing YLang function declaration style:
+The external declaration uses the supported legacy-style FFI grammar (the regular YLang function syntax can use the 2.4 form):
 
 ```ylang
 extern "C" function water_terminal_create(int columns, int rows) -> int;
 
-function main() -> int {
-    let int terminal = water_terminal_create(80, 24);
+fn int main() {
+    let terminal: int = water_terminal_create(80, 24);
     return terminal;
 }
 ```
@@ -63,7 +63,7 @@ All options are passed as individual process arguments. No shell interpolation o
 
 A normal program with no external declarations must build exactly as before and must not require any FFI library.
 
-The initial implementation should support the repository's existing GCC/Clang native driver. Platform-specific support must be tested rather than inferred.
+The 2.4.0 implementation supports the repository's existing GCC/Clang native driver. Platform-specific support must be tested rather than inferred.
 
 ## 6. C code generation
 
