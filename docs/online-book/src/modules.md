@@ -7,11 +7,11 @@ Functions provide named units of behavior; imports let a source file use selecte
 A function should have a clear purpose, a readable signature, and a body that performs a related set of operations. Parameters describe the values the caller supplies; the return type describes the value produced by the function.
 
 ```ylang
-function answer() -> int {
+fn int answer() {
     return 42;
 }
 
-function main() -> int {
+fn int main() {
     print(answer());
     return 0;
 }
@@ -24,7 +24,7 @@ The caller uses the function's name and parentheses to invoke it. If a function 
 Given a sibling file named `math_tools.yl`:
 
 ```ylang
-function answer() -> int {
+fn int answer() {
     return 42;
 }
 ```
@@ -42,7 +42,7 @@ function main() -> int {
 
 Relative paths are resolved from the importing source file. The imported name becomes available to the importing source according to the module system's current rules.
 
-In this release, imports are experimental and do not imply a central package registry or dependency solver. Import aliases and qualified module namespaces are not part of the current contract.
+YLang 2.4.0 supports selective imports, selective aliases, whole-module imports, and module aliases. Imports do not imply a central package registry or dependency solver.
 
 ## Organize one module at a time
 
@@ -77,3 +77,43 @@ For the exact grammar, visibility rules, and restrictions, read the [Module Syst
 ## Practice
 
 Create a file with a function that returns a fixed integer, import it from a separate `.yl` file, and call it from `main`. Check the entry point, build the program, and run it. Then rename the imported function deliberately and inspect the compiler's diagnostic before correcting it.
+
+## YLang 2.4 import forms
+
+A source module can import selected names, rename an imported name, or bind an entire module namespace:
+
+```ylang
+from "./text.yl" import trim, split;
+from std.math import sqrt, clamp;
+from std.string import trim as trim_text;
+
+import std.math;
+import std.math as maths;
+import "./utils/math.yl" as local_math;
+
+fn int main() {
+    let a: float = math.sqrt(25.0);
+    let b: float = maths.sqrt(81.0);
+    let c: float = local_math.sqrt(16.0);
+    let cleaned: string = trim_text("  hello  ");
+    print(a, b, c, cleaned);
+    return 0;
+}
+```
+
+Without an explicit alias, `import std.math;` binds the name `math`. A quoted file path defaults to its basename without `.yl`; `as` overrides the default. In a selective import, `trim as trim_text` exposes only `trim_text` in the importing file. The word `as` is contextual to import declarations.
+
+## Module resolution and visibility
+
+- `std.<name>` resolves to the shipped `stdlib/<name>.yl` source module, or the installed standard-library directory. Standard-library resolution does not depend on `YLANG_PATH`.
+- Quoted relative paths resolve from the file containing the import.
+- `YLANG_PATH` is reserved for additional external source-module directories and uses the platform's path-list separator.
+- Each canonical source module is loaded once. Circular imports, missing files, missing names, duplicate aliases, and collisions with local declarations are rejected.
+- Selective imports expose only the requested declarations. Whole-module imports expose a namespace. Transitive imports are not automatically re-exported.
+- Imported modules cannot define the program entry point `main()`.
+
+The module system is not a package registry: it does not download dependencies, resolve package versions, or load modules dynamically. The exact rules are in the [Module System reference](reference/MODULE-SYSTEM-SPEC.md).
+
+## C ABI imports
+
+A declaration such as `extern "C" fn int native_add(a: int, b: int);` declares an external C ABI function with no YLang body. The supported FFI v1 types are limited to `int`, `float`, `bool`, `char`, `byte`, `string` arguments, and `void` return; `string` is borrowed for the call and is argument-only. Link native libraries explicitly with `--link-dir PATH` and `--link-lib NAME` on the build command. The interface is import-only: C exports, generated headers, structs, callbacks, variadics, and Rust-native types are not supported. See the [FFI contract](reference/FFI-SPEC.md).
