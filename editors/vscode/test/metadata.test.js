@@ -16,6 +16,11 @@ const language = manifest.contributes.languages.find((item) => item.id === "ylan
 assert.ok(language, "the ylang language must be contributed");
 assert.ok(language.extensions.includes(".yl"), "YLang files must be registered as .yl");
 assert.equal(language.configuration, "./language-configuration.json");
+assert.deepEqual(language.icon, {
+  light: "./assets/ylang-mark.svg",
+  dark: "./assets/ylang-mark.svg",
+}, "the language icon must use the compact YLang mark, not the full wordmark");
+assert.ok(fs.existsSync(path.join(root, "assets/ylang-mark.svg")), "the compact YLang mark asset must exist");
 
 const commands = new Map((manifest.contributes.commands || []).map((item) => [item.command, item.title]));
 assert.equal(commands.get("ylang.checkCurrentFile"), "YLang: Check Current File");
