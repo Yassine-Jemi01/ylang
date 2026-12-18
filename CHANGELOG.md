@@ -2,7 +2,20 @@
 
 ## [Unreleased]
 
-YLang 2.4.0 is in stabilization; its feature scope was frozen on 17 December 2026. Work is limited to bug fixes, platform and edge-case validation, YSPM, YLanglings, and documentation/site quality. YLang 2.4.0 is not yet a stable release. See [the 2.4 changelog](docs/CHANGELOG-2.4.0.md) and [stabilization roadmap](docs/ROADMAP-2.4.0.md). LLVM remains outside the frozen 2.4 scope.
+No unreleased changes are recorded yet.
+
+## [2.4.0] — 2026-12-18
+
+YLang 2.4 Mango is the stable release. See the [complete 2.4.0 changelog](docs/CHANGELOG-2.4.0.md), [language specification](docs/language-spec.md), and [release record](docs/ROADMAP-2.4.0.md).
+
+- Introduced the return-type-first `fn` syntax, name-first parameter annotations, immutable-by-default `let`, explicit `mut`, and compile-time `const`.
+- Added fixed-width signed/unsigned integers, checked conversions, bitwise and shift operators, Unicode scalar `chr`, and Unicode escapes.
+- Promoted unit enums and exhaustive `match`, integer/unit-enum `switch`, structs, bounded tuples, and the owned `Array<int>` C-backend subset.
+- Added explicit `owned_string` moves/cleanup, conservative lexical references, and typed raw pointers with `unsafe` operations.
+- Added selective and whole-module imports, source standard-library modules, partial import-only C ABI FFI, and explicit linker options.
+- Expanded random, JSON, HTTP task/stream, binary I/O, terminal, ANSI, GUI/Game2D, and Voice functionality within documented dependency and platform boundaries.
+- Updated YLanglings, debugger and editor tooling, Linux YSPM packaging, and the English/Arabic documentation.
+- Retained C17 with GCC/Clang as the only supported code-generation path; generic types, traits, general async/concurrency, full borrow/lifetime analysis, and broader FFI remain deferred.
 
 
 All notable changes to YLang are documented here. This project follows semantic versioning for future releases.
