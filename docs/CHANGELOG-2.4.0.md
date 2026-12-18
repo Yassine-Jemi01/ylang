@@ -1,9 +1,6 @@
-# YLang 2.4 Mango (2.4.0) — Unreleased
+# YLang 2.4.0 — Stable Release
 
-> Development changelog. YLang 2.3.0 remains the latest stable release.
-> This document records the intended 2.4 scope; entries are not release claims
-> until the corresponding acceptance gates in [ROADMAP-2.4.0.md](ROADMAP-2.4.0.md)
-> have passing implementation and CI evidence.
+YLang 2.4 Mango
 
 ## Language and compiler
 
@@ -25,7 +22,6 @@
 - Add a C-like `switch` statement for supported integer and unit-enum selectors,
   compile-time case labels, duplicate/default diagnostics, exactly-once selector
   evaluation, independent non-fallthrough arms, and nearest-switch `break` semantics.
-  This entry remains unreleased until the switch acceptance tests pass on the final head.
 - Improve source fixtures and diagnostics for uninitialized values, ownership
   moves, branch/loop flow, and fixed-width values.
 - Add partial C ABI FFI import support: `extern "C"` declarations, ABI-type
