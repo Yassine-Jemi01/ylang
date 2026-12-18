@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 REPO_URL="https://github.com/Yassine-Jemi01/ylang.git"
-RELEASE_TAG="v2.4.0"
+RELEASE_REF="main"
 SHARED_DIR="/usr/local/src/ylang-2.4.0"
 PREFIX="/usr/local"
 
@@ -75,13 +75,13 @@ sudo install -d -m 0755 /usr/local/src
 
 if sudo test -d "$SHARED_DIR/.git"; then
   say "Updating existing YLang checkout"
-  sudo git -C "$SHARED_DIR" fetch --tags --quiet
-  sudo git -C "$SHARED_DIR" checkout --quiet "$RELEASE_TAG"
+  sudo git -C "$SHARED_DIR" fetch --quiet origin "$RELEASE_REF"
+  sudo git -C "$SHARED_DIR" checkout --quiet --detach FETCH_HEAD
 else
   if sudo test -e "$SHARED_DIR"; then
     die "$SHARED_DIR already exists and is not a Git checkout. Move it aside before installing."
   fi
-  sudo git clone --depth 1 --branch "$RELEASE_TAG" "$REPO_URL" "$SHARED_DIR"
+  sudo git clone --depth 1 --branch "$RELEASE_REF" "$REPO_URL" "$SHARED_DIR"
 fi
 
 say "Building and installing YLang compiler plus standard library"
