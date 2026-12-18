@@ -75,7 +75,7 @@ On macOS, use Homebrew GNU Make (`gmake`) instead of the system BSD Make.
 
 ## Install
 
-On Linux, the interactive installer detects supported editors and lets you choose VS Code, VSCodium/Code - OSS, Vim, or Neovim. It installs the stable compiler and editor integration for existing local users and future accounts created from `/etc/skel`.
+On Linux, the interactive installer detects supported editors and lets you choose VS Code, VSCodium/Code - OSS, Vim, or Neovim. It installs the stable compiler and configures editor support for existing local users. Vim and Neovim runtime packages are also prepared for future accounts created from `/etc/skel`.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
