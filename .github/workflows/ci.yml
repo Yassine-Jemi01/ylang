@@ -55,6 +55,8 @@ jobs:
             echo "cc=${{ matrix.compiler }}" >> "$GITHUB_OUTPUT"
             echo "make=make" >> "$GITHUB_OUTPUT"
           fi
+      - name: Validate unified Linux/macOS installer syntax
+        run: bash -n install.sh
       - name: Verify generated C runtime template
         run: make check-runtime-template
       - name: Build compiler
