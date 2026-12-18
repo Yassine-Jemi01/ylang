@@ -6,26 +6,28 @@ This extension registers the `.yl` file extension as YLang and provides syntax h
 
 ## Included
 
-- YLang 2.2 highlighting for `struct` and `enum` declarations, enum variants, exhaustive `match` arms, named `from ... import ...` imports, typed variables and struct fields, built-in namespaces, functions, operators, arrays, scientific-notation numbers, strings, f-strings, and both `//` and `/* ... */` comments.
+- YLang syntax highlighting for declarations, structs, enums, match arms, imports, functions, operators, arrays, strings, f-strings, and comments.
 - Matching brackets, automatic closing pairs, comment toggling, and basic indentation.
-- The exact official YLang wordmarks used by the repository README, with matching light and dark variants.
-- A default Code Runner executor for `.yl` files: compile with YLang, then run the generated executable.
-- Syntax and semantic diagnostics from the real `ylang check` compiler command, including current array/type diagnostics, diagnostic codes, full explanations, and actionable compiler hints in diagnostic details.
-- Checks on open, while editing, and on save. Checks use a temporary copy of the current editor buffer, so unsaved edits are checked too. For saved files in writable directories, the temporary source is created beside the file so relative imports continue to resolve.
+- Official light and dark YLang wordmarks.
+- A default Code Runner executor for `.yl` files.
+- Syntax and semantic diagnostics from `ylang check`, including diagnostic codes and compiler hints.
+- Checks on open, while editing, and on save.
 
-## Quick install (Linux)
+## Quick install (Linux — all users)
 
-The easiest way is to run the installer from a terminal. It supports both VS Code and VSCodium, builds the compiler, installs the YLang editor support, and installs Code Runner and Error Lens:
+The unified installer detects supported editors, asks which one you use, and registers YLang support for existing local accounts and future accounts created from `/etc/skel`. The compiler and editor integration files are shared under `/usr/local`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/editors/vscode/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
 ```
 
-The installer asks before replacing an existing local checkout, installs the compiler to `~/.local/bin/ylang`, and links the extension into the editor's extension directory. Ensure `~/.local/bin` is on your `PATH`. Restart the editor after installation.
+Supported integrations: Visual Studio Code, VSCodium/Code - OSS, and Neovim. Choose one detected editor or install into all detected editors.
+
+The installer requires sudo to install the shared compiler and register editor support for all local users. It installs the stable YLang 2.4.0 release. Restart your editor after installation.
 
 ## Manual install
 
-If you prefer not to use the script, clone the repository and build the compiler:
+Build from source:
 
 ```sh
 git clone https://github.com/Yassine-Jemi01/ylang.git
@@ -34,49 +36,21 @@ make
 make test
 ```
 
-Then run `editors/vscode/install.sh` from the repository root.
-
-## Debugging (2.4 CLI integration)
-
-On Linux with GDB or macOS with LLDB, use **YLang: Debug Current File** from the Command Palette. The extension saves the active `.yl` file and opens the native debugger in the integrated terminal using the compiler's `debug` command.
-
-This is the promoted terminal-based debugger workflow for the documented 2.4 subset, not a complete Debug Adapter Protocol implementation. Breakpoints, stepping, call stack and variable inspection are provided by GDB/LLDB; some names may be generated C names. Interactive debug integration is not implemented on Windows yet.
-
-Build the compiler with debug command support, install GDB (Linux) or LLDB (macOS), and set `ylang.compilerPath` if VS Code cannot find your compiler.
-
-## Diagnostic details
-
-The Problems panel keeps inline messages compact. Hover over a diagnostic to read the compiler's full explanation and the `= help:` suggestion. Unknown or newly added diagnostic codes fall back to the compiler message, and unparsed compiler failures are logged to the YLang output channel rather than silently discarded.
+From the repository root, run `bash install.sh` and choose your editor in the menu.
 
 ## Configure the compiler path
 
-VS Code started from the desktop may not inherit the PATH configured in fish. Open **Preferences: Open User Settings (JSON)** and add the compiler path under the top-level settings object. For the build in this repository:
+The extension defaults to `ylang`. The unified installer installs it at `/usr/local/bin/ylang`, which is available to all users. If you use a custom compiler build, set `ylang.compilerPath` to its absolute path in your editor settings.
 
-```json
-"ylang.compilerPath": "/home/yssn/Documents/ylang-1.0/build/ylang"
-```
+## Debugging
 
-If you installed YLang to `~/.local/bin/ylang`, use that absolute path instead.
+On Linux with GDB or macOS with LLDB, use **YLang: Debug Current File** from the Command Palette. This is the terminal-based debugger integration for the documented 2.4 subset, not a complete Debug Adapter Protocol implementation.
 
-The checker runs `ylang check` and maps compiler errors/warnings to VS Code's Problems panel and source underlines. Run **YLang: Check Current File** from the Command Palette to request a check manually. Use **YLang: Show Output** to inspect compiler startup or checker logs.
+## Tests
 
-## Test the diagnostic parser
-
-No npm install is required. Run the diagnostic parser and YLang 2.2 syntax-grammar regression tests with Node.js:
+Run the extension regression tests:
 
 ```sh
 cd editors/vscode
 npm test
 ```
-
-## Run programs with Code Runner
-
-Save a `.yl` file and invoke **Run Code** (default shortcut: `Ctrl+Alt+N`). The configured executor compiles the source and runs the output executable in the same directory.
-
-## Official branding assets
-
-- `assets/ylang-logo-light.svg` and `assets/ylang-logo-dark.svg` are the same two canonical logo files referenced by the repository README.
-
-## File icon note
-
-The extension provides the official YLang mark through VS Code's language-icon contribution. Third-party file icon themes may override this mapping. The separate local theme installer, `editors/vscode/install-catppuccin-icon.sh`, can add the YLang icon to a locally installed Catppuccin Mocha icon theme.
