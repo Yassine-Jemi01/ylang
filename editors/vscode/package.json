@@ -83,7 +83,7 @@
         "ylang.compilerPath": {
           "type": "string",
           "default": "ylang",
-          "description": "Path to the YLang compiler executable. Use an absolute path if VS Code cannot find it in PATH."
+          "description": "Path to the YLang compiler executable. The extension searches PATH and common install locations automatically; set an absolute path only when using a custom compiler location."
         },
         "ylang.checkOnOpen": {
           "type": "boolean",
