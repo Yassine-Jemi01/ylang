@@ -9,7 +9,7 @@ PREFIX="/usr/local"
 say() { printf '\n[YLang] %s\n' "$*"; }
 die() { printf '\n[YLang] ERROR: %s\n' "$*" >&2; exit 1; }
 
-for cmd in git make sudo; do
+for cmd in git make sudo getent; do
   command -v "$cmd" >/dev/null 2>&1 || die "Required command not found: $cmd"
 done
 
@@ -24,18 +24,21 @@ add_editor() {
 }
 
 if command -v code >/dev/null 2>&1; then
-  add_editor "Visual Studio Code" "vscode" "code"
+  add_editor "Visual Studio Code" "vscode" "$(command -v code)"
 fi
 if command -v codium >/dev/null 2>&1; then
-  add_editor "VSCodium" "vscodium" "codium"
+  add_editor "VSCodium" "vscodium" "$(command -v codium)"
 elif command -v code-oss >/dev/null 2>&1; then
-  add_editor "Code - OSS" "vscodium" "code-oss"
+  add_editor "Code - OSS" "vscodium" "$(command -v code-oss)"
 fi
 if command -v nvim >/dev/null 2>&1; then
-  add_editor "Neovim" "nvim" "nvim"
+  add_editor "Neovim" "nvim" "$(command -v nvim)"
+fi
+if command -v vim >/dev/null 2>&1; then
+  add_editor "Vim" "vim" "$(command -v vim)"
 fi
 
-(( ${#EDITOR_LABELS[@]} > 0 )) || die "No supported editor CLI found. Install VS Code, VSCodium, or Neovim, then rerun."
+(( ${#EDITOR_LABELS[@]} > 0 )) || die "No supported editor CLI found. Install VS Code, VSCodium, Neovim, or Vim, then rerun."
 
 say "YLang 2.4.0 Mango — editor setup"
 printf 'Detected editors:\n'
@@ -55,7 +58,19 @@ while true; do
   printf 'Please enter a listed number or a.\n'
 done
 
-say "Installing the shared YLang 2.4.0 compiler and editor files for all local users."
+declare -a TARGET_EDITORS=()
+if [[ "$selected" == "all" ]]; then
+  TARGET_EDITORS=("${EDITOR_KEYS[@]}")
+else
+  TARGET_EDITORS=("${EDITOR_KEYS[$selected]}")
+fi
+
+NEEDS_VSCODE=0
+for key in "${TARGET_EDITORS[@]}"; do
+  [[ "$key" == "vscode" || "$key" == "vscodium" ]] && NEEDS_VSCODE=1
+done
+
+say "Installing the shared YLang 2.4.0 compiler and editor files."
 sudo install -d -m 0755 /usr/local/src
 
 if sudo test -d "$SHARED_DIR/.git"; then
@@ -72,15 +87,30 @@ fi
 say "Building and installing YLang compiler plus standard library"
 sudo make -C "$SHARED_DIR" install PREFIX="$PREFIX"
 
-EXT_VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$SHARED_DIR/editors/vscode/package.json" | head -n 1)"
-[[ -n "$EXT_VERSION" ]] || die "Could not read the VS Code extension version from package.json."
-EXT_ID="yassine-jemi01.ylang-language-support-$EXT_VERSION"
+EXT_VERSION=""
+VSIX_PATH=""
+if (( NEEDS_VSCODE )); then
+  command -v npx >/dev/null 2>&1 || die "Node.js/npm (npx) is required to package the VS Code extension."
+  EXT_VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$SHARED_DIR/editors/vscode/package.json" | head -n 1)"
+  [[ -n "$EXT_VERSION" ]] || die "Could not read the VS Code extension version from package.json."
+  VSIX_PATH="$(mktemp "/tmp/ylang-language-support-${EXT_VERSION}.XXXXXX.vsix")"
+  rm -f "$VSIX_PATH"
+  say "Packaging VS Code extension $EXT_VERSION"
+  npx --yes @vscode/vsce package --out "$VSIX_PATH" --cwd "$SHARED_DIR/editors/vscode"
+  [[ -s "$VSIX_PATH" ]] || die "VSIX packaging did not create the expected file."
+fi
 
 register_vscode_user() {
-  local home="$1" ext_root="$2"
-  sudo install -d -m 0755 "$home/$ext_root"
-  sudo find "$home/$ext_root" -mindepth 1 -maxdepth 1 -name 'yassine-jemi01.ylang-language-support-*' ! -name "$EXT_ID" -exec rm -rf -- {} +
-  sudo ln -sfn "$SHARED_DIR/editors/vscode" "$home/$ext_root/$EXT_ID"
+  local home="$1" username="$2" cli="$3" ext_root="$4"
+  local group
+  group="$(id -gn "$username")"
+  sudo install -d -o "$username" -g "$group" -m 0755 "$home/$ext_root"
+  say "Installing VS Code extension for $username using $cli"
+  sudo -u "$username" env HOME="$home" "$cli" --extensions-dir "$home/$ext_root" --install-extension "$VSIX_PATH" --force
+  if ! sudo -u "$username" env HOME="$home" "$cli" --extensions-dir "$home/$ext_root" --list-extensions --show-versions | grep -Fqi "yassine-jemi01.ylang-language-support@$EXT_VERSION"; then
+    die "VS Code did not register YLang extension $EXT_VERSION for $username."
+  fi
+  sudo find "$home/$ext_root" -mindepth 1 -maxdepth 1 -type d -name 'yassine-jemi01.ylang-language-support-*' ! -name "yassine-jemi01.ylang-language-support-$EXT_VERSION" -exec rm -rf -- {} +
 }
 
 register_nvim_user() {
@@ -89,47 +119,56 @@ register_nvim_user() {
   sudo ln -sfn "$SHARED_DIR/editors/nvim" "$home/.local/share/nvim/site/pack/ylang/start/ylang"
 }
 
-install_for_home() {
+register_vim_user() {
   local home="$1"
+  sudo install -d -m 0755 "$home/.vim/pack/ylang/start"
+  sudo ln -sfn "$SHARED_DIR/editors/vim" "$home/.vim/pack/ylang/start/ylang"
+}
+
+install_for_home() {
+  local home="$1" username="$2"
   case "$editor_key" in
-    vscode) register_vscode_user "$home" ".vscode/extensions" ;;
-    vscodium) register_vscode_user "$home" ".vscode-oss/extensions" ;;
+    vscode) register_vscode_user "$home" "$username" "$editor_cli" ".vscode/extensions" ;;
+    vscodium) register_vscode_user "$home" "$username" "$editor_cli" ".vscode-oss/extensions" ;;
     nvim) register_nvim_user "$home" ;;
+    vim) register_vim_user "$home" ;;
   esac
 }
 
-declare -a TARGET_EDITORS=()
-if [[ "$selected" == "all" ]]; then
-  TARGET_EDITORS=("${EDITOR_KEYS[@]}")
-else
-  TARGET_EDITORS=("${EDITOR_KEYS[$selected]}")
-fi
-
 for editor_key in "${TARGET_EDITORS[@]}"; do
+  editor_cli=""
+  for i in "${!EDITOR_KEYS[@]}"; do
+    if [[ "${EDITOR_KEYS[$i]}" == "$editor_key" ]]; then
+      editor_cli="${EDITOR_CLIS[$i]}"
+      break
+    fi
+  done
   say "Registering YLang support for $editor_key"
   while IFS=: read -r username _ uid gid _ home _; do
     [[ -n "$home" && "$home" == /* && -d "$home" ]] || continue
     (( uid >= 1000 )) || continue
     [[ "$home" == /root ]] && continue
-    install_for_home "$home"
+    install_for_home "$home" "$username"
   done < <(getent passwd)
-  install_for_home "$HOME"
 
-  # New accounts inherit the shared extension/plugin link from /etc/skel.
-  if [[ "$editor_key" == "vscode" ]]; then
-    sudo install -d -m 0755 /etc/skel/.vscode/extensions
-    sudo ln -sfn "$SHARED_DIR/editors/vscode" "/etc/skel/.vscode/extensions/$EXT_ID"
-  elif [[ "$editor_key" == "vscodium" ]]; then
-    sudo install -d -m 0755 /etc/skel/.vscode-oss/extensions
-    sudo ln -sfn "$SHARED_DIR/editors/vscode" "/etc/skel/.vscode-oss/extensions/$EXT_ID"
-  elif [[ "$editor_key" == "nvim" ]]; then
+  current_user="$(id -un)"
+  install_for_home "$HOME" "$current_user"
+
+  if [[ "$editor_key" == "nvim" ]]; then
     sudo install -d -m 0755 /etc/skel/.local/share/nvim/site/pack/ylang/start
     sudo ln -sfn "$SHARED_DIR/editors/nvim" /etc/skel/.local/share/nvim/site/pack/ylang/start/ylang
+  elif [[ "$editor_key" == "vim" ]]; then
+    sudo install -d -m 0755 /etc/skel/.vim/pack/ylang/start
+    sudo ln -sfn "$SHARED_DIR/editors/vim" /etc/skel/.vim/pack/ylang/start/ylang
   fi
 done
+
+[[ -z "$VSIX_PATH" ]] || rm -f "$VSIX_PATH"
 
 say "Installation complete."
 printf 'Compiler: %s/bin/ylang (shared by all users)\n' "$PREFIX"
 printf 'Shared files: %s\n' "$SHARED_DIR"
-printf 'VS Code extension version: %s\n' "$EXT_VERSION"
-printf 'Restart the selected editor. Existing users and new accounts using /etc/skel have been registered.\n'
+if (( NEEDS_VSCODE )); then
+  printf 'VS Code extension version: %s (installed and verified per existing user)\n' "$EXT_VERSION"
+fi
+printf 'Restart the selected editor. Vim and Neovim support is linked for existing users and new accounts using /etc/skel.\n'
