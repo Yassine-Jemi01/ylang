@@ -1,8 +1,10 @@
 # YLang 2.4.0 — Stabilization and release gate
 
+> **Historical release record:** YLang 2.4.0 was subsequently published as the stable release on 18 December 2026. This file preserves the stabilization checklist and evidence snapshot from the release process; unchecked boxes below describe items that were open in that snapshot and must not be read as the current release status. The shipped contract is defined by [CHANGELOG-2.4.0.md](CHANGELOG-2.4.0.md) and the [GitHub release](https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0).
+
 **Feature scope frozen:** 17 December 2026. YLang 2.4 is now in its stabilization phase. Work is focused on bug fixes, edge-case coverage, platform reliability, YSPM, YLanglings, and documentation. This checklist tracks the remaining implementation, validation, and publication gates; freezing the feature scope does not itself make 2.4 a stable release.
 
-YLang 2.4 must not be published as stable while any required feature is partial, unsupported on a promised target, or dependent on unverified backend behavior.
+At the time this checklist was created, YLang 2.4 was not eligible for publication while required features were partial, unsupported on a promised target, or dependent on unverified backend behavior. The release outcome is recorded in the historical note above.
 
 Each area must end in one of two states: **Promoted** (implementation, semantics, tests, documentation, packaging, and supported-platform behavior are complete and reviewed) or **Removed/deferred** (removed from the 2.4 release surface, claims corrected, and scheduled for a later release). Deleting the word experimental is not completion.
 
@@ -16,7 +18,7 @@ The broader [capability roadmap](ROADMAP-2.4.md), [design decisions](YLANG-2.4-D
 - Test optional dependencies both present and absent, clean builds, installation, and real execution—not only syntax checking.
 - Update the specification, feature guide, CLI/help, README, website/book, examples, package metadata, and changelog together.
 - Remove stale experimental/partial/not-implemented claims only after acceptance tests pass.
-- Preserve stable 2.3 compatibility.
+- Preserve the 2.3 source compatibility contract while adding 2.4 syntax.
 
 ## Inventory and acceptance gates
 
