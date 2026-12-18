@@ -40,7 +40,7 @@ From the repository root, run `bash install.sh` and choose your editor in the me
 
 ## Configure the compiler path
 
-The extension defaults to `ylang`. The unified installer installs it at `/usr/local/bin/ylang`, which is available to all users. If you use a custom compiler build, set `ylang.compilerPath` to its absolute path in your editor settings.
+The extension searches the editor process `PATH` and common installation locations (`~/.local/bin`, `/usr/local/bin`, and Homebrew's `/opt/homebrew/bin`) when `ylang.compilerPath` is left as `ylang`. The unified installer installs the compiler at `/usr/local/bin/ylang`, which is discovered automatically even when VS Code was launched without the expected shell `PATH`. If you use a custom compiler location, set `ylang.compilerPath` to its absolute path in your editor settings. The extension also provides autocomplete and signature help for the built-in `terminal.*` input/output API.
 
 ## Debugging
 
