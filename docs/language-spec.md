@@ -38,7 +38,7 @@ The release includes the following implemented feature families. Each has a deli
 
 - **Types and expressions:** `int`, `float`, `bool`, `char`, Unicode-scalar `chr`, `string`, `byte`, fixed-width `i8/i16/i32/i64/u8/u16/u32/u64`, explicit checked conversions, f-strings, Unicode escapes, short-circuit logic, bitwise operators and shifts.
 - **Control flow:** `if/else`, `loop()`, `while`, C-style `for`, `break`, `continue`, C-like `switch`, unit enums and exhaustive `match`.
-- **Aggregates:** fixed-size arrays, non-owning structs, owning structs with bounded `owned_string` fields, non-owning tuples, and the move-only C-backend `Array<int>` subset.
+- **Aggregates:** fixed-size arrays, non-owning structs, owning structs with bounded `owned_string` fields, non-owning tuples, and the move-only C-backend Array<int> subset.
 - **Memory:** `owned_string` move/cleanup, conservative lexical `&T` / `&mut T` borrowing, and typed raw `*T` / `*mut T` pointers whose dereference/write/offset operations require `unsafe`.
 - **Modules and native integration:** local and `std.*` imports, partial import-only C ABI FFI, explicit linker flags, and a source-level standard library.
 - **Runtime libraries:** math, random, strings, files, JSON, HTTP requests/tasks/streaming, binary I/O and buffers, terminal/ANSI/TUI, optional SDL2 GUI/Game2D, and optional SDL2_mixer Voice.
@@ -68,20 +68,25 @@ Statements end with `;`, blocks use `{` and `}`, and comments use `//` through t
 
 ## 3. Variables and constants
 
+YLang 2.4 local declarations put the name before the type. Bindings are immutable unless declared with `mut`; compile-time constants use `const`.
+
 ```ylang
-let int age;
-let int score = 100;
-let string name = "YLang";
-let bool enabled = true;
-let const int LIMIT = 100;
+let age: int = 16;
+mut score: int = 100;
+let name: string = "YLang";
+let enabled: bool = true;
+const LIMIT: int = 100;
 ```
 
-- Mutable declaration: `let type name;` or `let type name = expression;`.
-- Constant declaration: `let const type name = expression;`. Constants must be initialized and cannot be reassigned.
-- A local variable must be assigned on every path before it is read. The checker rejects a read it cannot prove initialized.
+- `let name: Type = expression;` declares an immutable local.
+- `mut name: Type = expression;` declares a mutable local. `let mut name: Type = expression;` is also accepted.
+- `const NAME: Type = expression;` declares an immutable compile-time constant and must be initialized.
+- Local declarations require explicit types; local type inference is not provided.
+- A local must be initialized on every path before it is read.
 - Global variables without explicit initializers receive a type-appropriate zero/empty default. Explicit initialization is preferred.
 - A declaration can shadow a name in an outer block, but duplicate names within one scope are errors.
 - Assignment is a statement, not a general nested expression.
+- The legacy `let Type name` and `let const Type NAME` spellings remain accepted for source migration, but new code should use the 2.4 forms above.
 
 ## 4. Types
 
@@ -113,12 +118,12 @@ Unit enums are supported as named, distinct types:
 ```yl
 enum Direction { North, East, South, West }
 
-function is_east(Direction direction) -> bool {
+fn bool is_east(direction: Direction) {
     return direction == Direction.East;
 }
 
-function main() -> int {
-    let Direction facing = Direction.North;
+fn int main() {
+    let facing: Direction = Direction.North;
     if (is_east(Direction.East)) { print("east"); }
     if (facing == Direction.North) { print("north"); }
     return 0;
@@ -225,7 +230,7 @@ fn int main() {
 - Tuples can be passed to and returned from functions, stored in fixed-size arrays, and passed through fixed-size array parameters.
 - Element assignment is allowed only when the tuple is rooted in a named mutable binding. A tuple rooted in an immutable binding cannot be modified.
 - Tuple literals evaluate side-effecting elements from left to right, exactly once. Structural equality is supported when all elements are comparable: scalar values, strings, enums, raw pointers, or nested comparable tuples.
-- Ownership is deliberately bounded: tuples containing borrowed values or values with owned storage (including `owned_string` and `Array<int>`) are rejected before code generation. This avoids pretending aggregate move/drop glue exists. Use tuples only with non-owning elements; destructuring and aggregate ownership are not implemented.
+- Ownership is deliberately bounded: tuples containing borrowed values or values with owned storage (including `owned_string` and Array<int>) are rejected before code generation. This avoids pretending aggregate move/drop glue exists. Use tuples only with non-owning elements; destructuring and aggregate ownership are not implemented.
 - Tuples use the C backend and are not part of the stable 2.3 compatibility contract.
 
 ## 5. Literals and strings
@@ -302,7 +307,7 @@ YLang supports fixed-size arrays with an explicit element type and an initialize
 ```ylang
 let int scores[] = [10, 20, 30];
 
-function main() -> int {
+fn int main() {
     scores[1] = 42;
     print(scores[0], scores[1], scores[2]);
     return 0;
@@ -317,21 +322,21 @@ function main() -> int {
 
 ## Owned dynamic arrays — initial C-backend subset
 
-YLang 2.4.0 includes an initial owned `Array<int>` type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
+YLang 2.4.0 includes an initial owned Array<int> type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
 
-    fn `Array<int>` make_values() {
-        mut values: `Array<int>` = array.new(2);
+    fn Array<int> make_values() {
+        mut values: Array<int> = array.new(2);
         array.push(values, 10);
         array.push(values, 20);
         return move(values);
     }
 
-    fn int sum_values(values: `Array<int>`) {
+    fn int sum_values(values: Array<int>) {
         return array.get(values, 0) + array.get(values, 1);
     }
 
     fn int main() {
-        mut values: `Array<int>` = make_values();
+        mut values: Array<int> = make_values();
         print(array.length(values));
         print(array.get(values, 0));
         print(array.set(values, 1, 25));
@@ -343,7 +348,7 @@ YLang 2.4.0 includes an initial owned `Array<int>` type. This is a deliberately 
 
 The current operations are:
 
-- array.new(initial_capacity) creates an empty `Array<int>`. Capacity must be between zero and 16,777,216; invalid capacity or initial allocation failure terminates with runtime status 70.
+- array.new(initial_capacity) creates an empty Array<int>. Capacity must be between zero and 16,777,216; invalid capacity or initial allocation failure terminates with runtime status 70.
 - array.push(owner, value) appends one int. It returns false if the maximum length is reached or growth allocation fails.
 - array.get(owner, index) returns an element. Invalid handles and negative or out-of-range indices terminate with status 70.
 - array.set(owner, index, value) replaces an existing element and returns true; invalid handles or indices terminate with status 70.
@@ -351,7 +356,7 @@ The current operations are:
 - array.length(owner) returns the current element count.
 - array.free(owner) releases the array and consumes the named owner.
 
-`Array<int>` is supported by the C backend. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
+Array<int> is supported by the C backend. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
 
 Dynamic arrays are move-only. Do not copy an owner with an ordinary initializer, pass it by value from a named binding, or return a named binding directly. Use move(values) to transfer ownership into another binding, a function parameter, or a function return. A function parameter owns the received handle and releases it when the function exits unless ownership is moved onward. Local owners are released at lexical-scope exit; array.free releases early and makes the binding unavailable.
 
@@ -364,13 +369,14 @@ This is a deliberately partial 2.4 C-backend feature, not generic array support.
 YLang includes byte-oriented string helpers and a line reader for simple command-line programs:
 
 ```ylang
-let string name = io.read_line();
-let string greeting = string.concat("Hello, ", name);
-print(greeting);
-print(string.length(name));
-print(string.contains(name, "lang"));
-print(string.starts_with(name, "Y"));
-print(string.ends_with(name, "n"));
+fn int main() {
+    let name: owned_string = terminal.read_line("Name: ");
+    print("Hello", name);
+    print(string.length(name));
+    return 0;
+}
+
+For prompted command-line input, prefer the typed `terminal.read_line`, `terminal.read_int`, `terminal.read_float`, and `terminal.read_bool` functions described in [TERMINAL.md](TERMINAL.md). The lower-level `io.read_line()` function remains available when a prompt is not needed.
 ```
 
 - `string.length(value)` returns the number of bytes, not Unicode characters.
@@ -400,11 +406,14 @@ The C runtime exposes synchronous command-line helpers through `terminal.*`. `te
 The C backend supports the documented `owned_string` subset in YLang 2.4. Unlike legacy `string`, an `owned_string` local owns its tracked heap allocation and is released automatically when its scope ends. This addition is outside the stable 2.3.0 core compatibility contract and does not provide full Rust-style borrowing or lifetime checking.
 
 ```yl
-let string text = "YLang";
-let owned_string owner = string.own(text); // clones text into owned storage
-let owned_string next = owned_string.concat(owner, "!");
-let owned_string transferred = move(next); // next is unavailable until reinitialized
-print(owner, transferred);
+fn int main() {
+    let text: string = "YLang";
+    let owner: owned_string = string.own(text);
+    let next: owned_string = owned_string.concat(owner, "!");
+    let transferred: owned_string = move(next);
+    print(owner, transferred);
+    return 0;
+}
 ```
 
 Use `string.own(value)` to clone borrowed text into owned storage. `owned_string.concat`, `owned_string.replace`, `owned_string.upper`, `owned_string.lower`, `io.read_line_owned()`, and `io.read_file_owned(path)` produce owned strings. Use `move(name)` to transfer an owned string or an owning struct into another local, an owning function parameter, or an owned return value. A struct with owned fields transfers as one unit; copying it or moving an owned field out is rejected. A function that returns an owned value should return `move(name)` for a local binding. Implicit copying of an owned binding is rejected; use `string.own(value)` when a separate owned copy is required.
@@ -414,14 +423,14 @@ The compiler emits releases on normal scope exit and before `return`, `break`, a
 The unpromoted, narrow `borrowed_string` view can be used for function parameters that read text without taking ownership:
 
 ```yl
-function report(borrowed_string text) -> int {
+fn int report(text: borrowed_string) {
     print(text);
     print(string.length(text));
     return 0;
 }
 
-function main() -> int {
-    let owned_string message = string.own("hello");
+fn int main() {
+    let message: owned_string = string.own("hello");
     report(message); // message remains owned by main
     return 0;
 }
@@ -487,11 +496,11 @@ Conditions must be boolean. `loop()` repeats indefinitely until `break` executes
 ## 9. Functions
 
 ```ylang
-function add(int left, int right) -> int {
+fn int add(left: int, right: int) {
     return left + right;
 }
 
-function main() -> int {
+fn int main() {
     print(add(20, 22));
     return 0;
 }
@@ -506,7 +515,7 @@ A source file can import named functions or global variables from another `.yl` 
 ```ylang
 from "./system_data.yl" import system_data, system_prefix;
 
-function main() -> int {
+fn int main() {
     print(system_data(), system_prefix);
     return 0;
 }
@@ -562,7 +571,7 @@ The documented 2.4 binary I/O facilities are synchronous and supported by the C 
  
 ## 12. Unsupported features and implementation limits
 
-The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, general-purpose borrowing beyond the bounded local lexical `&T` / `&mut T` subset, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. Fixed-size arrays support indexed access; the separate move-only dynamic `Array<int>` API uses named `array.*` operations and does not support indexing syntax. The tested C-backend raw-pointer subset supports typed `*T` / `*mut T` for scalar/fixed-width, enum, non-owning struct/tuple, string-view, handle, and nested-pointer targets. Address creation is limited to named places and struct/tuple fields; pointers to owned storage and dynamic arrays are rejected. Dereference, write, and pointer offset require explicit `unsafe`; the compiler provides no automatic lifetime, provenance, bounds, alignment, or alias analysis. See [MEMORY-MODEL.md](MEMORY-MODEL.md) and [OWNERSHIP-AND-BORROWING.md](OWNERSHIP-AND-BORROWING.md) for exact limits. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
+The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, general-purpose borrowing beyond the bounded local lexical `&T` / `&mut T` subset, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. Fixed-size arrays support indexed access; the separate move-only dynamic Array<int> API uses named `array.*` operations and does not support indexing syntax. The tested C-backend raw-pointer subset supports typed `*T` / `*mut T` for scalar/fixed-width, enum, non-owning struct/tuple, string-view, handle, and nested-pointer targets. Address creation is limited to named places and struct/tuple fields; pointers to owned storage and dynamic arrays are rejected. Dereference, write, and pointer offset require explicit `unsafe`; the compiler provides no automatic lifetime, provenance, bounds, alignment, or alias analysis. See [MEMORY-MODEL.md](MEMORY-MODEL.md) and [OWNERSHIP-AND-BORROWING.md](OWNERSHIP-AND-BORROWING.md) for exact limits. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
 
 The compiler generates C, so native code inherits ordinary process privileges and is not sandboxed. Some formatted string values are stored until process exit; creating many such values in a long-running loop can increase memory consumption. YLang 2.4 includes a limited `owned_string` move/cleanup model and conservative lexical `&T` / `&mut T` reference checks, but does not provide general lifetime inference, non-lexical lifetimes, a complete borrow checker, or a garbage collector. Do not assume Rust-like memory-safety guarantees.
 
