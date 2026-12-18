@@ -1,6 +1,6 @@
 # Binary I/O
 
-YLang's experimental Binary I/O API operates on raw bytes without passing binary data through text strings. It includes fixed byte arrays, block transfers, endian-aware scalar access, and synchronous streaming handles.
+YLang 2.4.0's bounded C-backend Binary I/O API operates on raw bytes without passing binary data through text strings. It includes fixed byte arrays, block transfers, endian-aware scalar access, and synchronous streaming handles.
 
 ## Byte values and arrays
 
@@ -76,11 +76,11 @@ The API provides `io.read_u16_le/be(path, offset)`, `io.read_u32_le/be(path, off
 Streaming avoids loading an entire file into memory. Handles are integer IDs managed by the runtime.
 
 ```ylang
-function main() -> int {
-    let int input = io.stream_open_read("large.dat");
+fn int main() {
+    let input: int = io.stream_open_read("large.dat");
     if (input < 0) return 1;
 
-    let byte chunk[] = [byte(0), byte(0), byte(0), byte(0)];
+    let chunk: byte[] = [byte(0), byte(0), byte(0), byte(0)];
     let int count = io.stream_read(input, chunk);
     while (count > 0) {
         // Process chunk[0] through chunk[count - 1].
@@ -103,8 +103,8 @@ function main() -> int {
 
 ```ylang
 function main() -> int {
-    let string path = "header.bin";
-    let byte data[] = [byte(0x59), byte(0x4c), byte(0x41), byte(0x4e)];
+    let path: string = "header.bin";
+    let data: byte[] = [byte(0x59), byte(0x4c), byte(0x41), byte(0x4e)];
 
     if (io.write_bytes(path, 0, data) != 4) return 1;
     print(io.binary_size(path));
