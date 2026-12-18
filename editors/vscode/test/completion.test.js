@@ -88,6 +88,46 @@ assert.equal(
   "io completions should also work inside nested expressions"
 );
 
+const terminalCompletions = extension._provideIoCompletions(
+  documentWithLine("terminal."),
+  { line: 0, character: 9 }
+);
+assert.deepEqual(
+  terminalCompletions.map((item) => item.label),
+  [
+    "terminal.read_line(prompt?)",
+    "terminal.read_int(prompt?)",
+    "terminal.read_float(prompt?)",
+    "terminal.read_bool(prompt?)",
+    "terminal.write(text)",
+    "terminal.write_line(text)",
+    "terminal.clear()",
+    "terminal.is_interactive()"
+  ],
+  "the terminal namespace should expose the complete documented API"
+);
+assert.equal(
+  extension._provideIoCompletions(documentWithLine("terminal.read_i"), { line: 0, character: 14 }).length,
+  2,
+  "terminal completions should filter by the typed prefix"
+);
+
+const terminalReadHelp = extension._provideIoSignatureHelp(
+  documentWithLine('terminal.read_int("Age: "'),
+  { line: 0, character: 27 }
+);
+assert.equal(terminalReadHelp.signatures[0].label, "terminal.read_int(prompt?) → int");
+assert.equal(terminalReadHelp.signatures[0].parameters[0].label, "prompt?");
+assert.equal(terminalReadHelp.activeParameter, 0);
+
+const terminalWriteHelp = extension._provideIoSignatureHelp(
+  documentWithLine('terminal.write_line("Hello", '),
+  { line: 0, character: 29 }
+);
+assert.equal(terminalWriteHelp.signatures[0].label, "terminal.write_line(text) → bool");
+assert.equal(terminalWriteHelp.activeParameter, 0);
+
+
 const writeHelp = extension._provideIoSignatureHelp(
   documentWithLine('io.write_file_atomic("tasks.json", '),
   { line: 0, character: 34 }
