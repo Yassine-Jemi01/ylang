@@ -55,7 +55,7 @@ function main() -> int {
 ```ylang
 from "./text.yl" import trim, split;
 from std.math import sqrt, clamp;
-from std.string import trim as trim_text;
+from std.string import length as text_length;
 
 import std.math;
 import std.math as maths;
@@ -65,7 +65,7 @@ fn int main() {
     let a: float = math.sqrt(25.0);
     let b: float = maths.sqrt(81.0);
     let c: float = local_math.sqrt(16.0);
-    let cleaned: string = trim_text("  hello  ");
+    let cleaned: int = text_length("  hello  ");
     print(a, b, c, cleaned);
     return 0;
 }
@@ -86,4 +86,4 @@ fn int main() {
 
 ## استيراد دوال C عبر FFI
 
-يسمح التصريح `extern "C" fn int native_add(a: int, b: int);` باستدعاء دالة خارجية ذات C ABI دون جسم YLang. الأنواع المدعومة محدودة إلى `int` و`float` و`bool` و`char` و`byte`، ومعامل `string` المستعار طوال مدة الاستدعاء فقط، و`void` كنوع إرجاع. أضف مسارات ومكتبات الربط صراحة عبر `--link-dir PATH` و`--link-lib NAME`. الواجهة للاستيراد فقط؛ لا تدعم تصدير دوال YLang إلى C أو structs أو callbacks أو variadic functions. راجع [عقد FFI](../reference/FFI-SPEC.md).
+يسمح التصريح `extern "C" function native_add(int a, int b) -> int;` باستدعاء دالة خارجية ذات C ABI دون جسم YLang. الأنواع المدعومة محدودة إلى `int` و`float` و`bool` و`char` و`byte`، ومعامل `string` المستعار طوال مدة الاستدعاء فقط، و`void` كنوع إرجاع. أضف مسارات ومكتبات الربط صراحة عبر `--link-dir PATH` و`--link-lib NAME`. الواجهة للاستيراد فقط؛ لا تدعم تصدير دوال YLang إلى C أو structs أو callbacks أو variadic functions. راجع [عقد FFI](../reference/FFI-SPEC.md).
