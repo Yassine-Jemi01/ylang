@@ -65,9 +65,9 @@ Avoid adding a conversion merely to silence an error if it changes the meaning o
 
 ## Owned dynamic arrays in the 2.4 development branch
 
-The current 2.4 branch has an initial C-backend-only Array<int> implementation. It is move-only and intentionally supports only integer elements.
+The current 2.4 branch has an initial C-backend-only `Array<int>` implementation. It is move-only and intentionally supports only integer elements.
 
-    mut values: Array<int> = array.new(4);
+    mut values: `Array<int>` = array.new(4);
     array.push(values, 12);
     array.push(values, 24);
     print(array.length(values));
@@ -76,7 +76,7 @@ The current 2.4 branch has an initial C-backend-only Array<int> implementation. 
 
 Use move(values) when transferring ownership to another binding, function parameter, or return value. Local arrays are released at scope exit. push, set, and resize require a mut binding. get checks bounds and terminates with status 70 for an invalid index; resize zero-initializes newly added elements. See the Complete Language Specification for the exact operations and current limits.
 
-This is not generic Array<T> support. Array<float>, dynamic slices, nested dynamic arrays, array values in structs/tuples/globals, and array indexing with values[index] are not implemented. Use the C backend. The subset remains partial until the same-head regression and sanitizer gates pass.
+This is not generic `Array<T>` support. `Array<float>`, dynamic slices, nested dynamic arrays, array values in structs/tuples/globals, and array indexing with values[index] are not implemented. Use the C backend. The subset remains partial until the same-head regression and sanitizer gates pass.
 ## Not implemented in this release
 
 `Option<T>` and `Result<T, E>` have design notes but are not implemented language constructs in the release documented here. Refer to [Option and Result Design](reference/OPTION-RESULT-DESIGN.md) for the proposal; do not use them as current syntax or assume that their proposed behavior is available.
