@@ -79,6 +79,7 @@ EXT_ID="yassine-jemi01.ylang-language-support-$EXT_VERSION"
 register_vscode_user() {
   local home="$1" ext_root="$2"
   sudo install -d -m 0755 "$home/$ext_root"
+  sudo find "$home/$ext_root" -mindepth 1 -maxdepth 1 -name 'yassine-jemi01.ylang-language-support-*' ! -name "$EXT_ID" -exec rm -rf -- {} +
   sudo ln -sfn "$SHARED_DIR/editors/vscode" "$home/$ext_root/$EXT_ID"
 }
 
