@@ -18,16 +18,16 @@ fn int main() {
 }
 ```
 
-The prompt is printed and flushed before the program waits for a line. Each read is synchronous: the program waits until the user enters a line or input reaches EOF.
+The prompt is optional for all four input functions. When supplied, it is printed and flushed before the program waits for a line; when omitted, input is read without displaying a prompt. Each read is synchronous: the program waits until the user enters a line or input reaches EOF.
 
 ## Input functions
 
 | Function | Return type | Behavior |
 |---|---|---|
-| `terminal.read_line(prompt)` | `owned_string` | Read one line of text and remove its line ending. |
-| `terminal.read_int(prompt)` | `int` | Parse a signed 64-bit decimal integer. |
-| `terminal.read_float(prompt)` | `float` | Parse a finite floating-point value. |
-| `terminal.read_bool(prompt)` | `bool` | Accept `true`, `false`, `yes`, `no`, `1`, or `0`. |
+| `terminal.read_line()` / `terminal.read_line(prompt)` | `owned_string` | Read one line of text and remove its line ending. |
+| `terminal.read_int()` / `terminal.read_int(prompt)` | `int` | Parse a signed 64-bit decimal integer. |
+| `terminal.read_float()` / `terminal.read_float(prompt)` | `float` | Parse a finite floating-point value. |
+| `terminal.read_bool()` / `terminal.read_bool(prompt)` | `bool` | Accept `true`, `false`, `yes`, `no`, `1`, or `0`. |
 
 Use `read_line` when the answer is text. Use a typed reader when the answer must be numeric or boolean. Invalid numeric or boolean input terminates the program with a descriptive runtime error (status 70); integer overflow and non-finite floats are rejected. EOF in `read_line` returns an empty owned string, so check for an empty value if EOF matters to your program.
 
