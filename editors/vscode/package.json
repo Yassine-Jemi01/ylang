@@ -10,7 +10,7 @@
   "scripts": {
     "test": "node test/diagnostics.test.js && node test/syntax.test.js && node test/completion.test.js && node test/metadata.test.js"
   },
-  "version": "0.8.0",
+  "version": "0.8.1",
   "publisher": "yassine-jemi01",
   "license": "MIT",
   "categories": [
