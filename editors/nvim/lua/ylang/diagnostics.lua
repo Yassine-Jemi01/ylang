@@ -227,9 +227,29 @@ end
 
 local function compiler_executable()
   local configured = vim.g.ylang_compiler_path
-  if type(configured) == "string" and configured ~= "" then
+  if type(configured) == "string" and configured ~= "" and configured ~= "ylang" then
     return vim.fn.expand(configured)
   end
+
+  -- Prefer Neovim's resolved PATH entry, then check common installer prefixes.
+  local from_path = vim.fn.exepath("ylang")
+  if from_path ~= "" then
+    return from_path
+  end
+
+  local candidates = {
+    vim.fn.expand("~/.local/bin/ylang"),
+    "/usr/local/bin/ylang",
+    "/opt/homebrew/bin/ylang",
+    "/usr/bin/ylang",
+    "/bin/ylang",
+  }
+  for _, candidate in ipairs(candidates) do
+    if vim.fn.executable(candidate) == 1 then
+      return candidate
+    end
+  end
+
   return "ylang"
 end
 
@@ -389,6 +409,10 @@ end
 
 function M.parse_diagnostics(lines)
   return parse_diagnostics(lines)
+end
+
+function M.compiler_executable()
+  return compiler_executable()
 end
 
 function M.setup()
