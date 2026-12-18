@@ -7,12 +7,12 @@ The compiler uses explicit subcommands. Run `ylang help`, `ylang --help`, or `yl
 | Command | Purpose | Default output |
 |---|---|---|
 | `ylang check FILE.yl` | Parse and type-check a source file without invoking a native compiler. | Diagnostics only, plus a success line when valid |
-| `ylang build FILE.yl [-o PATH] [--cc gcc|clang]` | Generate C and compile it into a native executable. | `a.out` |
+| `ylang build FILE.yl [-o PATH] [--cc gcc|clang] [--link-dir DIR] [--link-lib NAME]` | Generate C and compile it into a native executable. | `a.out` |
 | `ylang debug FILE.yl [-o PATH] [--cc gcc|clang]` | Build with debug symbols, then launch GDB on Linux or LLDB on macOS. | `a.out` |
 | `ylang emit-c FILE.yl [-o PATH]` | Write generated C for inspection. | `build/ylang-generated.c` |
 | `ylang fix FILE.yl -o PATH` | Apply only high-confidence fixes to a separate output file. | Explicit path required |
 
-The `--cc` option is accepted only by `build` and `debug`; it selects GCC or Clang for the generated C program. Commands such as `check`, `emit-c`, and `fix` reject it instead of silently ignoring it. It does not select the compiler used to build YLang itself. The C backend is the only backend; generated C is compiled with GCC or Clang.
+The `--cc` option is accepted only by `build` and `debug`; it selects GCC or Clang for the generated C program. For programs that declare supported `extern "C"` imports, `build` also accepts `--link-dir DIR` and `--link-lib NAME` to pass an explicit native library search directory and library name to the linker. These options do not add FFI support for unsupported ABI types or exports. Commands such as `check`, `emit-c`, and `fix` reject it instead of silently ignoring it. It does not select the compiler used to build YLang itself. The C backend is the only backend; generated C is compiled with GCC or Clang.
 
 The CLI rejects empty or repeated `-o` options and repeated `--cc` options rather than silently choosing one. The `fix` command never overwrites the input implicitly. The current automatic-fix set is intentionally narrow; after it writes a file, run `ylang check` on that output.
 
@@ -27,7 +27,7 @@ The CLI rejects empty or repeated `-o` options and repeated `--cc` options rathe
 - `74`: writing or closing the output produced by `ylang fix` failed.
 - `check` and source-validation failures return a nonzero status. A native compiler's exit status is propagated when possible; signal termination is converted to a nonzero status.
 
-Detailed diagnostics are written to standard error. Successful `check`, C generation, assembly generation, and native builds print the output path or source checked. The exact wording may improve, but scripts should rely on the exit code and produced file rather than parsing prose.
+Detailed diagnostics are written to standard error. Successful `check`, C generation, and native builds print the output path or source checked. The exact wording may improve, but scripts should rely on the exit code and produced file rather than parsing prose.
 
 ## Examples
 
@@ -41,6 +41,7 @@ ylang -V
 ylang check hello.yl
 ylang build hello.yl -o hello
 ylang build hello.yl -o hello --cc clang
+ylang build ffi-example.yl -o ffi-example --link-dir ./lib --link-lib example
 ylang emit-c hello.yl -o build/hello.generated.c
 ylang fix typo.yl -o typo.fixed.yl
 ylang check typo.fixed.yl
