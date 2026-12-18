@@ -1454,10 +1454,21 @@ static void emit_expr(StringBuilder *sb, Expr *expr)
                 if (i) sb_append(sb, ", ");
                 Expr *arg = expr->as.call.args[i];
                 bool array_param = call_argument_is_array(expr, i);
+                bool borrowed_array_handle = i == 0U && expr->array_owner_is_reference;
                 if (sequence && !array_param) {
                     char suffix[32];
                     (void)snprintf(suffix, sizeof(suffix), "arg%zu", i);
-                    emit_temp_name(sb, expr, suffix);
+                    if (borrowed_array_handle) {
+                        sb_append(sb, "(*(");
+                        emit_temp_name(sb, expr, suffix);
+                        sb_append(sb, "))");
+                    } else {
+                        emit_temp_name(sb, expr, suffix);
+                    }
+                } else if (borrowed_array_handle) {
+                    sb_append(sb, "(*(");
+                    emit_expr(sb, arg);
+                    sb_append(sb, "))");
                 } else {
                     emit_expr(sb, arg);
                 }
