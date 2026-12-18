@@ -90,7 +90,7 @@ YLang 2.4 Mango
 - Alternate native backends; the C17 backend with GCC/Clang is the only supported code-generation path.
 - Full C ABI FFI export/header/security work ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), Option/Result and `?` ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), general Array<T>/slices/nested arrays and aggregate storage ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)). Further pointer-safety analysis, generic functions/types, traits, and `impl` remain deferred from the frozen 2.4 scope. Raw pointers remain explicitly unsafe and do not provide automatic lifetime, provenance, alignment, bounds, or alias analysis.
 - Physical SDL display/audio, HTTPS/codec streaming verification ([#143](https://github.com/Yassine-Jemi01/ylang/issues/143)).
-- Stable 2.4 release readiness until the release checklist and all CI gates pass.
+- Stable 2.4 release scope is limited to the promoted features and explicit deferrals documented above.
 
 See the [2.4 completion roadmap](ROADMAP-2.4.0.md) for the authoritative
 promotion/defer decisions and evidence requirements.
