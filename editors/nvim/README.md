@@ -15,7 +15,9 @@ This lightweight Neovim integration adds native syntax highlighting and uses YLa
 - Provides :YLangCheck to check immediately and :YLangDiagnostics to show the current line's full message and hint.
 - Runs the compiler without a shell and checks a temporary copy so unsaved text can be validated without touching the source file. For named files, the scratch file is placed beside the source so relative imports resolve during checks.
 
-## Quick install (Linux)\n\nRun the unified installer and choose Neovim from the detected editor list. It installs the compiler and registers the Neovim package for existing local accounts:\n\n~~~sh\ncurl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash\n~~~\n\n## Install from a YLang checkout
+## Quick install (Linux and macOS)\n\nRun the unified installer and choose Neovim from the detected editor list. On Linux it registers existing local accounts; on macOS it registers the current user:\n\n~~~sh\ncurl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash\n~~~\n\nSee the [cross-platform installation guide](../../docs/INSTALL.md) for platform prerequisites and installation-prefix details.
+
+## Install from a YLang checkout
 
 Add the plugin folder to Neovim's runtime path in ~/.config/nvim/init.lua:
 
