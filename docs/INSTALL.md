@@ -18,7 +18,7 @@ Requirements:
 - Git
 - GNU Make
 - A C17 compiler: GCC or Clang
-- `sudo` for the shared installation under `/usr/local`
+- `sudo` only when the selected installation prefix is not writable by the installing user
 - Node.js/npm only if installing the VS Code, VSCodium, or Code - OSS extension
 
 The default installation locations are:
