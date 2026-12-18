@@ -8,7 +8,7 @@ const root = path.join(__dirname, "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 assert.equal(manifest.publisher, "yassine-jemi01");
-assert.equal(manifest.version, "0.7.0");
+assert.equal(manifest.version, "0.8.0");
 assert.ok(manifest.engines.vscode, "the VS Code engine range must be declared");
 assert.ok(manifest.main && fs.existsSync(path.join(root, manifest.main)), "the extension entry point must exist");
 
