@@ -109,7 +109,7 @@ switch (choice) {
 المصفوفات ثابتة الحجم وتحتوي عناصر من النوع نفسه:
 
 ```ylang
-let scores: int[] = [10, 20, 30];
+let mut int scores[] = [10, 20, 30];
 print(scores[0]);
 ```
 
