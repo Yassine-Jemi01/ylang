@@ -107,8 +107,8 @@ assert.deepEqual(
   "the terminal namespace should expose the complete documented API"
 );
 assert.equal(
-  extension._provideIoCompletions(documentWithLine("terminal.read_i"), { line: 0, character: 14 }).length,
-  2,
+  extension._provideIoCompletions(documentWithLine("terminal.read_i"), { line: 0, character: 15 }).length,
+  1,
   "terminal completions should filter by the typed prefix"
 );
 
