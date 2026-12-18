@@ -1,43 +1,45 @@
 # std.terminal — Terminal input and output
 
-YLang provides a small synchronous terminal API through the built-in `terminal.*` namespace. It is intended for command-line applications and does not require an external package.
+YLang provides synchronous, line-oriented terminal input and output through the built-in `terminal.*` namespace. It is the standard way to read user input in a command-line program. There is no Python-style `input(...)` expression or C++-style `cin` stream in the language.
 
-## Example
+## Complete example
 
-```yl
-function main() -> int {
-    let owned_string name = terminal.read_line("Name: ");
+```ylang
+fn int main() {
+    let name: owned_string = terminal.read_line("Name: ");
     terminal.write_line(f"Hello, {name}");
 
-    let int age = terminal.read_int("Age: ");
-    let float score = terminal.read_float("Score: ");
-    let bool confirmed = terminal.read_bool("Continue? (yes/no): ");
+    let age: int = terminal.read_int("Age: ");
+    let score: float = terminal.read_float("Score: ");
+    let confirmed: bool = terminal.read_bool("Continue? (yes/no): ");
 
     print(age, score, confirmed);
     return 0;
 }
 ```
 
-## API
+The prompt is printed and flushed before the program waits for a line. Each read is synchronous: the program waits until the user enters a line or input reaches EOF.
 
-| Function | Return | Behavior |
+## Input functions
+
+| Function | Return type | Behavior |
 |---|---|---|
-| `terminal.read_line(prompt)` | `owned_string` | Print an optional prompt, flush stdout, and read one line from stdin |
-| `terminal.read_int(prompt)` | `int` | Read and parse a signed 64-bit decimal integer |
-| `terminal.read_float(prompt)` | `float` | Read and parse a finite floating-point value |
-| `terminal.read_bool(prompt)` | `bool` | Accept `true`, `false`, `yes`, `no`, `1`, or `0` |
-| `terminal.write(text)` | `bool` | Write text without a newline and flush stdout |
-| `terminal.write_line(text)` | `bool` | Write text followed by a newline and flush stdout |
-| `terminal.clear()` | `bool` | Emit the ANSI clear-screen and home-cursor sequence |
-| `terminal.is_interactive()` | `bool` | Check whether stdin is attached to a terminal |
+| `terminal.read_line(prompt)` | `owned_string` | Read one line of text and remove its line ending. |
+| `terminal.read_int(prompt)` | `int` | Parse a signed 64-bit decimal integer. |
+| `terminal.read_float(prompt)` | `float` | Parse a finite floating-point value. |
+| `terminal.read_bool(prompt)` | `bool` | Accept `true`, `false`, `yes`, `no`, `1`, or `0`. |
 
-## Behavior and limits
+Use `read_line` when the answer is text. Use a typed reader when the answer must be numeric or boolean. Invalid numeric or boolean input terminates the program with a descriptive runtime error (status 70); integer overflow and non-finite floats are rejected. EOF in `read_line` returns an empty owned string, so check for an empty value if EOF matters to your program.
 
-- Input is line-oriented and synchronous. `read_line` removes the line ending and supports arbitrarily long lines subject to available memory.
-- EOF in `read_line` returns an empty string, matching the existing `io.read_line` behavior.
-- Invalid numeric or boolean input terminates the program with a descriptive runtime error (status 70). Integer overflow and non-finite floats are rejected.
-- Prompts are written to stdout and flushed before waiting for input.
-- `is_interactive` checks stdin; redirected input and pipes return false.
-- `clear` emits ANSI escape sequences. It does not attempt terminal capability detection.
-- The `terminal.*` API is line-oriented. Use [std.ansi](ANSI.md) for composable ANSI sequences without initializing TUI. Use the separate [std.tui runtime](../stdlib/tui/README.md) for raw key events, terminal dimensions, raw-mode lifecycle, and interactive screen control.
-- The C backend is supported.
+## Output and terminal state
+
+| Function | Return type | Behavior |
+|---|---|---|
+| `terminal.write(text)` | `bool` | Write text without a newline and flush stdout. |
+| `terminal.write_line(text)` | `bool` | Write text followed by a newline and flush stdout. |
+| `terminal.clear()` | `bool` | Emit the ANSI clear-screen and home-cursor sequence. |
+| `terminal.is_interactive()` | `bool` | Check whether stdin is attached to a terminal. |
+
+`terminal.*` is line-oriented. It does not read individual key presses, switch the terminal to raw mode, or provide password-masked input. Use [std.ansi](ANSI.md) to compose ANSI sequences, or the separate [std.tui runtime](../stdlib/tui/README.md) for raw-key input, terminal dimensions, and interactive screen control.
+
+The C backend is supported. No external YLang package is required for these terminal functions.
