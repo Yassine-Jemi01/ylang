@@ -23,7 +23,7 @@ fn int main() {
     let float a = math.sqrt(25.0);
     let float b = maths.sqrt(81.0);
     let float c = local_math.sqrt(16.0);
-    let int text_size = text_length("YLang");
+    let text_size: int = text_length("YLang");
     print(a, b, c, text_size);
     return 0;
 }
