@@ -236,7 +236,7 @@ function ArabicHome() {
           <div className="container">
             <div className="section-heading">
               <p className="eyebrow"><span className="eyebrow-mark" /> 2.3 / إصدار سابق</p>
-              <h2>ما الذي يقدمه الإصدار 2.4.0؟</h2>
+              <h2>ما الذي قدمه الإصدار السابق 2.3.0؟</h2>
               <p>يضم الإصدار ميزات موثقة، مع توضيح الحدود التجريبية لكل امتداد قبل استخدامه.</p>
             </div>
             <div className="feature-grid preview-grid arabic-release-grid">
