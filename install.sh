@@ -113,7 +113,7 @@ register_vscode_user() {
   if ! sudo -u "$username" env HOME="$home" "$cli" --extensions-dir "$home/$ext_root" --list-extensions --show-versions | grep -Fqi "yassine-jemi01.ylang-language-support@$EXT_VERSION"; then
     die "VS Code did not register YLang extension $EXT_VERSION for $username."
   fi
-  sudo find "$home/$ext_root" -mindepth 1 -maxdepth 1 -type d -name 'yassine-jemi01.ylang-language-support-*' ! -name "yassine-jemi01.ylang-language-support-$EXT_VERSION" -exec rm -rf -- {} +
+  sudo find "$home/$ext_root" -mindepth 1 -maxdepth 1 \\( -type d -o -type l \\) -name 'yassine-jemi01.ylang-language-support-*' ! -name "yassine-jemi01.ylang-language-support-$EXT_VERSION" -exec rm -rf -- {} +
 }
 
 register_nvim_user() {
