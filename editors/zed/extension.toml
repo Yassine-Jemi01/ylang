@@ -1,12 +1,12 @@
 id = "ylang"
 name = "YLang"
-version = "0.2.0"
+version = "0.3.0"
 schema_version = 1
 authors = ["Yassine Jemi"]
-description = "YLang syntax highlighting and language intelligence."
+description = "YLang syntax highlighting and language intelligence for YLang 2.4."
 repository = "https://github.com/Yassine-Jemi01/ylang"
 lib = "ylang_zed_extension"
 
 [grammars.ylang]
 repository = "https://github.com/Yassine-Jemi01/ylang"
-rev = "239c1bc892a9db1df6e85caef1f8b4d09618a7a7"
+rev = "564e1c90013f424dfa26a77f494fdb95858afe25"
