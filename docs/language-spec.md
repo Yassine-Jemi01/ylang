@@ -1,6 +1,52 @@
-# YLang Core Language Specification — stable core (2.3.0)
+# YLang 2.4.0 — Complete Language Specification
 
-This document defines the stable core language contract as of YLang 2.3.0. Named imports, structs, enums, GUI/Game2D APIs, native Windows support, and YSPM packaging are documented separately from that core contract. Some documented subsets are promoted for the unreleased 2.4 development scope; they do not change stable 2.3 compatibility. Syntax not listed here is not part of the stable core contract.
+This is the language reference for **YLang 2.4 Mango (2.4.0)**, the current stable release. It describes the implemented language and compiler contract, including bounded features that are explicitly limited to the C17 backend. The older 2.3 declaration and function spellings remain accepted for source migration, but new code should use the 2.4 syntax shown below. A proposal, RFC, or roadmap item is not implemented merely because it appears in the repository.
+
+## Version baseline and modern syntax
+
+YLang 2.4 uses return-type-first function declarations, name-first parameter annotations, immutable-by-default bindings, and explicit mutability:
+
+```ylang
+const LIMIT: int = 100;
+
+fn int add(left: int, right: int) {
+    return left + right;
+}
+
+fn int main() {
+    let start: int = 40;
+    mut answer: int = add(start, 2);
+    answer = answer + 1;
+
+    if (answer < LIMIT) {
+        print("YLang 2.4:", answer);
+    }
+    return 0;
+}
+```
+
+- `fn ReturnType name(parameter: Type, ...)` declares a function. Use `void` for a function with no return value.
+- `let name: Type = value;` declares an immutable local. `mut name: Type = value;` and `let mut name: Type = value;` declare mutable locals.
+- `const NAME: Type = constant_expression;` declares an immutable compile-time constant.
+- Local declarations require explicit types; local type inference is not provided.
+- The legacy `function name(Type value) -> Type`, `let Type name`, and `let const Type NAME` spellings remain accepted for migration compatibility. They are legacy forms, not the recommended 2.4 style.
+- Statements end with semicolons; blocks use braces; comments use `//` or non-nested `/* ... */`.
+
+## YLang 2.4 feature map
+
+The release includes the following implemented feature families. Each has a deliberately bounded contract; the linked reference chapters document the restrictions.
+
+- **Types and expressions:** `int`, `float`, `bool`, `char`, Unicode-scalar `chr`, `string`, `byte`, fixed-width `i8/i16/i32/i64/u8/u16/u32/u64`, explicit checked conversions, f-strings, Unicode escapes, short-circuit logic, bitwise operators and shifts.
+- **Control flow:** `if/else`, `loop()`, `while`, C-style `for`, `break`, `continue`, C-like `switch`, unit enums and exhaustive `match`.
+- **Aggregates:** fixed-size arrays, non-owning structs, owning structs with bounded `owned_string` fields, non-owning tuples, and the move-only C-backend `Array<int>` subset.
+- **Memory:** `owned_string` move/cleanup, conservative lexical `&T` / `&mut T` borrowing, and typed raw `*T` / `*mut T` pointers whose dereference/write/offset operations require `unsafe`.
+- **Modules and native integration:** local and `std.*` imports, partial import-only C ABI FFI, explicit linker flags, and a source-level standard library.
+- **Runtime libraries:** math, random, strings, files, JSON, HTTP requests/tasks/streaming, binary I/O and buffers, terminal/ANSI/TUI, optional SDL2 GUI/Game2D, and optional SDL2_mixer Voice.
+- **Tooling:** C17 code generation through GCC/Clang, source-aware GDB/LLDB debugger wrapper, compiler diagnostics and limited automatic typo fix, editor integrations, YLanglings, and YSPM Linux packaging.
+
+The C17 backend is the only supported code-generation backend. Optional native dependencies and platform-specific support are not implied by syntax acceptance. YLang is not a sandbox and does not claim Rust-level memory safety.
+
+For exact feature boundaries, see [the 2.4.0 changelog](CHANGELOG-2.4.0.md), [release scope](ROADMAP-2.4.0.md), [ownership contract](OWNERSHIP-AND-BORROWING.md), [module-system reference](MODULE-SYSTEM-SPEC.md), [FFI reference](FFI-SPEC.md), [binary I/O guide](online-book/src/binary-io.md), [HTTP reference](HTTP.md), [JSON reference](JSON.md), and [YSPM guide](YSPM.md).
 
 ## Explicit conversions
 
@@ -83,9 +129,9 @@ Declare an enum before using its type. Refer to variants with `EnumName.Variant`
 
 The C-like `switch (value) { case CONSTANT: ... break; default: ... }` statement supports `int`, `byte`, `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, and declared unit-enum selectors. `u64`, `bool`, floating-point, `char`, and `chr` selectors are not supported. Integer case labels must be compile-time integer constant expressions representable by the selector type; enum case labels must be variants of exactly the selector's enum. Duplicate values and duplicate `default` labels are errors. The selector expression is evaluated exactly once. Every arm is an independent scope and the compiler inserts an exit after each arm, so there is no implicit fallthrough. `break;` exits the nearest loop or switch; `continue;` still requires and targets the nearest enclosing loop. `default` is optional, so an unmatched value simply executes no arm. Unlike exhaustive enum `match`, `switch` does not prove that every value is covered.`
 
-## YLang 2.4 development additions
+## Additional YLang 2.4.0 syntax and type features
 
-The following syntax is being developed for 2.4 and is not part of the 2.3 stable-core compatibility contract.
+The following syntax is part of YLang 2.4.0. It extends the previous 2.3 compatibility contract; legacy 2.3 syntax remains accepted during migration.
 
 ### Function declaration syntax
 
