@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/ylang-logo-light.svg">
-    <img src="assets/ylang-logo-dark.svg" alt="YLang" width="300">
-  </picture>
+  <img src="assets/ylang-mark.svg" alt="YLang mark" width="112">
 </p>
 
 # YLang support for Zed
