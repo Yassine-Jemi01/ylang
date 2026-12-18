@@ -5,12 +5,12 @@ YLang's current enum milestone supports **unit enums**: named alternatives with 
 ```yl
 enum Direction { North, East, South, West }
 
-function is_east(Direction direction) -> bool {
+fn bool is_east(direction: Direction) {
     return direction == Direction.East;
 }
 
-function main() -> int {
-    let Direction facing = Direction.North;
+fn int main() {
+    let facing: Direction = Direction.North;
     match (facing) {
         Direction.North -> { print("north"); }
         Direction.East -> { print("east"); }
