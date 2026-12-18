@@ -72,6 +72,7 @@ Borrow lifetimes currently end at the lexical scope of the reference binding; no
 - Replacing an `owned_string` through `&mut owned_string` releases the previous value before storing the new owner; copying a borrowed view into an owner is rejected.
 - Replacing an `Array<int>` through `&mut Array<int>` releases the previous handle before installing the replacement. The replacement must be a fresh array or an explicit `move(name)`; copying another array binding is rejected.
 - Mutating or freeing an `Array<int>` while any reference to its owner is live is rejected.
+- `array.get` and `array.length` accept `&Array<int>` and `&mut Array<int>` parameters as read-only access to the borrowed handle. `array.push`, `array.set`, `array.resize`, and `array.free` still require the owning `Array<int>` binding.
 - Reinitializing a moved binding restores its initialized/owned state.
 - Owners are destroyed exactly once on normal scope exit, return, break, and continue.
 - Return-value transfer happens before cleanup of the returning function's other locals.
