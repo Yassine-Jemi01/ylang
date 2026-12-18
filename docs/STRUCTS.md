@@ -8,11 +8,11 @@ struct Point {
     int y;
 }
 
-function shift(Point p, int dx) -> Point {
+fn Point shift(p: Point, dx: int) {
     return Point(p.x + dx, p.y);
 }
 
-function main() -> int {
+fn int main() {
     let Point p = shift(Point(2, 7), 3);
     print(p.x, ",", p.y);
     return 0;
@@ -29,13 +29,13 @@ struct User {
     int id;
 }
 
-function make_user() -> User {
-    let owned_string name = string.own("Ada");
+fn User make_user() {
+    let name: owned_string = string.own("Ada");
     return User(move(name), 42);
 }
 
-function main() -> int {
-    let User user = make_user();
+fn int main() {
+    let user: User = make_user();
     print(user.id, user.name);
     return 0;
 }
