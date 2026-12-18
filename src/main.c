@@ -9,7 +9,7 @@
 #include <string.h>
 
 #ifndef YLANG_VERSION
-#define YLANG_VERSION "2.3.0"
+#define YLANG_VERSION "2.4.0"
 #endif
 
 static int set_environment(const char *name, const char *value)
