@@ -6,9 +6,28 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{c,h}]
+[*.{c,h,cc,cpp,cxx,hpp}]
 indent_style = space
 indent_size = 4
 
+[*.{py,js,ts,lua}]
+indent_style = space
+indent_size = 4
+
+[*.{json,jsonc,toml,yaml,yml}]
+indent_style = space
+indent_size = 2
+
+[*.{yl,rs}]
+indent_style = space
+indent_size = 4
+
+[*.{md,mdx}]
+trim_trailing_whitespace = false
+
 [Makefile]
 indent_style = tab
+
+[*.{sh,bash}]
+indent_style = space
+indent_size = 4
