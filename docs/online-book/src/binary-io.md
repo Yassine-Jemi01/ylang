@@ -81,7 +81,7 @@ fn int main() {
     if (input < 0) return 1;
 
     let mut byte chunk[] = [byte(0), byte(0), byte(0), byte(0)];
-    let count: int = io.stream_read(input, chunk);
+    mut count: int = io.stream_read(input, chunk);
     while (count > 0) {
         // Process chunk[0] through chunk[count - 1].
         count = io.stream_read(input, chunk);
