@@ -15,15 +15,15 @@ This extension registers the `.yl` file extension as YLang and provides syntax h
 
 ## Quick install (Linux — all users)
 
-The unified installer detects supported editors, asks which one you use, and registers YLang support for existing local accounts and future accounts created from `/etc/skel`. The compiler and editor integration files are shared under `/usr/local`.
+The unified installer detects supported editors and asks which ones to configure. It builds the current VSIX from the checked-out source and installs it through each user's editor CLI, then verifies the registered extension version. The compiler and editor runtime files are shared under `/usr/local`.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
 ```
 
-Supported integrations: Visual Studio Code, VSCodium/Code - OSS, and Neovim. Choose one detected editor or install into all detected editors.
+Supported integrations: Visual Studio Code, VSCodium/Code - OSS, Vim, and Neovim. Choose one detected editor or install into all detected editors.
 
-The installer requires sudo to install the shared compiler and register editor support for all local users. It installs the stable YLang 2.4.0 release. Restart your editor after installation.
+The installer requires sudo to install the shared compiler and configure existing local accounts. Vim and Neovim runtime packages are also prepared for new accounts through `/etc/skel`. It installs the stable YLang 2.4.0 release. Restart your editor after installation.
 
 ## Manual install
 
