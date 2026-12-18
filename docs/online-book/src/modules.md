@@ -85,7 +85,7 @@ A source module can import selected names, rename an imported name, or bind an e
 ```ylang
 from "./text.yl" import trim, split;
 from std.math import sqrt, clamp;
-from std.string import trim as trim_text;
+from std.string import length as text_length;
 
 import std.math;
 import std.math as maths;
@@ -95,7 +95,7 @@ fn int main() {
     let a: float = math.sqrt(25.0);
     let b: float = maths.sqrt(81.0);
     let c: float = local_math.sqrt(16.0);
-    let cleaned: string = trim_text("  hello  ");
+    let cleaned: int = text_length("  hello  ");
     print(a, b, c, cleaned);
     return 0;
 }
@@ -116,4 +116,4 @@ The module system is not a package registry: it does not download dependencies, 
 
 ## C ABI imports
 
-A declaration such as `extern "C" fn int native_add(a: int, b: int);` declares an external C ABI function with no YLang body. The supported FFI v1 types are limited to `int`, `float`, `bool`, `char`, `byte`, `string` arguments, and `void` return; `string` is borrowed for the call and is argument-only. Link native libraries explicitly with `--link-dir PATH` and `--link-lib NAME` on the build command. The interface is import-only: C exports, generated headers, structs, callbacks, variadics, and Rust-native types are not supported. See the [FFI contract](reference/FFI-SPEC.md).
+A declaration such as `extern "C" function native_add(int a, int b) -> int;` declares an external C ABI function with no YLang body. The supported FFI v1 types are limited to `int`, `float`, `bool`, `char`, `byte`, `string` arguments, and `void` return; `string` is borrowed for the call and is argument-only. Link native libraries explicitly with `--link-dir PATH` and `--link-lib NAME` on the build command. The interface is import-only: C exports, generated headers, structs, callbacks, variadics, and Rust-native types are not supported. See the [FFI contract](reference/FFI-SPEC.md).
