@@ -35,7 +35,7 @@ if command -v nvim >/dev/null 2>&1; then
   add_editor "Neovim" "nvim" "nvim"
 fi
 
-(("${#EDITOR_LABELS[@]}")) || die "No supported editor CLI found. Install VS Code, VSCodium, or Neovim, then rerun."
+(( ${#EDITOR_LABELS[@]} > 0 )) || die "No supported editor CLI found. Install VS Code, VSCodium, or Neovim, then rerun."
 
 say "YLang 2.4.0 Mango — editor setup"
 printf 'Detected editors:\n'
