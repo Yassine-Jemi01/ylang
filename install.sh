@@ -128,6 +128,7 @@ if (( NEEDS_VSCODE )); then
   EXT_VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$SHARED_DIR/editors/vscode/package.json" | head -n 1)"
   [[ -n "$EXT_VERSION" ]] || die "Could not read the VS Code extension version from package.json."
   VSIX_PATH="$(mktemp "${TMPDIR:-/tmp}/ylang-language-support-${EXT_VERSION}.XXXXXX.vsix")"
+  rm -f "$VSIX_PATH"
   say "Packaging VS Code extension $EXT_VERSION"
   (cd "$SHARED_DIR/editors/vscode" && npx --yes @vscode/vsce package --out "$VSIX_PATH")
   [[ -s "$VSIX_PATH" ]] || die "VSIX packaging did not create the expected file."
