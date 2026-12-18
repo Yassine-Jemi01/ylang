@@ -362,14 +362,15 @@ jobs:
         run: YSPM_BIN="$GITHUB_WORKSPACE/tools/yspm-source/build/yspm" bash packaging/yspm/build-package.sh
       - name: Verify package and attach as workflow artifact
         run: |
+          VERSION="$(tr -d '\r\n' < VERSION)"
           package_path="$(find build/ylang-yspm -name '*.yspkg' -type f -print -quit)"
           test -n "$package_path"
           tar -tzf "$package_path" | grep -Fxq "metadata.json"
           tar -tzf "$package_path" | grep -Fxq "root/usr/bin/ylang"
           tar -tzf "$package_path" | grep -Fxq "root/usr/share/ylang/stdlib/game2d.yl"
-          tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/CHANGELOG-2.3.0.md"
-          tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/ROADMAP-2.3.0.md"
-          tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/RELEASE-CHECKLIST-2.3.0.md"
+          tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/CHANGELOG-${VERSION}.md"
+          tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/ROADMAP-${VERSION}.md"
+          tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/RELEASE-CHECKLIST-${VERSION}.md"
           tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/POST-RELEASE-CHECKLIST-2.3.0.md"
           tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/JSON.md"
           tar -tzf "$package_path" | grep -Fxq "root/usr/share/doc/ylang/HTTP-STREAMING.md"
