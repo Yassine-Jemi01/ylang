@@ -14,9 +14,9 @@
 
 YLang is a statically typed, compiled programming language written in C17. It compiles `.yl` source files to C, then uses GCC or Clang to produce native executables. The project focuses on readable syntax, explicit types, predictable behavior, useful compiler diagnostics, and a practical standard library.
 
-## YLang 2.4.0
+## YLang 2.4 Mango
 
-**YLang 2.4.0 is the latest stable release.** It expands the language and compiler while keeping the C17 backend and GCC/Clang toolchain as the supported native compilation path.
+**YLang 2.4 Mango (2.4.0) is the latest stable release.** It expands the language and compiler while keeping the C17 backend and GCC/Clang toolchain as the supported native compilation path.
 
 The release includes:
 
