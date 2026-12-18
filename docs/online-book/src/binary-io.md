@@ -80,7 +80,7 @@ fn int main() {
     let input: int = io.stream_open_read("large.dat");
     if (input < 0) return 1;
 
-    let chunk: byte[] = [byte(0), byte(0), byte(0), byte(0)];
+    let mut byte chunk[] = [byte(0), byte(0), byte(0), byte(0)];
     let int count = io.stream_read(input, chunk);
     while (count > 0) {
         // Process chunk[0] through chunk[count - 1].
@@ -104,7 +104,7 @@ fn int main() {
 ```ylang
 function main() -> int {
     let path: string = "header.bin";
-    let data: byte[] = [byte(0x59), byte(0x4c), byte(0x41), byte(0x4e)];
+    let mut byte data[] = [byte(0x59), byte(0x4c), byte(0x41), byte(0x4e)];
 
     if (io.write_bytes(path, 0, data) != 4) return 1;
     print(io.binary_size(path));
