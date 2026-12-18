@@ -26,7 +26,7 @@ The release includes:
 - A partial C ABI import path for supported C declarations and compatible libraries.
 - Standard-library modules for strings, files, JSON, HTTP, binary I/O, terminal UI, random values, and more.
 - Optional SDL2-based GUI, Game2D, and Voice runtimes.
-- VS Code, Neovim, and Zed editor integrations, plus YLanglings learning exercises.
+- VS Code, Vim, Neovim, and Zed editor integrations, plus YLanglings learning exercises.
 - Native build and test workflows for Linux, macOS, and Windows, with platform-specific limitations documented.
 
 Some language and runtime features are deliberately limited subsets. In particular, YLang does not provide a complete borrow checker, general-purpose generics, traits, a complete lifetime system, or full platform parity. Optional runtimes may require platform-specific dependencies.
@@ -75,7 +75,7 @@ On macOS, use Homebrew GNU Make (`gmake`) instead of the system BSD Make.
 
 ## Install
 
-On Linux, the interactive installer detects supported editors and lets you choose VS Code, VSCodium/Code - OSS, or Neovim. It installs the stable compiler and editor integration for existing local users and future accounts created from `/etc/skel`.
+On Linux, the interactive installer detects supported editors and lets you choose VS Code, VSCodium/Code - OSS, Vim, or Neovim. It installs the stable compiler and editor integration for existing local users and future accounts created from `/etc/skel`.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
@@ -88,7 +88,7 @@ The installer requires sudo for the shared installation under `/usr/local`.
 - **[YSPM](https://github.com/Yassine-Jemi01/yspm)** — native Linux system package manager. YLang 2.4.0 is also published as a Linux x86-64 `.yspkg` package for compatible YSPM systems; see the [packaging guide](docs/YSPM.md).
 - **[YLanglings](tools/ylanglings/README.md)** — compiler-backed exercises for learning YLang. Install with `make install-ylanglings PREFIX="$HOME/.local"`.
 - **[Standard library](stdlib/)** — source modules shipped with the compiler.
-- **[Editor support](editors/)** — integrations and setup instructions for VS Code, Neovim, and Zed.
+- **[Editor support](editors/)** — integrations and setup instructions for VS Code, Vim, Neovim, and Zed.
 
 ## Documentation
 
