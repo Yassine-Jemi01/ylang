@@ -5,8 +5,8 @@
 ## قراءة مستند
 
 ```ylang
-function main() -> int {
-    let owned_string document = json.parse("{\"name\":\"YLang\",\"version\":23}");
+fn int main() {
+    let document: owned_string = json.parse("{\"name\":\"YLang\",\"version\":23}");
     print(json.get_string(document, "name"));
     print(json.get_int(document, "version"));
     return 0;
@@ -32,9 +32,9 @@ function main() -> int {
 
 إذا لم يوجد المفتاح، ترجع `json.get` و`json.at` نصاً فارغاً. أما Getters ذات النوع المحدد فتعيد القيمة الصفرية وتضبط `json.last_error()`. استخدم `json.has` قبل الوصول إلى خاصية اختيارية.
 
-## Builders غير القابلة للتعديل — تطوير 2.3
+## Builders غير القابلة للتعديل — YLang 2.4.0
 
-تضيف سلسلة 2.3 دوال بناء تعيد نص JSON جديداً، ولا تعدّل النص الأصلي:
+يتضمن YLang 2.4.0 دوال بناء تعيد نص JSON جديداً، ولا تعدّل النص الأصلي:
 
 - `json.object()` و`json.array()` لإنشاء حاوية فارغة.
 - `json.set(object, key, raw_value)` لإضافة خاصية أو استبدالها.
@@ -45,10 +45,10 @@ function main() -> int {
 
 ```ylang
 function main() -> int {
-    let owned_string empty = json.object();
-    let owned_string name = json.escape("Ada Lovelace");
-    let owned_string profile = json.set(empty, "name", name);
-    let owned_string complete = json.set(profile, "score", "42");
+    let empty: owned_string = json.object();
+    let name: owned_string = json.escape("Ada Lovelace");
+    let profile: owned_string = json.set(empty, "name", name);
+    let complete: owned_string = json.set(profile, "score", "42");
     print(complete);
     return 0;
 }
@@ -69,4 +69,4 @@ function main() -> int {
 - يُسمح بناتج حجمه 16 MiB بالضبط، ويُرفض ما يتجاوزه دون اقتطاع صامت.
 - العمليات متزامنة؛ لا تنفذ الشبكة أو قراءة الملفات بنفسها.
 
-أدوات Builders جزء من تطوير 2.3 وليست متاحة في تثبيت 2.2.0. راجع [مرجع JSON الإنجليزي](../reference/JSON.md) لكل التفاصيل.
+أدوات Builders جزء من الإصدار المستقر YLang 2.4.0. راجع [مرجع JSON الإنجليزي](../reference/JSON.md) لكل التفاصيل.
