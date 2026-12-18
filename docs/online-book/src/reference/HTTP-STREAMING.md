@@ -1,12 +1,12 @@
 # HTTP Streaming
 
-**Status: experimental in YLang 2.3.0; retained in the documented YLang 2.4 C-backend/libcurl pull-stream subset.** The implementation has explicit lifecycle, buffer, TLS, and platform limits and is not covered by the stable-core compatibility guarantee. The API is blocking and pull-based, not a general async runtime. Physical audio playback, codec availability, and external HTTPS/platform verification remain separate follow-ups in [issue #143](https://github.com/Yassine-Jemi01/ylang/issues/143). See the [2.4 completion roadmap](ROADMAP-2.4.0.md) and [security model](SECURITY.md).
+**Status: promoted for YLang 2.4 within the documented C-backend/libcurl pull-stream subset.** The implementation has explicit lifecycle, buffer, TLS, and platform limits and remains outside the stable 2.3 compatibility contract. The API is blocking and pull-based, not a general async runtime. Physical audio playback, codec availability, and external HTTPS/platform verification remain separate follow-ups in [issue #143](https://github.com/Yassine-Jemi01/ylang/issues/143). See the [2.4 completion roadmap](ROADMAP-2.4.0.md) and [security model](SECURITY.md).
 
 ## API
 
 ```yl
-function main() -> int {
-    let http_stream stream = http.stream_open(
+fn int main() {
+    let stream: http_stream = http.stream_open(
         "GET",
         "https://example.com/events",
         "",
@@ -14,7 +14,7 @@ function main() -> int {
     );
 
     while (!http.stream_done(stream)) {
-        let owned_string chunk = http.stream_read(stream, 16384);
+        let chunk: owned_string = http.stream_read(stream, 16384);
         if (string.length(chunk) > 0) {
             print(chunk);
         }
@@ -45,9 +45,9 @@ function main() -> int {
 The Voice runtime can take ownership of an HTTP stream and pass its bytes to SDL2_mixer through a custom forward-only SDL_RWops source:
 
 ```yl
-function main() -> int {
-    let owned_string url = terminal.read_line("HTTPS audio URL: ");
-    let http_stream stream = http.stream_open("GET", url, "", "");
+fn int main() {
+    let url: owned_string = terminal.read_line("HTTPS audio URL: ");
+    let stream: http_stream = http.stream_open("GET", url, "", "");
 
     if (!voice.play_stream(stream)) {
         print(voice.last_error());
