@@ -39,11 +39,40 @@ function cancelPending(document) {
   return state.revision;
 }
 
-function compilerExecutable(configured) {
-  if (configured.startsWith("~/")) {
-    return path.join(os.homedir(), configured.slice(2));
+function compilerExecutable(configured, envPath = process.env.PATH || "", home = os.homedir(), platform = process.platform) {
+  const expanded = configured.startsWith("~/")
+    ? path.join(home, configured.slice(2))
+    : configured;
+
+  // Explicit paths are authoritative. Only search fallback locations for the
+  // default command name, so a user's custom compiler choice is never ignored.
+  if (path.isAbsolute(expanded) || expanded.includes(path.sep)) return expanded;
+
+  const executableName = platform === "win32" && !/\\.exe$/i.test(expanded)
+    ? expanded + ".exe"
+    : expanded;
+  const searchDirectories = [
+    ...envPath.split(path.delimiter).filter(Boolean),
+    path.join(home, ".local", "bin"),
+    "/usr/local/bin",
+    "/opt/homebrew/bin",
+    "/usr/bin",
+    "/bin"
+  ];
+
+  for (const directory of [...new Set(searchDirectories)]) {
+    const candidate = path.join(directory, executableName);
+    try {
+      fs.accessSync(candidate, platform === "win32" ? fs.constants.F_OK : fs.constants.X_OK);
+      return candidate;
+    } catch (_) {
+      // Continue through PATH and standard installation locations.
+    }
   }
-  return configured;
+
+  // Let execFile produce the normal ENOENT path and the extension's
+  // actionable compiler-missing notification.
+  return expanded;
 }
 
 const SHORT_MESSAGES = {
@@ -590,6 +619,7 @@ function deactivate() {
 module.exports = {
   activate,
   deactivate,
+  _compilerExecutable: compilerExecutable,
   _parseDiagnostics: parseDiagnostics,
   _temporarySource: temporarySource,
   _cleanupTemporarySource: cleanupTemporarySource,
