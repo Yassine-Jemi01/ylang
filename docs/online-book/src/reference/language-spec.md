@@ -1,6 +1,52 @@
-# YLang Core Language Specification — stable core (2.3.0)
+# YLang 2.4.0 — Complete Language Specification
 
-This document defines the stable core language contract as of YLang 2.3.0. Named imports, structs, enums, GUI/Game2D APIs, native Windows support, and YSPM packaging are documented separately from that core contract. Some documented subsets are promoted for the unreleased 2.4 development scope; they do not change stable 2.3 compatibility. Syntax not listed here is not part of the stable core contract.
+This is the language reference for **YLang 2.4 Mango (2.4.0)**, the current stable release. It describes the implemented language and compiler contract, including bounded features that are explicitly limited to the C17 backend. The older 2.3 declaration and function spellings remain accepted for source migration, but new code should use the 2.4 syntax shown below. A proposal, RFC, or roadmap item is not implemented merely because it appears in the repository.
+
+## Version baseline and modern syntax
+
+YLang 2.4 uses return-type-first function declarations, name-first parameter annotations, immutable-by-default bindings, and explicit mutability:
+
+```ylang
+const LIMIT: int = 100;
+
+fn int add(left: int, right: int) {
+    return left + right;
+}
+
+fn int main() {
+    let start: int = 40;
+    mut answer: int = add(start, 2);
+    answer = answer + 1;
+
+    if (answer < LIMIT) {
+        print("YLang 2.4:", answer);
+    }
+    return 0;
+}
+```
+
+- `fn ReturnType name(parameter: Type, ...)` declares a function. Use `void` for a function with no return value.
+- `let name: Type = value;` declares an immutable local. `mut name: Type = value;` and `let mut name: Type = value;` declare mutable locals.
+- `const NAME: Type = constant_expression;` declares an immutable compile-time constant.
+- Local declarations require explicit types; local type inference is not provided.
+- The legacy `function name(Type value) -> Type`, `let Type name`, and `let const Type NAME` spellings remain accepted for migration compatibility. They are legacy forms, not the recommended 2.4 style.
+- Statements end with semicolons; blocks use braces; comments use `//` or non-nested `/* ... */`.
+
+## YLang 2.4 feature map
+
+The release includes the following implemented feature families. Each has a deliberately bounded contract; the linked reference chapters document the restrictions.
+
+- **Types and expressions:** `int`, `float`, `bool`, `char`, Unicode-scalar `chr`, `string`, `byte`, fixed-width `i8/i16/i32/i64/u8/u16/u32/u64`, explicit checked conversions, f-strings, Unicode escapes, short-circuit logic, bitwise operators and shifts.
+- **Control flow:** `if/else`, `loop()`, `while`, C-style `for`, `break`, `continue`, C-like `switch`, unit enums and exhaustive `match`.
+- **Aggregates:** fixed-size arrays, non-owning structs, owning structs with bounded `owned_string` fields, non-owning tuples, and the move-only C-backend Array<int> subset.
+- **Memory:** `owned_string` move/cleanup, conservative lexical `&T` / `&mut T` borrowing, and typed raw `*T` / `*mut T` pointers whose dereference/write/offset operations require `unsafe`.
+- **Modules and native integration:** local and `std.*` imports, partial import-only C ABI FFI, explicit linker flags, and a source-level standard library.
+- **Runtime libraries:** math, random, strings, files, JSON, HTTP requests/tasks/streaming, binary I/O and buffers, terminal/ANSI/TUI, optional SDL2 GUI/Game2D, and optional SDL2_mixer Voice.
+- **Tooling:** C17 code generation through GCC/Clang, source-aware GDB/LLDB debugger wrapper, compiler diagnostics and limited automatic typo fix, editor integrations, YLanglings, and YSPM Linux packaging.
+
+The C17 backend is the only supported code-generation backend. Optional native dependencies and platform-specific support are not implied by syntax acceptance. YLang is not a sandbox and does not claim Rust-level memory safety.
+
+For exact feature boundaries, see [the 2.4.0 changelog](CHANGELOG-2.4.0.md), [release scope](ROADMAP-2.4.0.md), [ownership contract](OWNERSHIP-AND-BORROWING.md), [module-system reference](MODULE-SYSTEM-SPEC.md), [FFI reference](FFI-SPEC.md), [binary I/O guide](https://github.com/Yassine-Jemi01/ylang/blob/main/binary-io.md), [HTTP reference](HTTP.md), [JSON reference](JSON.md), and [YSPM guide](YSPM.md).
 
 ## Explicit conversions
 
@@ -18,24 +64,29 @@ YLang is a compiled language. `ylang check` parses and performs semantic checks.
 
 ## 2. Source form and statements
 
-Statements end with `;`, blocks use `{` and `}`, and comments use `//` through the end of a line or `/* ... */` across lines. Block comments cannot be nested and must be closed. Keywords are lowercase and case-sensitive. Source files are text and embedded NUL bytes are rejected before lexing. Each source file passed to the CLI is compiled as one program. A program must define `function main() -> int` or `function main() -> void`, with no parameters.
+Statements end with `;`, blocks use `{` and `}`, and comments use `//` through the end of a line or `/* ... */` across lines. Block comments cannot be nested and must be closed. Keywords are lowercase and case-sensitive. Source files are text and embedded NUL bytes are rejected before lexing. Each source file passed to the CLI is compiled as one program. A program must define a parameterless entry point: `fn int main()` or `fn void main()`. The legacy `function main() -> int` and `function main() -> void` forms remain accepted.
 
 ## 3. Variables and constants
 
+YLang 2.4 local declarations put the name before the type. Bindings are immutable unless declared with `mut`; compile-time constants use `const`.
+
 ```ylang
-let int age;
-let int score = 100;
-let string name = "YLang";
-let bool enabled = true;
-let const int LIMIT = 100;
+let age: int = 16;
+mut score: int = 100;
+let name: string = "YLang";
+let enabled: bool = true;
+const LIMIT: int = 100;
 ```
 
-- Mutable declaration: `let type name;` or `let type name = expression;`.
-- Constant declaration: `let const type name = expression;`. Constants must be initialized and cannot be reassigned.
-- A local variable must be assigned on every path before it is read. The checker rejects a read it cannot prove initialized.
+- `let name: Type = expression;` declares an immutable local.
+- `mut name: Type = expression;` declares a mutable local. `let mut name: Type = expression;` is also accepted.
+- `const NAME: Type = expression;` declares an immutable compile-time constant and must be initialized.
+- Local declarations require explicit types; local type inference is not provided.
+- A local must be initialized on every path before it is read.
 - Global variables without explicit initializers receive a type-appropriate zero/empty default. Explicit initialization is preferred.
 - A declaration can shadow a name in an outer block, but duplicate names within one scope are errors.
 - Assignment is a statement, not a general nested expression.
+- The legacy `let Type name` and `let const Type NAME` spellings remain accepted for source migration, but new code should use the 2.4 forms above.
 
 ## 4. Types
 
@@ -45,6 +96,7 @@ let const int LIMIT = 100;
 | `float` | 64-bit floating-point value |
 | `bool` | `true` or `false` |
 | `char` | One byte; ASCII-oriented character value |
+| `chr` | Unicode scalar value (0–0x10FFFF, excluding surrogate code points); stored as `uint32_t` |
 | `byte` | Unsigned 8-bit integer (0–255); existing Binary I/O alias included in the 2.4 fixed-width type set |
 | `i8` | Signed 8-bit integer (-128–127) |
 | `i16` | Signed 16-bit integer (-32768–32767) |
@@ -66,12 +118,12 @@ Unit enums are supported as named, distinct types:
 ```yl
 enum Direction { North, East, South, West }
 
-function is_east(Direction direction) -> bool {
+fn bool is_east(direction: Direction) {
     return direction == Direction.East;
 }
 
-function main() -> int {
-    let Direction facing = Direction.North;
+fn int main() {
+    let facing: Direction = Direction.North;
     if (is_east(Direction.East)) { print("east"); }
     if (facing == Direction.North) { print("north"); }
     return 0;
@@ -82,9 +134,9 @@ Declare an enum before using its type. Refer to variants with `EnumName.Variant`
 
 The C-like `switch (value) { case CONSTANT: ... break; default: ... }` statement supports `int`, `byte`, `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, and declared unit-enum selectors. `u64`, `bool`, floating-point, `char`, and `chr` selectors are not supported. Integer case labels must be compile-time integer constant expressions representable by the selector type; enum case labels must be variants of exactly the selector's enum. Duplicate values and duplicate `default` labels are errors. The selector expression is evaluated exactly once. Every arm is an independent scope and the compiler inserts an exit after each arm, so there is no implicit fallthrough. `break;` exits the nearest loop or switch; `continue;` still requires and targets the nearest enclosing loop. `default` is optional, so an unmatched value simply executes no arm. Unlike exhaustive enum `match`, `switch` does not prove that every value is covered.`
 
-## YLang 2.4 development additions
+## Additional YLang 2.4.0 syntax and type features
 
-The following syntax is being developed for 2.4 and is not part of the 2.3 stable-core compatibility contract.
+The following syntax is part of YLang 2.4.0. It extends the previous 2.3 compatibility contract; legacy 2.3 syntax remains accepted during migration.
 
 ### Function declaration syntax
 
@@ -118,18 +170,32 @@ YLang 2.4 provides exact C-backed fixed-width integer types: `i8`, `i16`, `i32`,
 - Signed fixed-width arithmetic, division, modulo, unary negation, and shifts are checked and exit with status 70 on overflow or invalid shifts. Unsigned fixed-width arithmetic follows the same overflow/trap policy.
 - Shift counts must be in the range 0–63 for fixed-width values. Fixed-width bitwise complement, AND, OR, and XOR use matching types.
 - Use explicit constructors for checked conversion from `int` or another fixed-width integer: `i8(value)`, `i16(value)`, `i32(value)`, `i64(value)`, `u8(value)`, `u16(value)`, `u32(value)`, `u64(value)`, and `byte(value)`. Conversions check the complete source range at runtime: negative-to-unsigned and values too large for the destination trap instead of wrapping or truncating. Direct `u64` literals and initializers support the full unsigned 64-bit range, including `18446744073709551615`.
-- Fixed-width types are supported by the C backend.
+- Fixed-width integer types are supported by the C backend.
 
 ### Bitwise integer operators
 
 The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complement (`~`), left shift (`<<`), and right shift (`>>`). The `int` form requires `int` operands. Fixed-width forms require operands of the same fixed-width type; complement requires one integer operand and preserves its type. Mixing integer types, floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators. Shifts bind more tightly than comparisons and less tightly than addition/subtraction. Shift counts must be in the range 0–63; a negative count or count greater than 63 triggers a runtime error. Right shift is arithmetic and preserves the sign of negative values. 
 
 ```yl
-let int flags = 6 | 1 & 3; // 7
-let int masked = flags & 3; // 3
-let int changed = flags ^ 1;
-let int inverted = ~0; // -1
-let int shifted = flags << 2;
+let flags: int = 6 | 1 & 3; // 7
+let masked: int = flags & 3; // 3
+let changed: int = flags ^ 1;
+let inverted: int = ~0; // -1
+let shifted: int = flags << 2;
+```
+
+### Null raw pointers
+
+The `null` literal represents an empty raw pointer. It is valid when a typed raw-pointer context supplies the pointee type; it can be compared with a pointer using `==` or `!=`. A `*mut T` may be implicitly viewed as `*T` only for the exact same pointee type; the reverse conversion and conversions between different pointee types are rejected. Pointers may be passed to and returned from functions, but their lifetime and validity remain the programmer's responsibility. `null` is not a general nullable value and cannot initialize non-pointer types. Dereferencing, writing through, or offsetting a null pointer is trapped at runtime, including inside `unsafe`.
+
+```yl
+fn int main() {
+    let mut pointer: *int = null;
+    if (pointer == null) {
+        print("empty");
+    }
+    return 0;
+}
 ```
 
 ### Tuple values — bounded C-backend subset
@@ -164,23 +230,25 @@ fn int main() {
 - Tuples can be passed to and returned from functions, stored in fixed-size arrays, and passed through fixed-size array parameters.
 - Element assignment is allowed only when the tuple is rooted in a named mutable binding. A tuple rooted in an immutable binding cannot be modified.
 - Tuple literals evaluate side-effecting elements from left to right, exactly once. Structural equality is supported when all elements are comparable: scalar values, strings, enums, raw pointers, or nested comparable tuples.
-- Ownership is deliberately bounded: tuples containing borrowed values or values with owned storage (including `owned_string` and `Array<int>`) are rejected before code generation. This avoids pretending aggregate move/drop glue exists. Use tuples only with non-owning elements; destructuring and aggregate ownership are not implemented.
+- Ownership is deliberately bounded: tuples containing borrowed values or values with owned storage (including `owned_string` and Array<int>) are rejected before code generation. This avoids pretending aggregate move/drop glue exists. Use tuples only with non-owning elements; destructuring and aggregate ownership are not implemented.
 - Tuples use the C backend and are not part of the stable 2.3 compatibility contract.
 
 ## 5. Literals and strings
 
 ```ylang
 let int n = 42;
-let float ratio = 1.25;
-let bool ready = true;
-let char initial = 'Y';
-let string message = "Hello
+let ratio: float = 1.25;
+let ready: bool = true;
+let initial: char = 'Y';
+let message: string = "Hello
 ";
-let string greeting = f"Hello {message}";
+let greeting: string = f"Hello {message}";
 ```
 
 `char` is one byte, not a Unicode scalar. Integer literals support decimal notation and hexadecimal notation such as `0xFF`; floating-point literals support decimal notation and scientific notation such as `1e3` or `2.5e-4`. A string literal must be terminated. F-strings begin with `f"` and interpolate expressions inside `{}`. Supported interpolations include variables and operators. Function calls and assignments are not allowed inside interpolation expressions; compute the value in a preceding statement. Quoted string and character literals decode `
-Character literals must decode to exactly one byte and may contain zero. String literals and f-string text reject zero bytes (`\0` or `\x00`) because YLang strings are NUL-terminated; use the byte-buffer API for binary data. F-strings apply the other supported escapes to literal text. Literal braces can also be escaped with doubled braces (`{{` and `}}`).
+Character literals must decode to exactly one byte and may contain zero. String literals and f-string text reject zero bytes (`\0` or `\x00`) because YLang strings are NUL-terminated; use the byte-buffer API for binary data. Supported escapes include `\a`, `\b`, `\f`, `\n`, `\r`, `\t`, `\v`, `\e` (ESC), `\0`, escaped quotes, backslash, braces, slash, two-digit hexadecimal `\xNN`, and one-to-three-digit octal escapes. Unicode scalar escapes `\uNNNN` (four hexadecimal digits) and `\UNNNNNNNN` (eight hexadecimal digits) are also supported in quoted text and f-string literal segments; they are encoded as UTF-8. Surrogate values and values above U+10FFFF are rejected. Unknown escapes retain the existing compatibility behavior. F-strings apply the same escape decoding to literal text. Literal braces can also be escaped with doubled braces (`{{` and `}}`).
+
+Logical operators accept both the symbolic forms `&&`, `||`, and `!` and the word aliases `and`, `or`, and `not`. The symbolic forms are preferred in new code. `&&` binds more tightly than `||`; `!` is a unary operator. Both binary operators short-circuit.
 
 ## 6. Output
 
@@ -191,7 +259,7 @@ print("answer:", 42);
 print(f"Count: {n}");
 ```
 
-Supported printable values are `int`, `float`, `bool`, `char`, and `string`. `print` is a statement in this release.
+Supported printable values include `int`, the fixed-width integer types, `float`, `bool`, `char`, Unicode scalar `chr`, and `string`. `print` is a statement in this release.
 
 ## 7. Expressions and operators
 
@@ -234,12 +302,12 @@ for (let int i = 0; i < limit; i = i + 1) {
 
 ## Fixed-size arrays
 
-YLang supports fixed-size arrays with an explicit element type and an initializer. The length is inferred from the initializer. Arrays may be local or global, must contain at least one element, and all elements must have the same type.
+YLang supports fixed-size arrays with an explicit element type and an initializer. The length is inferred from the initializer. The current array declaration grammar retains the element-type-before-name form (for example, `let mut byte data[] = [...]`); the name-first `name: Type` form applies to scalar and supported aggregate local declarations, not to fixed-array declarators. Arrays may be local or global, must contain at least one element, and all elements must have the same type.
 
 ```ylang
 let int scores[] = [10, 20, 30];
 
-function main() -> int {
+fn int main() {
     scores[1] = 42;
     print(scores[0], scores[1], scores[2]);
     return 0;
@@ -254,7 +322,7 @@ function main() -> int {
 
 ## Owned dynamic arrays — initial C-backend subset
 
-The 2.4 development branch includes an initial owned Array<int> type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
+YLang 2.4.0 includes an initial owned Array<int> type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
 
     fn Array<int> make_values() {
         mut values: Array<int> = array.new(2);
@@ -292,22 +360,23 @@ Array<int> is supported by the C backend. The runtime currently permits at most 
 
 Dynamic arrays are move-only. Do not copy an owner with an ordinary initializer, pass it by value from a named binding, or return a named binding directly. Use move(values) to transfer ownership into another binding, a function parameter, or a function return. A function parameter owns the received handle and releases it when the function exits unless ownership is moved onward. Local owners are released at lexical-scope exit; array.free releases early and makes the binding unavailable.
 
-Operations that change array contents (push, set, and resize) require a mutable binding declared with mut. Reading and querying length do not. Dynamic-array globals, struct fields, tuple elements, non-int elements such as Array<float>, general slices, nested dynamic arrays, and indexing syntax such as values[index] are not implemented in this subset. Use the named array.* operations shown above.
+Operations that change array contents (push, set, and resize) require a mutable binding declared with mut. Reading and querying length do not. Dynamic-array globals, struct fields, tuple elements, non-int elements such as `Array<float>`, general slices, nested dynamic arrays, and indexing syntax such as values[index] are not implemented in this subset. Use the named array.* operations shown above.
 
-This subset is under active development and is not a stable 2.4 release promise until its GCC, Clang, sanitizer, ownership, and backend tests pass on the same release-candidate commit.
+This is a deliberately partial 2.4 C-backend feature, not generic array support. Its GCC, Clang, sanitizer, ownership, and backend tests must pass on the exact release-candidate commit.
 
 ## Standard string and input library
 
 YLang includes byte-oriented string helpers and a line reader for simple command-line programs:
 
 ```ylang
-let string name = io.read_line();
-let string greeting = string.concat("Hello, ", name);
-print(greeting);
-print(string.length(name));
-print(string.contains(name, "lang"));
-print(string.starts_with(name, "Y"));
-print(string.ends_with(name, "n"));
+fn int main() {
+    let name: owned_string = terminal.read_line("Name: ");
+    print("Hello", name);
+    print(string.length(name));
+    return 0;
+}
+
+For prompted command-line input, prefer the typed `terminal.read_line`, `terminal.read_int`, `terminal.read_float`, and `terminal.read_bool` functions described in [TERMINAL.md](TERMINAL.md). The lower-level `io.read_line()` function remains available when a prompt is not needed.
 ```
 
 - `string.length(value)` returns the number of bytes, not Unicode characters.
@@ -319,6 +388,9 @@ print(string.ends_with(name, "n"));
 - The generated runtime tracks allocated strings until process exit, so repeated concatenation or case conversion in a long-running loop can increase memory use.
 - `io.read_line()` reads one line from standard input and removes its trailing newline. At end-of-file it returns an empty string.
 - `io.read_file(path)` reads an entire UTF-8/ASCII-compatible text file into a string. A file-open/read failure or embedded NUL byte terminates the program with a runtime error; binary files are not supported by the string API.
+- `io.try_read_file(path)` returns an `owned_string`. On success it contains the complete text (including an empty string for an empty file) and clears `io.last_error()`. On failure it returns an empty owned string and records the cause in `io.last_error()`; check the error accessor to distinguish a failed read from a successfully read empty file. Embedded NUL bytes are rejected.
+- `io.write_file_atomic(path, content)` writes to a uniquely created temporary file in the target directory, flushes it, then atomically replaces the target. It returns `true` on success or `false` on failure; a failure before replacement leaves the existing target untouched. It does not create missing parent directories.
+- `io.last_error()` returns the latest text-I/O diagnostic, or `"No error"` after a successful operation. A later successful `try_read_file` or `write_file_atomic` clears the previous diagnostic.
 - `io.write_file(path, content)` overwrites or creates a text file and returns `true` on success or `false` if it cannot open/write the file. It does not create missing parent directories.
 - File paths are interpreted relative to the process working directory. File I/O is synchronous and currently has no structured error/exception type.
 - `path.exists(path)` returns whether a path can be inspected with `stat`; it may return true for files, directories, or other filesystem objects.
@@ -334,44 +406,47 @@ The C runtime exposes synchronous command-line helpers through `terminal.*`. `te
 The C backend supports the documented `owned_string` subset in YLang 2.4. Unlike legacy `string`, an `owned_string` local owns its tracked heap allocation and is released automatically when its scope ends. This addition is outside the stable 2.3.0 core compatibility contract and does not provide full Rust-style borrowing or lifetime checking.
 
 ```yl
-let string text = "YLang";
-let owned_string owner = string.own(text); // clones text into owned storage
-let owned_string next = owned_string.concat(owner, "!");
-let owned_string transferred = move(next); // next is unavailable until reinitialized
-print(owner, transferred);
+fn int main() {
+    let text: string = "YLang";
+    let owner: owned_string = string.own(text);
+    let next: owned_string = owned_string.concat(owner, "!");
+    let transferred: owned_string = move(next);
+    print(owner, transferred);
+    return 0;
+}
 ```
 
-Use `string.own(value)` to clone borrowed text into owned storage. `owned_string.concat`, `owned_string.replace`, `owned_string.upper`, `owned_string.lower`, `io.read_line_owned()`, and `io.read_file_owned(path)` produce owned strings. Use `move(name)` to transfer one owner into another local, an owned-string function parameter, or an owned return value. A function that returns an owned value should return `move(name)` for a local binding. Implicit copying of an owned binding is rejected; use `string.own(value)` when a separate owned copy is required.
+Use `string.own(value)` to clone borrowed text into owned storage. `owned_string.concat`, `owned_string.replace`, `owned_string.upper`, `owned_string.lower`, `io.read_line_owned()`, and `io.read_file_owned(path)` produce owned strings. Use `move(name)` to transfer an owned string or an owning struct into another local, an owning function parameter, or an owned return value. A struct with owned fields transfers as one unit; copying it or moving an owned field out is rejected. A function that returns an owned value should return `move(name)` for a local binding. Implicit copying of an owned binding is rejected; use `string.own(value)` when a separate owned copy is required.
 
 The compiler emits releases on normal scope exit and before `return`, `break`, and `continue`. Reassigning an owned variable releases its previous value. For allocation diagnostics, run the resulting program with `YLANG_MEMORY_STATS=1`; if all owned values have been released and the program created no other retained legacy strings, live tracked allocations and bytes should be zero at process exit.
 
 The unpromoted, narrow `borrowed_string` view can be used for function parameters that read text without taking ownership:
 
 ```yl
-function report(borrowed_string text) -> int {
+fn int report(text: borrowed_string) {
     print(text);
     print(string.length(text));
     return 0;
 }
 
-function main() -> int {
-    let owned_string message = string.own("hello");
+fn int main() {
+    let message: owned_string = string.own("hello");
     report(message); // message remains owned by main
     return 0;
 }
 ```
 
-A `borrowed_string` parameter is read-only. The type is rejected for local/global variables, struct fields, array parameters, and function return values. It does not free the passed value; the caller must keep the owner alive for the duration of the call. Passing an unbound `owned_string` temporary to a borrowed parameter is rejected. This is a limited immutable call-parameter view, not full lifetime inference or a general borrow checker.
+A `borrowed_string` parameter is read-only. The type is rejected for local/global variables, struct fields, array parameters, and function return values. It does not free the passed value; the caller must keep the owner alive for the duration of the call. Passing an unbound `owned_string` temporary to a borrowed parameter is rejected. This legacy parameter-only view is separate from the promoted local lexical `&T` / `&mut T` reference subset documented in [OWNERSHIP-AND-BORROWING.md](OWNERSHIP-AND-BORROWING.md).
 
-Current limits: owned strings require the C backend. Global owned strings, arrays of owned strings, and owned-string struct fields are rejected until cleanup for those storage forms exists. Mutable borrows (`&mut T`), lifetime annotations, escaping borrows, and general alias checking are not implemented. Legacy `string` remains a borrowed C-string representation, and allocations produced by legacy string helpers may live until process exit. Do not treat these memory features as a security boundary or a claim of complete Rust-level memory safety.
+Current limits: owned strings and owning structs require the C backend. Global owning storage, dynamic-array struct fields, and arrays of owning structs are rejected until their initialization and element cleanup rules are implemented. Direct `owned_string` struct fields and nested owning structs use generated recursive move/drop helpers; field reads are borrowed, whole owning-struct reassignment and moving fields out are rejected. Fixed-size local arrays of `owned_string` remain supported with explicit transfers and automatic reverse-order cleanup. The C backend also supports a conservative lexical `&T` / `&mut T` subset for local bindings, synchronous reference parameters, and tracked struct/tuple fields and indexed fixed-array elements. Shared borrows may read owned-array elements, but mutable borrows of owning array elements remain rejected until element-level drop glue exists. References cannot be returned, stored in globals or aggregates, or used across FFI; non-lexical lifetime inference and disjoint-field analysis are not implemented. Legacy `string` remains a borrowed C-string representation, and allocations produced by legacy string helpers may live until process exit. Do not treat these memory features as a security boundary or a claim of complete Rust-level memory safety.
 
 ## Path and desktop integration
 
 ```ylang
-let string file = io.read_line();
+let file: string = io.read_line();
 if (path.exists(file)) {
     print(path.basename(file), path.extension(file));
-    let bool opened = image.open(file);
+    let opened: bool = image.open(file);
     if (not opened) { print("Could not launch the default image/file viewer."); }
 }
 ```
@@ -383,10 +458,10 @@ The `path` namespace exposes `exists`, `basename`, and `extension`. The `image.o
 YLang provides a built-in `math` namespace for common floating-point operations. These calls are checked by the compiler and emitted as native C math-library calls.
 
 ```ylang
-let float root = math.sqrt(81.0);
-let float power = math.pow(2.0, 8.0);
-let float angle = math.sin(0.0);
-let float bounded = math.clamp(12.0, 0.0, 10.0);
+let root: float = math.sqrt(81.0);
+let power: float = math.pow(2.0, 8.0);
+let angle: float = math.sin(0.0);
+let bounded: float = math.clamp(12.0, 0.0, 10.0);
 ```
 
 Available functions (all arguments must be `float`, and all return `float`):
@@ -421,11 +496,11 @@ Conditions must be boolean. `loop()` repeats indefinitely until `break` executes
 ## 9. Functions
 
 ```ylang
-function add(int left, int right) -> int {
+fn int add(left: int, right: int) {
     return left + right;
 }
 
-function main() -> int {
+fn int main() {
     print(add(20, 22));
     return 0;
 }
@@ -440,7 +515,7 @@ A source file can import named functions or global variables from another `.yl` 
 ```ylang
 from "./system_data.yl" import system_data, system_prefix;
 
-function main() -> int {
+fn int main() {
     print(system_data(), system_prefix);
     return 0;
 }
@@ -496,6 +571,28 @@ The documented 2.4 binary I/O facilities are synchronous and supported by the C 
  
 ## 12. Unsupported features and implementation limits
 
-The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, general references/borrowing, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. The tested C-backend raw-pointer subset supports typed `*T` / `*mut T` for scalar/fixed-width, enum, non-owning struct/tuple, string-view, handle, and nested-pointer targets. Address creation is limited to named places and struct/tuple fields; pointers to owned storage and dynamic arrays are rejected. Dereference, write, and pointer offset require explicit `unsafe`; the compiler provides no automatic lifetime, provenance, bounds, alignment, or alias analysis. See [MEMORY-MODEL.md](MEMORY-MODEL.md) for its exact limits. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
+The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, general-purpose borrowing beyond the bounded local lexical `&T` / `&mut T` subset, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. Fixed-size arrays support indexed access; the separate move-only dynamic Array<int> API uses named `array.*` operations and does not support indexing syntax. The tested C-backend raw-pointer subset supports typed `*T` / `*mut T` for scalar/fixed-width, enum, non-owning struct/tuple, string-view, handle, and nested-pointer targets. Address creation is limited to named places and struct/tuple fields; pointers to owned storage and dynamic arrays are rejected. Dereference, write, and pointer offset require explicit `unsafe`; the compiler provides no automatic lifetime, provenance, bounds, alignment, or alias analysis. See [MEMORY-MODEL.md](MEMORY-MODEL.md) and [OWNERSHIP-AND-BORROWING.md](OWNERSHIP-AND-BORROWING.md) for exact limits. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
 
-The compiler generates C, so native code inherits ordinary process privileges and is not sandboxed. Some formatted string values are stored until process exit; creating many such values in a long-running loop can increase memory consumption. YLang 2.4 includes a limited `owned_string` move/cleanup model, but does not provide general borrowing, lifetime checking, or a garbage collector. Do not assume Rust-like memory-safety guarantees.
+The compiler generates C, so native code inherits ordinary process privileges and is not sandboxed. Some formatted string values are stored until process exit; creating many such values in a long-running loop can increase memory consumption. YLang 2.4 includes a limited `owned_string` move/cleanup model and conservative lexical `&T` / `&mut T` reference checks, but does not provide general lifetime inference, non-lexical lifetimes, a complete borrow checker, or a garbage collector. Do not assume Rust-like memory-safety guarantees.
+
+## Unicode characters (`chr`)
+
+`char` remains the existing one-byte, ASCII-oriented type. Use `chr` when a value represents a Unicode scalar value. A `chr` stores one Unicode code point, not a UTF-8 byte sequence. The valid range is U+0000 through U+10FFFF, excluding U+D800 through U+DFFF (the surrogate range).
+
+The built-in `std` namespace provides:
+
+- `std::chr(code: int): chr` converts a Unicode scalar value to `chr`. It raises a runtime error for a negative value, a value above U+10FFFF, or a surrogate.
+- `std::ord(value: chr): int` returns the Unicode code point.
+
+Printing a `chr` writes its UTF-8 encoding. For example:
+
+```ylang
+fn int main() {
+    let smile: chr = std::chr(128512);
+    print(smile);
+    print(std::ord(smile));
+    return 0;
+}
+```
+
+This prints the character 😀 and then `128512`. `chr` is not implicitly interchangeable with `char`, `byte`, or integer types; use the conversion functions explicitly.
