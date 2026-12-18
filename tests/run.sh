@@ -9,6 +9,46 @@ python3 -m unittest discover -s tests -p 'test_sdl2_mixer_config.py' -v
 EXPECTED_VERSION=$(cat VERSION)
 ./build/ylang --version | grep -Fq "$EXPECTED_VERSION"
 
+# Terminal input prompts are optional; legacy prompted calls remain supported.
+cat > build/terminal-optional-prompts.yl <<'EOF'
+fn int main() {
+    let name: owned_string = terminal.read_line();
+    let age: int = terminal.read_int();
+    let score: float = terminal.read_float();
+    let confirmed: bool = terminal.read_bool();
+    print(name, age, score, confirmed);
+    return 0;
+}
+EOF
+./build/ylang check build/terminal-optional-prompts.yl >/dev/null
+./build/ylang build build/terminal-optional-prompts.yl -o build/terminal-optional-prompts >/dev/null
+printf 'Yassine\\n16\\n12.5\\nyes\\n' | ./build/terminal-optional-prompts > build/terminal-optional-prompts.out
+[ "$(cat build/terminal-optional-prompts.out)" = "Yassine 16 12.5 true" ]
+
+cat > build/terminal-prompt-compatibility.yl <<'EOF'
+fn int main() {
+    let age: int = terminal.read_int("Age: ");
+    print(age);
+    return 0;
+}
+EOF
+./build/ylang build build/terminal-prompt-compatibility.yl -o build/terminal-prompt-compatibility >/dev/null
+printf '16\\n' | ./build/terminal-prompt-compatibility > build/terminal-prompt-compatibility.out
+[ "$(cat build/terminal-prompt-compatibility.out)" = "$(printf 'Age: 16')" ]
+
+cat > build/terminal-too-many-prompts.yl <<'EOF'
+fn int main() {
+    terminal.read_int("Age: ", "Extra");
+    return 0;
+}
+EOF
+if ./build/ylang check build/terminal-too-many-prompts.yl > build/terminal-too-many-prompts.out 2>&1; then
+    echo "FAIL: terminal.read_int accepted more than one prompt" >&2
+    exit 1
+fi
+grep -Fq "accepts zero arguments or one optional prompt" build/terminal-too-many-prompts.out
+
+
 # Symbolic logical operators retain short-circuit expression semantics.
 cat > build/logical-operators.yl <<'EOF'
 fn int main() {
