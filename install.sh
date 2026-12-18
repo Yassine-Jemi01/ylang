@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 REPO_URL="https://github.com/Yassine-Jemi01/ylang.git"
 RELEASE_TAG="v2.4.0"
-SHARED_DIR="/usr/local/share/ylang"
+SHARED_DIR="/usr/local/src/ylang-2.4.0"
 PREFIX="/usr/local"
 
 say() { printf '\n[YLang] %s\n' "$*"; }
@@ -56,7 +56,7 @@ while true; do
 done
 
 say "Installing the shared YLang 2.4.0 compiler and editor files for all local users."
-sudo install -d -m 0755 /usr/local/share
+sudo install -d -m 0755 /usr/local/src
 
 if sudo test -d "$SHARED_DIR/.git"; then
   say "Updating existing YLang checkout"
