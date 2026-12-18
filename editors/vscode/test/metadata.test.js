@@ -15,6 +15,9 @@ assert.ok(manifest.main && fs.existsSync(path.join(root, manifest.main)), "the e
 const language = manifest.contributes.languages.find((item) => item.id === "ylang");
 assert.ok(language, "the ylang language must be contributed");
 assert.ok(language.extensions.includes(".yl"), "YLang files must be registered as .yl");
+const explorerExcludes = manifest.contributes.configurationDefaults["files.exclude"];
+assert.equal(explorerExcludes["**/.*.ylang-check-*.yl"], true,
+  "temporary YLang check files must stay hidden from the Explorer");
 assert.equal(language.configuration, "./language-configuration.json");
 assert.deepEqual(language.icon, {
   light: "./assets/ylang-mark.svg",
