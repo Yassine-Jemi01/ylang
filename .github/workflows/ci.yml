@@ -290,7 +290,7 @@ jobs:
             "root/usr/share/doc/ylang/CHANGELOG-2.1.0.md" \
             "root/usr/share/doc/ylang/CHANGELOG-2.2.0.md" \
             "root/usr/share/doc/ylang/CHANGELOG-2.3.0.md" \
-            "root/usr/share/doc/ylang/ROADMAP-2.3.0.md" \
+            "root/usr/share/doc/ylang/ROADMAP-2.4.0.md" \
             "root/usr/share/doc/ylang/RELEASE-CHECKLIST-2.3.0.md" \
             "root/usr/share/doc/ylang/POST-RELEASE-CHECKLIST-2.3.0.md" \
             "root/usr/share/doc/ylang/RELEASE-CHECKLIST-$version.md" \
@@ -359,12 +359,15 @@ jobs:
         working-directory: editors/vscode
         run: |
           mkdir -p ../../artifacts
-          npx --yes @vscode/vsce package --out ../../artifacts/ylang-language-support-0.6.0.vsix
+          extension_version="$(node -p "require('./package.json').version")"
+          extension_name="ylang-language-support-${extension_version}.vsix"
+          npx --yes @vscode/vsce package --out "../../artifacts/${extension_name}"
+          echo "extension_name=${extension_name}" >> "$GITHUB_ENV"
       - name: Upload VS Code extension for one-round acceptance testing
         uses: actions/upload-artifact@v4
         with:
-          name: ylang-vscode-extension-0.6.0
-          path: artifacts/ylang-language-support-0.6.0.vsix
+          name: ylang-vscode-extension-${{ github.sha }}
+          path: artifacts/${{ env.extension_name }}
           if-no-files-found: error
           retention-days: 7
       - name: Test Neovim diagnostic parser
