@@ -1,6 +1,6 @@
 # Modern Imports and Module System
 
-**Status:** selective imports, selective aliases, whole-module imports, module aliases, and the first source standard-library modules are implemented on the YLang 2.4 development line. They are still experimental until the complete cross-platform CI matrix passes.
+**Status in YLang 2.4.0:** selective imports, selective aliases, whole-module imports, module aliases, and source standard-library modules are implemented and shipped. The C17 backend is the supported compilation path; platform-specific native dependencies remain subject to the platform guide.
 
 ## 1. Import syntax
 
@@ -9,7 +9,7 @@ Selective imports:
 ```yl
 from "./text.yl" import trim, split;
 from std.math import sqrt, clamp;
-from std.string import trim as trim_text;
+from std.string import length as text_length;
 ```
 
 Whole-module imports:
@@ -23,7 +23,8 @@ fn int main() {
     let float a = math.sqrt(25.0);
     let float b = maths.sqrt(81.0);
     let float c = local_math.sqrt(16.0);
-    print(a, b, c);
+    let int text_size = text_length("YLang");
+    print(a, b, c, text_size);
     return 0;
 }
 ```
@@ -48,6 +49,10 @@ The initial standard-library source modules wrap APIs already present in YLang's
 | `std.http` | Synchronous and asynchronous HTTP helpers |
 | `std.env` | Environment variable lookup |
 | `std.terminal` | Prompted input and terminal output helpers |
+| `std.binary` | Byte I/O, endian helpers, synchronous streams, dynamic byte buffers |
+| `std.image` | Open a path with the operating system's default application |
+| `std.gui`, `std.game2d` | Optional SDL2 window, input, drawing, and Game2D helpers |
+| `std.voice` | Optional SDL2_mixer playback and stream lifecycle helpers |
 | `std.ansi` | String-returning ANSI styles, colors, cursor, and screen sequences; no TUI initialization |
 
 These modules are source-level façades. Operations requiring OS or library integration may still be implemented by C runtime functions internally. The public YLang interface does not expose C symbols.
@@ -82,4 +87,4 @@ The compiler may continue to emit one generated C translation unit. Module ident
 
 Existing intrinsic operations remain available for compatibility. They are not removed merely because a source-level wrapper exists. The new modules create a consistent import interface while implementations can migrate incrementally.
 
-This milestone does not include a package registry, dependency version solver, dynamic module loading, cyclic module initialization, stable binary module ABI, general re-export semantics, or automatic C/C++ header import.
+YLang 2.4.0 does not include a package registry, dependency version solver, dynamic module loading, cyclic module initialization, stable binary module ABI, general re-export semantics, or automatic C/C++ header import.
