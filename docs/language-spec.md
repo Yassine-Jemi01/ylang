@@ -350,17 +350,17 @@ The current operations are:
 
 - array.new(initial_capacity) creates an empty Array<int>. Capacity must be between zero and 16,777,216; invalid capacity or initial allocation failure terminates with runtime status 70.
 - array.push(owner, value) appends one int. It returns false if the maximum length is reached or growth allocation fails.
-- array.get(owner, index) returns an element. Invalid handles and negative or out-of-range indices terminate with status 70.
+- array.get(owner, index) returns an element. It accepts either an owning `Array<int>` binding or a named `&Array<int>` / `&mut Array<int>` parameter. Invalid handles and negative or out-of-range indices terminate with status 70.
 - array.set(owner, index, value) replaces an existing element and returns true; invalid handles or indices terminate with status 70.
 - array.resize(owner, new_length) changes the logical length and returns false if the requested size is invalid or allocation fails. Newly added elements are initialized to zero.
-- array.length(owner) returns the current element count.
+- array.length(owner) returns the current element count and accepts the same owning or borrowed array forms as `array.get`.
 - array.free(owner) releases the array and consumes the named owner.
 
 Array<int> is supported by the C backend. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
 
 Dynamic arrays are move-only. Do not copy an owner with an ordinary initializer, pass it by value from a named binding, or return a named binding directly. Use move(values) to transfer ownership into another binding, a function parameter, or a function return. A function parameter owns the received handle and releases it when the function exits unless ownership is moved onward. Local owners are released at lexical-scope exit; array.free releases early and makes the binding unavailable.
 
-Operations that change array contents (push, set, and resize) require a mutable binding declared with mut. Reading and querying length do not. Dynamic-array globals, struct fields, tuple elements, non-int elements such as `Array<float>`, general slices, nested dynamic arrays, and indexing syntax such as values[index] are not implemented in this subset. Use the named array.* operations shown above.
+Operations that change array contents (push, set, and resize) require the owning mutable binding declared with `mut`; they cannot be called through `&Array<int>` or `&mut Array<int>`. Read-only `array.get` and `array.length` calls may use either reference type without copying or transferring ownership. Reading and querying length do not require a mutable binding. Dynamic-array globals, struct fields, tuple elements, non-int elements such as `Array<float>`, general slices, nested dynamic arrays, and indexing syntax such as values[index] are not implemented in this subset. Use the named array.* operations shown above.
 
 This is a deliberately partial 2.4 C-backend feature, not generic array support. Its GCC, Clang, sanitizer, ownership, and backend tests must pass on the exact release-candidate commit.
 
