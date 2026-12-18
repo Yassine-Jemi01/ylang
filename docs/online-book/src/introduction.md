@@ -10,7 +10,7 @@ YLang source code is written in `.yl` files. A program describes values and oper
 
 The default backend generates C, so a compatible C compiler is part of the normal build process. GCC and Clang are the supported choices exposed by the command-line interface. Generated C can also be emitted for inspection when debugging a compiler issue or learning about the compilation process.
 
-YLang also contains experimental extensions and tools. These include structs and enums, imports, GUI/Game2D helpers, HTTP and environment APIs, a terminal debugger, and optional Linux packaging. Each extension has its own support boundaries; the existence of a feature does not mean it is equally supported by every backend or platform.
+YLang 2.4.0 includes structs and unit enums, imports, bounded ownership and pointer features, HTTP and environment APIs, optional GUI/Game2D helpers, a source-aware debugger wrapper, editor integrations, YLanglings, and optional Linux packaging. Each feature has its own support boundary; availability does not imply identical support on every platform.
 
 ## What YLang is not
 
@@ -20,14 +20,14 @@ YLang is also not a complete systems language with every advanced feature availa
 
 - `Option<T>` and `Result<T, E>` are design proposals, not current language constructs.
 - GUI/Game2D requires additional native dependencies and a graphical session for live-window testing.
-- Native Windows support is experimental and does not promise complete feature parity.
+- Native Windows support is promoted within the documented MSYS2 UCRT64/MinGW-w64 scope; MSVC and full platform parity are not promised.
 - YLang does not claim Rust-level memory safety or provide a security sandbox.
 
-These distinctions are important when deciding whether a feature is appropriate for a real project. This book labels experimental functionality and links to its contract or design document wherever possible.
+These distinctions are important when deciding whether a feature is appropriate for a real project. This book distinguishes shipped subsets from deferred proposals and links to the corresponding contract.
 
-## Stable core and experimental extensions
+## Stable release and bounded feature contracts
 
-YLang 2.3.0 is the stable release described by this edition. The stable core and its default C-backend workflow form the compatibility baseline. Extensions may change or have restrictions that do not apply to the stable core.
+YLang 2.4.0 is the stable release described by this edition. It extends the 2.3 source compatibility baseline with the syntax and features documented in the 2.4 specification. Some features are deliberately bounded subsets or depend on optional native libraries; consult their reference pages for restrictions.
 
 When choosing a feature, follow this checklist:
 
