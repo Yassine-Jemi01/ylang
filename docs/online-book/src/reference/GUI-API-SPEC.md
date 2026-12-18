@@ -1,6 +1,6 @@
 # YLang GUI API Contract — 2.4
 
-Status: implemented as an optional SDL2-backed binding surface. The API below describes the current supported first milestone; native GUI builds require SDL2 development files, while `check` and ordinary non-GUI builds do not. Linux dummy-video lifecycle coverage is part of the 2.4 acceptance suite; physical display and native macOS/Windows behavior remain platform verification items.
+Status: implemented as an optional SDL2-backed binding surface. The API below describes the current supported 2.4 milestone; native GUI builds require SDL2 development files, while `check` and ordinary non-GUI builds do not. Linux dummy-video lifecycle coverage is part of the 2.4 acceptance suite; physical display and native macOS/Windows behavior remain platform verification items.
 
 This document records the deliberately small first binding milestone implemented across the parser, semantic checker, C generator, and native build driver.
 
@@ -28,6 +28,11 @@ The 2.4 milestone intentionally supports one active window per process. It does 
 | `gui.ticks_ms()` | `int` | Read SDL's monotonic timer in milliseconds after initialization. |
 | `gui.clear(red, green, blue)` | `bool` | Clear the current frame using RGB channels in the range 0–255. |
 | `gui.draw_rect(x, y, width, height, red, green, blue)` | `bool` | Draw a filled rectangle; dimensions must be positive and color channels 0–255. |
+| `gui.draw_line(x1, y1, x2, y2, red, green, blue)` | `bool` | Draw a one-pixel line; coordinates must fit in the native integer range and color channels 0–255. |
+| `gui.draw_outline_rect(x, y, width, height, red, green, blue)` | `bool` | Draw a rectangle outline; dimensions must be positive and color channels 0–255. |
+| `gui.draw_point(x, y, red, green, blue)` | `bool` | Draw one pixel at the given coordinates. |
+| `gui.draw_circle(center_x, center_y, radius, red, green, blue)` | `bool` | Draw an outlined circle; radius is 1–32767. |
+| `gui.fill_circle(center_x, center_y, radius, red, green, blue)` | `bool` | Draw a filled circle; radius is 1–32767. |
 | `gui.present()` | `bool` | Present the current frame. |
 | `gui.last_error()` | `string` | Return a readable description of the latest GUI runtime error. |
 | `gui.close()` | `void` | Destroy the active window and release its resources. Safe to call after failed creation. |
@@ -40,7 +45,7 @@ All calls except `gui.close()` and `gui.shutdown()` require successful initializ
 This example shows the supported API usage and is compiled by the regression suite.
 
 ```ylang
-function main() -> int {
+fn int main() {
     if (not gui.init()) {
         print(gui.last_error());
         return 1;
@@ -74,7 +79,7 @@ The example is available as `examples/gui.yl`. The regression suite checks its t
 3. **C generation:** emit calls to a narrow adapter layer. Do not pass arbitrary user-selected C symbols through to generated code.
 4. **Native build driver:** detect whether the checked program uses GUI calls. Only then discover SDL2 compiler/linker flags and link the optional runtime. Use argument-vector process execution, not a shell command string.
 5. **Portability:** account for the repository-relative runtime source and headers, and report a clear build error if SDL2 development files are missing. The ordinary non-GUI build must continue working without SDL2.
-7. **Documentation:** clearly label this as an optional SDL2 feature and distinguish compile-time checking from dependency-required native building.
+6. **Documentation:** clearly label this as an optional SDL2 feature and distinguish compile-time checking from dependency-required native building.
 
 ## Acceptance requirements and evidence
 
@@ -85,6 +90,7 @@ The example is available as `examples/gui.yl`. The regression suite checks its t
 - A GUI build with missing SDL2 reports the required package/tooling and exits nonzero.
 - Runtime initialization/window-creation failure is reportable through `gui.last_error()`.
 - The existing C GUI example and all compiler regression tests remain passing.
+- The C17 backend remains the only supported code-generation backend; removed experimental backends are not accepted as an alternative.
 
 ## Deliberate non-goals for the first milestone
 
