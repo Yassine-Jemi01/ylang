@@ -175,7 +175,7 @@ function ArabicHome() {
                 <a className="button button-secondary" href={REPO} target="_blank" rel="noreferrer">المصدر <FiGithub aria-hidden="true" /></a>
               </div>
               <p className="hero-footnote"><FiCode aria-hidden="true" /> نواة صغيرة. مترجم حقيقي. مشروع مفتوح المصدر.</p>
-              <a className="hero-dev-link" href="../learn/reference/CHANGELOG-2.4.0.html">
+              <a className="hero-dev-link" href="https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0">
                 <span className="hero-dev-dot" aria-hidden="true" />
                 ملاحظات إصدار YLang 2.4.0
                 <FiArrowUpRight aria-hidden="true" />
