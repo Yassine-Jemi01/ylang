@@ -2311,15 +2311,15 @@ static YType check_expr(Checker *checker, Expr *expr)
                     : expr->as.call.count == string_builtin->arity;
                 if (!valid_arity) {
                     char suggestion[256];
-                    (void)snprintf(suggestion, sizeof(suggestion),
-                        "%s expects %zu argument(s), but received %zu.",
-                        string_builtin->name,
-                        optional_terminal_prompt ? 1U : string_builtin->arity,
-                        expr->as.call.count);
                     if (optional_terminal_prompt) {
                         (void)snprintf(suggestion, sizeof(suggestion),
                             "%s accepts zero arguments or one optional prompt, but received %zu.",
                             string_builtin->name, expr->as.call.count);
+                    } else {
+                        (void)snprintf(suggestion, sizeof(suggestion),
+                            "%s expects %zu argument(s), but received %zu.",
+                            string_builtin->name, string_builtin->arity,
+                            expr->as.call.count);
                     }
                     diagnostic(c, expr->token, "error", "E2088",
                                "Incorrect number of standard-library arguments.", suggestion);
