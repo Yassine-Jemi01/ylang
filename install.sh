@@ -69,9 +69,8 @@ else
   sudo git clone --depth 1 --branch "$RELEASE_TAG" "$REPO_URL" "$SHARED_DIR"
 fi
 
-say "Building YLang"
-sudo make -C "$SHARED_DIR"
-sudo install -D -m 0755 "$SHARED_DIR/build/ylang" "$BIN_DIR/ylang"
+say "Building and installing YLang compiler plus standard library"
+sudo make -C "$SHARED_DIR" install PREFIX="$BIN_DIR/.."
 
 EXT_VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$SHARED_DIR/editors/vscode/package.json" | head -n 1)"
 [[ -n "$EXT_VERSION" ]] || die "Could not read the VS Code extension version from package.json."
