@@ -75,13 +75,15 @@ On macOS, use Homebrew GNU Make (`gmake`) instead of the system BSD Make.
 
 ## Install
 
-On Linux, the interactive installer detects supported editors and lets you choose VS Code, VSCodium/Code - OSS, Vim, or Neovim. It installs the stable compiler and configures editor support for existing local users. Vim and Neovim runtime packages are also prepared for future accounts created from `/etc/skel`.
+The Bash installer supports **Linux and macOS**. It detects installed editor command-line tools and lets you choose VS Code, VSCodium/Code - OSS, Vim, Neovim, or all detected editors. On Linux it configures existing local users and prepares Vim/Neovim support for new accounts through `/etc/skel`. On macOS it configures the current user.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
 ```
 
-The installer requires sudo for the shared installation under `/usr/local`.
+On Linux, the shared installation uses `/usr/local` and requires sudo. On macOS, the installer uses the Homebrew prefix (for example, `/opt/homebrew` on Apple Silicon) and GNU Make; it only requests elevated permissions if that prefix is not writable. Install the Xcode Command Line Tools, Homebrew, and Node.js/npm first if you want the VS Code extension installed.
+
+See the [installation guide](docs/INSTALL.md) for prerequisites, custom prefixes, and platform details.
 
 ## Tools
 
