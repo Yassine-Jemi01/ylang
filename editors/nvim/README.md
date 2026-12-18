@@ -63,7 +63,7 @@ You can also open Neovim's message area with :messages if the compiler cannot st
 ## Requirements
 
 - Neovim 0.8 or newer.
-- YLang 2.4 compiler available in PATH (or set `vim.g.ylang_compiler_path` to its executable path).
+- YLang 2.4 compiler available in PATH or a standard install location (`~/.local/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`). Set `vim.g.ylang_compiler_path` only for a custom compiler location.
 - GCC or Clang available for building YLang itself.
 
 ## Smoke test
