@@ -1609,6 +1609,68 @@ EOF
 ./build/ylang build build/array-mutate-after-borrow.yl -o build/array-mutate-after-borrow >/dev/null
 [ "$(./build/array-mutate-after-borrow)" = "1 10" ]
 
+# Read-only dynamic-array operations accept shared and mutable references.
+cat > build/array-read-through-reference.yl <<'EOF'
+fn int first(values: &Array<int>) {
+    return array.get(values, 0);
+}
+fn int count(values: &Array<int>) {
+    return array.length(values);
+}
+fn int first_mut(values: &mut Array<int>) {
+    return array.get(values, 0);
+}
+fn int main() {
+    mut values: Array<int> = array.new(2);
+    array.resize(values, 2);
+    array.set(values, 0, 41);
+    array.set(values, 1, 42);
+    print(first(&values), count(&values), first_mut(&mut values));
+    print(array.get(values, 1));
+    return 0;
+}
+EOF
+./build/ylang check build/array-read-through-reference.yl >/dev/null
+./build/ylang build build/array-read-through-reference.yl -o build/array-read-through-reference >/dev/null
+[ "$(./build/array-read-through-reference)" = "$(printf '41 2 41\n42')" ]
+
+# Read-only references do not grant permission to mutate or free the array.
+cat > build/array-set-through-reference-rejected.yl <<'EOF'
+fn void invalid(values: &Array<int>) {
+    array.set(values, 0, 9);
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/array-set-through-reference-rejected.yl > build/array-set-through-reference-rejected.out 2>&1; then
+    echo "FAIL: array.set accepted a shared array reference" >&2
+    exit 1
+fi
+grep -Fq "This array operation requires a named Array<int> owner." build/array-set-through-reference-rejected.out
+
+cat > build/array-push-through-reference-rejected.yl <<'EOF'
+fn void invalid(values: &mut Array<int>) {
+    array.push(values, 9);
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/array-push-through-reference-rejected.yl > build/array-push-through-reference-rejected.out 2>&1; then
+    echo "FAIL: array.push accepted a mutable array reference" >&2
+    exit 1
+fi
+grep -Fq "This array operation requires a named Array<int> owner." build/array-push-through-reference-rejected.out
+
+cat > build/array-free-through-reference-rejected.yl <<'EOF'
+fn void invalid(values: &Array<int>) {
+    array.free(values);
+}
+fn int main() { return 0; }
+EOF
+if ./build/ylang check build/array-free-through-reference-rejected.yl > build/array-free-through-reference-rejected.out 2>&1; then
+    echo "FAIL: array.free accepted a shared array reference" >&2
+    exit 1
+fi
+grep -Fq "This array operation requires a named Array<int> owner." build/array-free-through-reference-rejected.out
+
 # Direct call-site borrows are temporary and released as soon as the synchronous call returns.
 cat > build/direct-call-borrows.yl <<'EOF'
 fn int inspect(value: &int) {
