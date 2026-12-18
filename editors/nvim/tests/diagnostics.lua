@@ -1,6 +1,14 @@
 vim.opt.rtp:prepend(vim.fn.fnamemodify(vim.fn.getcwd(), ":p") .. "/editors/nvim")
 local diagnostics = require("ylang.diagnostics")
 
+local previous_compiler = vim.g.ylang_compiler_path
+vim.g.ylang_compiler_path = "/custom/toolchain/bin/ylang"
+assert(diagnostics.compiler_executable() == "/custom/toolchain/bin/ylang",
+  "an explicitly configured Neovim compiler path must be preserved")
+vim.g.ylang_compiler_path = previous_compiler
+assert(type(diagnostics.compiler_executable()) == "string",
+  "Neovim compiler discovery must always return an executable name or path")
+
 local parsed = diagnostics.parse_diagnostics({
   "error[E1002]: Expected ';' after variable declaration.",
   "  --> /tmp/example.yl:12:30",
