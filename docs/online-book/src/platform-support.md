@@ -12,7 +12,9 @@ For ordinary command-line programs, a C toolchain and Make are the main requirem
 
 ## macOS
 
-macOS is tested with Clang and GNU Make. Install Apple's command-line developer tools and use Homebrew for GNU Make and optional SDL2 dependencies. Use `gmake` rather than the system BSD `make` when following repository commands.
+macOS is tested with Clang and GNU Make. Install Apple's command-line developer tools and use Homebrew for GNU Make and optional SDL2 dependencies. Use `gmake` rather than the system BSD `make` when following repository build commands.
+
+The unified `install.sh` also supports macOS. It uses the Homebrew prefix by default (including `/opt/homebrew` on Apple Silicon), installs the compiler and standard library there, and configures editor support for the current user only. It detects VS Code, VSCodium/Code - OSS, Vim, and Neovim when their command-line tools are available. Node.js/npm is required only when installing the VS Code-family extension. Set `YLANG_PREFIX` to choose a different installation prefix.
 
 GUI/Game2D programs need SDL2 development files and `pkg-config`. Verify the native toolchain and run the project's tests in the environment where you intend to build your application.
 
