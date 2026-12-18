@@ -352,7 +352,7 @@ jobs:
         with:
           node-version: 22
       - name: Install Neovim
-        run: sudo apt-get update && sudo apt-get install -y neovim
+        run: sudo apt-get update && sudo apt-get install -y neovim vim-nox
       - name: Test VS Code diagnostic parser
         run: npm test --prefix editors/vscode
       - name: Package the installable VS Code extension
