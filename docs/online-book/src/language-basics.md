@@ -7,12 +7,12 @@ This chapter introduces the pieces that appear in many programs: functions, loca
 ## A complete small program
 
 ```ylang
-function add(int left, int right) -> int {
+fn int add(left: int, right: int) {
     return left + right;
 }
 
-function main() -> int {
-    let int total = add(20, 22);
+fn int main() {
+    let total: int = add(20, 22);
     print(total);
     return 0;
 }
@@ -25,7 +25,7 @@ The first function accepts two integer parameters and returns their sum. The `ma
 A function declaration includes its name, parameter list, return type, and body:
 
 ```ylang
-function is_positive(int value) -> bool {
+fn bool is_positive(value: int) {
     return value > 0;
 }
 ```
@@ -36,19 +36,19 @@ Use the compiler to confirm the exact syntax accepted by your version. Do not as
 
 ## Local variables
 
-A mutable local uses a declaration such as:
+A mutable local uses an explicit `mut` declaration:
 
 ```ylang
-let int score = 10;
+mut score: int = 10;
 score = score + 1;
 ```
 
-The declared type is `int`; the next statement reads the current value, adds one, and assigns the result back to the same binding.
+The declared type is `int`; the next statement reads the current value, adds one, and assigns the result back to the same binding. A plain `let` binding is immutable; use `mut` only when reassignment is required.
 
-A constant declaration uses `const`:
+A compile-time constant uses `const`:
 
 ```ylang
-let const string language = "YLang";
+const language: string = "YLang";
 ```
 
 Initialize a local before reading it. A constant cannot be reassigned after its declaration. Prefer constants when a value should not change, because this communicates intent to readers and prevents accidental reassignment.
@@ -77,7 +77,7 @@ Consult the [Complete Language Specification](reference/language-spec.md) for th
 Use `switch` when one integer or unit-enum value selects one independent branch:
 
 ```ylang
-function describe(int choice) -> int {
+fn int describe(choice: int) {
     switch (choice) {
         case 1:
             print("first");
@@ -117,3 +117,54 @@ Continue to [Structs](reference/STRUCTS.md) and [Enums and Matching](reference/E
 3. Deliberately assign a value of the wrong type, read the complete compiler diagnostic, and then correct the declaration or expression.
 
 After these exercises, continue to [Types and Explicit Conversions](types.md).
+
+## The 2.4 declaration and function syntax
+
+New YLang code should use the return type before the function name and put each parameter's type after its name:
+
+```ylang
+fn int multiply(left: int, right: int) {
+    return left * right;
+}
+
+fn void greet(name: string) {
+    print("Hello", name);
+}
+```
+
+Use `let name: Type` for an immutable local, `mut name: Type` (or `let mut name: Type`) for a mutable local, and `const NAME: Type` for a compile-time constant. Local variables require explicit type annotations; the compiler does not infer local types. The older `function name(Type value) -> Type` and `let Type name` forms remain accepted for migration compatibility, but are not the recommended 2.4 style.
+
+## Fixed-width integers, Unicode, and bitwise operations
+
+In addition to `int`, YLang 2.4 provides `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, and the `byte` alias. Conversions between integer types are explicit and checked; they trap rather than silently wrap or narrow. `char` remains one byte, while `chr` represents one Unicode scalar value and prints as UTF-8.
+
+The integer operators `&`, `|`, `^`, `~`, `<<`, and `>>` are supported by the C backend. Operands must have compatible integer types; shift counts are checked. See [Types and Explicit Conversions](types.md) and the [complete specification](reference/language-spec.md).
+
+## Enums, match, and switch
+
+YLang 2.4 supports unit enums and exhaustive `match`. Every enum variant must appear exactly once in a match. Payload variants are not part of this release.
+
+```ylang
+enum Direction { North, East, South, West }
+
+fn void describe(direction: Direction) {
+    match (direction) {
+        Direction.North -> { print("north"); }
+        Direction.East -> { print("east"); }
+        Direction.South -> { print("south"); }
+        Direction.West -> { print("west"); }
+    }
+}
+```
+
+Use `switch` for supported integer and unit-enum selectors when exhaustive coverage is not required. Its arms do not fall through, and `break` exits the nearest loop or switch. See [Enums and Matching](reference/ENUMS.md).
+
+## Aggregates and memory
+
+The release supports fixed-size arrays, structs, non-owning tuples, and a narrow move-only `Array<int>` API. `owned_string` and owning structs use explicit `move(value)` transfers and deterministic C-backend cleanup. Local `&T` and `&mut T` references are checked conservatively with lexical scopes; returned or stored references and non-lexical lifetime inference are not supported.
+
+Typed raw pointers use `*T` and `*mut T`. Pointer dereference, write, and offset operations must be inside `unsafe { ... }`. Raw pointers do not keep their source alive and receive no automatic bounds, provenance, alignment, aliasing, or lifetime analysis. Read the [ownership contract](reference/OWNERSHIP-AND-BORROWING.md) and [pointer reference](reference/POINTERS-AND-COMPOSITION.md) before using them.
+
+## Imports and native libraries
+
+Use `import std.math;`, `import std.math as maths;`, or `from std.string import trim;` for standard-library imports; quoted relative paths import project modules. Imports are resolved by the compiler and are not a package registry. The partial `extern "C" fn ...;` boundary allows supported C ABI imports with explicit `--link-dir` and `--link-lib` build options; it does not export YLang functions to C. See the [module reference](reference/MODULE-SYSTEM-SPEC.md) and [FFI contract](reference/FFI-SPEC.md).
