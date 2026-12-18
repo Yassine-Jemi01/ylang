@@ -46,7 +46,7 @@ The release includes the following implemented feature families. Each has a deli
 
 The C17 backend is the only supported code-generation backend. Optional native dependencies and platform-specific support are not implied by syntax acceptance. YLang is not a sandbox and does not claim Rust-level memory safety.
 
-For exact feature boundaries, see [the 2.4.0 changelog](CHANGELOG-2.4.0.md), [release scope](ROADMAP-2.4.0.md), [ownership contract](OWNERSHIP-AND-BORROWING.md), [module-system reference](MODULE-SYSTEM-SPEC.md), [FFI reference](FFI-SPEC.md), [binary I/O guide](online-book/src/binary-io.md), [HTTP reference](HTTP.md), [JSON reference](JSON.md), and [YSPM guide](YSPM.md).
+For exact feature boundaries, see [the 2.4.0 changelog](CHANGELOG-2.4.0.md), [release scope](ROADMAP-2.4.0.md), [ownership contract](OWNERSHIP-AND-BORROWING.md), [module-system reference](MODULE-SYSTEM-SPEC.md), [FFI reference](FFI-SPEC.md), [binary I/O guide](../binary-io.md), [HTTP reference](HTTP.md), [JSON reference](JSON.md), and [YSPM guide](YSPM.md).
 
 ## Explicit conversions
 
