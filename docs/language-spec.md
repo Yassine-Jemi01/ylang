@@ -177,11 +177,11 @@ YLang 2.4 provides exact C-backed fixed-width integer types: `i8`, `i16`, `i32`,
 The C backend supports integer bitwise AND (`&`), OR (`|`), XOR (`^`), complement (`~`), left shift (`<<`), and right shift (`>>`). The `int` form requires `int` operands. Fixed-width forms require operands of the same fixed-width type; complement requires one integer operand and preserves its type. Mixing integer types, floats, booleans, or other types is a compile-time error. Bitwise AND binds more tightly than XOR, which binds more tightly than OR. Equality comparisons bind more tightly than all three binary bitwise operators. Shifts bind more tightly than comparisons and less tightly than addition/subtraction. Shift counts must be in the range 0–63; a negative count or count greater than 63 triggers a runtime error. Right shift is arithmetic and preserves the sign of negative values. 
 
 ```yl
-let int flags = 6 | 1 & 3; // 7
-let int masked = flags & 3; // 3
-let int changed = flags ^ 1;
-let int inverted = ~0; // -1
-let int shifted = flags << 2;
+let flags: int = 6 | 1 & 3; // 7
+let masked: int = flags & 3; // 3
+let changed: int = flags ^ 1;
+let inverted: int = ~0; // -1
+let shifted: int = flags << 2;
 ```
 
 ### Null raw pointers
@@ -237,12 +237,12 @@ fn int main() {
 
 ```ylang
 let int n = 42;
-let float ratio = 1.25;
-let bool ready = true;
-let char initial = 'Y';
-let string message = "Hello
+let ratio: float = 1.25;
+let ready: bool = true;
+let initial: char = 'Y';
+let message: string = "Hello
 ";
-let string greeting = f"Hello {message}";
+let greeting: string = f"Hello {message}";
 ```
 
 `char` is one byte, not a Unicode scalar. Integer literals support decimal notation and hexadecimal notation such as `0xFF`; floating-point literals support decimal notation and scientific notation such as `1e3` or `2.5e-4`. A string literal must be terminated. F-strings begin with `f"` and interpolate expressions inside `{}`. Supported interpolations include variables and operators. Function calls and assignments are not allowed inside interpolation expressions; compute the value in a preceding statement. Quoted string and character literals decode `
@@ -443,10 +443,10 @@ Current limits: owned strings and owning structs require the C backend. Global o
 ## Path and desktop integration
 
 ```ylang
-let string file = io.read_line();
+let file: string = io.read_line();
 if (path.exists(file)) {
     print(path.basename(file), path.extension(file));
-    let bool opened = image.open(file);
+    let opened: bool = image.open(file);
     if (not opened) { print("Could not launch the default image/file viewer."); }
 }
 ```
@@ -458,10 +458,10 @@ The `path` namespace exposes `exists`, `basename`, and `extension`. The `image.o
 YLang provides a built-in `math` namespace for common floating-point operations. These calls are checked by the compiler and emitted as native C math-library calls.
 
 ```ylang
-let float root = math.sqrt(81.0);
-let float power = math.pow(2.0, 8.0);
-let float angle = math.sin(0.0);
-let float bounded = math.clamp(12.0, 0.0, 10.0);
+let root: float = math.sqrt(81.0);
+let power: float = math.pow(2.0, 8.0);
+let angle: float = math.sin(0.0);
+let bounded: float = math.clamp(12.0, 0.0, 10.0);
 ```
 
 Available functions (all arguments must be `float`, and all return `float`):
