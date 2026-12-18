@@ -5,8 +5,8 @@ YLang provides a native JSON namespace in the C runtime. It has no third-party d
 ## Quick start
 
 ```yl
-function main() -> int {
-    let owned_string document = json.parse("{\"name\":\"YLang\",\"version\":23}");
+fn int main() {
+    let document: owned_string = json.parse("{\"name\":\"YLang\",\"version\":23}");
     print(json.get_string(document, "name"));
     print(json.get_int(document, "version"));
     return 0;
@@ -42,17 +42,17 @@ function main() -> int {
 The following example uses only validated raw JSON fragments. It creates a profile, adds a numeric field, builds a string array with `json.escape`, and removes a property by returning a new object.
 
 ```yl
-function main() -> int {
-    let owned_string empty_profile = json.object();
-    let owned_string display_name = json.escape("Ada Lovelace");
-    let owned_string named_profile = json.set(empty_profile, "name", display_name);
-    let owned_string complete_profile = json.set(named_profile, "score", "42");
+fn int main() {
+    let empty_profile: owned_string = json.object();
+    let display_name: owned_string = json.escape("Ada Lovelace");
+    let named_profile: owned_string = json.set(empty_profile, "name", display_name);
+    let complete_profile: owned_string = json.set(named_profile, "score", "42");
 
-    let owned_string empty_tags = json.array();
-    let owned_string compiler_tag = json.escape("compiler");
-    let owned_string tags = json.push(empty_tags, compiler_tag);
+    let empty_tags: owned_string = json.array();
+    let compiler_tag: owned_string = json.escape("compiler");
+    let tags: owned_string = json.push(empty_tags, compiler_tag);
 
-    let owned_string profile_without_score = json.remove(complete_profile, "score");
+    let profile_without_score: owned_string = json.remove(complete_profile, "score");
     print(complete_profile);
     print(tags);
     print(profile_without_score);
