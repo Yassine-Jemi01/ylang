@@ -271,21 +271,21 @@ function main() -> int {
 
 ## Owned dynamic arrays — initial C-backend subset
 
-The 2.4 development branch includes an initial owned Array<int> type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
+The 2.4 development branch includes an initial owned `Array<int>` type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
 
-    fn Array<int> make_values() {
-        mut values: Array<int> = array.new(2);
+    fn `Array<int>` make_values() {
+        mut values: `Array<int>` = array.new(2);
         array.push(values, 10);
         array.push(values, 20);
         return move(values);
     }
 
-    fn int sum_values(values: Array<int>) {
+    fn int sum_values(values: `Array<int>`) {
         return array.get(values, 0) + array.get(values, 1);
     }
 
     fn int main() {
-        mut values: Array<int> = make_values();
+        mut values: `Array<int>` = make_values();
         print(array.length(values));
         print(array.get(values, 0));
         print(array.set(values, 1, 25));
@@ -297,7 +297,7 @@ The 2.4 development branch includes an initial owned Array<int> type. This is a 
 
 The current operations are:
 
-- array.new(initial_capacity) creates an empty Array<int>. Capacity must be between zero and 16,777,216; invalid capacity or initial allocation failure terminates with runtime status 70.
+- array.new(initial_capacity) creates an empty `Array<int>`. Capacity must be between zero and 16,777,216; invalid capacity or initial allocation failure terminates with runtime status 70.
 - array.push(owner, value) appends one int. It returns false if the maximum length is reached or growth allocation fails.
 - array.get(owner, index) returns an element. Invalid handles and negative or out-of-range indices terminate with status 70.
 - array.set(owner, index, value) replaces an existing element and returns true; invalid handles or indices terminate with status 70.
@@ -305,11 +305,11 @@ The current operations are:
 - array.length(owner) returns the current element count.
 - array.free(owner) releases the array and consumes the named owner.
 
-Array<int> is supported by the C backend. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
+`Array<int>` is supported by the C backend. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
 
 Dynamic arrays are move-only. Do not copy an owner with an ordinary initializer, pass it by value from a named binding, or return a named binding directly. Use move(values) to transfer ownership into another binding, a function parameter, or a function return. A function parameter owns the received handle and releases it when the function exits unless ownership is moved onward. Local owners are released at lexical-scope exit; array.free releases early and makes the binding unavailable.
 
-Operations that change array contents (push, set, and resize) require a mutable binding declared with mut. Reading and querying length do not. Dynamic-array globals, struct fields, tuple elements, non-int elements such as Array<float>, general slices, nested dynamic arrays, and indexing syntax such as values[index] are not implemented in this subset. Use the named array.* operations shown above.
+Operations that change array contents (push, set, and resize) require a mutable binding declared with mut. Reading and querying length do not. Dynamic-array globals, struct fields, tuple elements, non-int elements such as `Array<float>`, general slices, nested dynamic arrays, and indexing syntax such as values[index] are not implemented in this subset. Use the named array.* operations shown above.
 
 This is a deliberately partial 2.4 C-backend feature, not generic array support. Its GCC, Clang, sanitizer, ownership, and backend tests must pass on the exact release-candidate commit.
 
