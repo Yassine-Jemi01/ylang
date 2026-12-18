@@ -73,6 +73,16 @@ Compile and run a program:
 
 On macOS, use Homebrew GNU Make (`gmake`) instead of the system BSD Make.
 
+## Install
+
+On Linux, the interactive installer detects supported editors and lets you choose VS Code, VSCodium/Code - OSS, or Neovim. It installs the stable compiler and editor integration for existing local users and future accounts created from `/etc/skel`.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
+```
+
+The installer requires sudo for the shared installation under `/usr/local`.
+
 ## Tools
 
 - **[YSPM](https://github.com/Yassine-Jemi01/yspm)** — native Linux system package manager. YLang 2.4.0 is also published as a Linux x86-64 `.yspkg` package for compatible YSPM systems; see the [packaging guide](docs/YSPM.md).
