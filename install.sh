@@ -98,6 +98,7 @@ if (( NEEDS_VSCODE )); then
   say "Packaging VS Code extension $EXT_VERSION"
   (cd "$SHARED_DIR/editors/vscode" && npx --yes @vscode/vsce package --out "$VSIX_PATH")
   [[ -s "$VSIX_PATH" ]] || die "VSIX packaging did not create the expected file."
+  chmod 0644 "$VSIX_PATH"
 fi
 
 register_vscode_user() {
