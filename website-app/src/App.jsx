@@ -69,7 +69,7 @@ const ecosystem = [
   { node: <SiC />, title: 'C17 compiler', hoverColor: '#80c8f0' },
   { node: <SiLinux />, title: 'Linux', hoverColor: '#ffb27a' },
   { node: <SiApple />, title: 'macOS', hoverColor: '#dce9f5' },
-  { node: <FiMonitor />, title: 'Windows · experimental', hoverColor: '#80c8f0' },
+  { node: <FiMonitor />, title: 'Windows · UCRT64', hoverColor: '#80c8f0' },
   { node: <FiCpu />, title: 'GCC / Clang', hoverColor: '#a9c7e4' },
   { node: <FiTerminal />, title: 'Terminal UI', hoverColor: '#ffb27a' },
   { node: <FiGithub />, title: 'Open source', href: REPO, hoverColor: '#dce9f5' }
