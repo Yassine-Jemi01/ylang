@@ -13,9 +13,9 @@ This extension registers the `.yl` file extension as YLang and provides syntax h
 - Syntax and semantic diagnostics from `ylang check`, including diagnostic codes and compiler hints.
 - Checks on open, while editing, and on save.
 
-## Quick install (Linux — all users)
+## Quick install (Linux and macOS)
 
-The unified installer detects supported editors and asks which ones to configure. It builds the current VSIX from the checked-out source and installs it through each user's editor CLI, then verifies the registered extension version. The compiler and editor runtime files are shared under `/usr/local`.
+The unified installer supports Linux and macOS. It detects supported editors and asks which ones to configure. It builds the current VSIX from the checked-out source and installs it through the editor CLI. Linux configures existing local accounts; macOS configures the current user and uses the Homebrew prefix by default.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
@@ -23,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.s
 
 Supported integrations: Visual Studio Code, VSCodium/Code - OSS, Vim, and Neovim. Choose one detected editor or install into all detected editors.
 
-The installer requires sudo to install the shared compiler and configure existing local accounts. Vim and Neovim runtime packages are also prepared for new accounts through `/etc/skel`. It installs the stable YLang 2.4.0 release. Restart your editor after installation.
+Linux uses sudo for the shared compiler installation and can prepare Vim/Neovim runtime packages for new accounts through `/etc/skel`. macOS uses Homebrew GNU Make (`gmake`) and configures only the current user. Node.js/npm is required to package the VS Code-family extension. See the [cross-platform installation guide](../../docs/INSTALL.md). Restart your editor after installation.
 
 ## Manual install
 
