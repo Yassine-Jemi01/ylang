@@ -106,3 +106,8 @@ fn void print_message(message: string) {
 - Voice يحتاج SDL2_mixer. اختبارات mock/headless لا تثبت دعم كل أجهزة الصوت أو codecs.
 - TUI مخصص للطرفيات التفاعلية، ولا تحتاجه برامج الإدخال والإخراج النصي العادية.
 - مولد `std.random` يستخدم xorshift64* وليس آمناً للتشفير؛ لا تستخدمه للأسرار أو المفاتيح.
+
+
+## الإدخال والإخراج من الطرفية
+
+لقراءة مدخلات المستخدم مع إظهار سؤال، استخدم واجهة `terminal.*` المتزامنة؛ لا توجد صيغة `input()` مثل Python أو stream باسم `cin` مثل C++. يشرح فصل [الإدخال والإخراج من الطرفية](terminal-input.md) دوال `terminal.read_line` التي تعيد `owned_string`، و`terminal.read_int` و`terminal.read_float` و`terminal.read_bool`، كما يوضح الفرق بين قراءة الأسطر وقراءة المفاتيح عبر TUI.
