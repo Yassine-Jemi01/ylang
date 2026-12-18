@@ -38,10 +38,14 @@ assert.match(extensionSource, /terminal\.sendText\(/,
   "debug command should run the compiler inside the user's normal integrated shell");
 assert.match(extensionSource, /quotePosixShellArgument\(sourcePath\)/,
   "debug command must quote paths safely when launching the compiler");
-assert.match(extensionSource, /registerCompletionItemProvider/,
-  "YLang completion provider must be registered");
 assert.match(extensionSource, /registerSignatureHelpProvider/,
   "YLang signature help provider must be registered");
+assert.match(extensionSource, /const TERMINAL_API = \[/,
+  "the VS Code extension must expose the built-in terminal API");
+assert.match(extensionSource, /terminal\\.read_int\\(prompt\\?\\)/,
+  "terminal input signature help must document the optional prompt");
+assert.match(extensionSource, /registerCompletionItemProvider/,
+  "YLang completion provider must be registered");
 assert.doesNotMatch(extensionSource, /shellPath:\s*compiler/,
   "the compiler is a command, not an interactive terminal shell");
 
