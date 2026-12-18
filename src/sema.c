@@ -1622,18 +1622,27 @@ static YType check_expr(Checker *checker, Expr *expr)
 
                 Expr *owner_expr = expr->as.call.count ? expr->as.call.args[0] : NULL;
                 YType owner_type = owner_expr ? check_expr(checker, owner_expr) : TYPE_ERROR;
+                const bool read_only_operation =
+                    strcmp(name, "array.get") == 0 ||
+                    strcmp(name, "array.length") == 0;
+                YType referenced_type = ylang_type_is_reference(c, owner_type)
+                    ? ylang_type_reference_element(c, owner_type) : TYPE_ERROR;
+                const bool borrowed_array =
+                    read_only_operation && ylang_type_is_dynamic_array(c, referenced_type);
+                const bool owned_array = ylang_type_is_dynamic_array(c, owner_type);
                 if (!owner_expr || owner_expr->kind != EXPR_NAME ||
                     !owner_expr->as.name.variable ||
-                    !ylang_type_is_dynamic_array(c, owner_type)) {
+                    (!owned_array && !borrowed_array)) {
                     diagnostic(c, expr->token, "error", "E2176",
                                "This array operation requires a named Array<int> owner.",
-                               "Store the result of array.new(...) or a function returning Array<int> in a variable first.");
+                               "array.get and array.length also accept a named &Array<int> or &mut Array<int> reference; mutation and freeing require the owner.");
                     for (size_t i = 1; i < expr->as.call.count; i++)
                         (void)check_expr(checker, expr->as.call.args[i]);
                     expr->type = TYPE_ERROR;
                     return expr->type;
                 }
 
+                expr->array_owner_is_reference = borrowed_array;
                 c->uses_dynamic_array = true;
                 bool valid = true;
                 VarDecl *owner_var = owner_expr->as.name.variable;
