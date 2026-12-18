@@ -115,6 +115,7 @@ struct Expr {
     bool is_mutable_borrow;
     bool is_borrowed_value;
     bool assignment_replaces_dynamic_array;
+    bool array_owner_is_reference; /* Read-only Array<int> builtin receives a borrowed handle. */
     bool borrow_acquired;
     VarDecl *borrowed_owner;
     size_t codegen_id;
