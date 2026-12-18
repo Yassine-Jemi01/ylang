@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/website-app/public/ylang-logo-light.svg" alt="YLang" width="240">
+  <img src="https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/website-app/public/ylang-icon.svg" alt="YLang" width="240">
 </p>
 
 <p align="center"><strong>A small, compiled programming language for native applications.</strong></p>
