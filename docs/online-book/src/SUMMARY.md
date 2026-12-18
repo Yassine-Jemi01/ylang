@@ -16,6 +16,7 @@
 - [Types and Explicit Conversions](types.md)
 - [Functions and Modules](modules.md)
 - [The Standard Library](standard-library.md)
+- [Terminal Input and Output](terminal-input.md)
 - [Random Module](reference/random.md)
 - [HTTP and API Requests](reference/HTTP.md)
 - [HTTP Streaming](reference/HTTP-STREAMING.md)
