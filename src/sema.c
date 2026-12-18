@@ -2300,11 +2300,27 @@ static YType check_expr(Checker *checker, Expr *expr)
                 if (strncmp(string_builtin->name, "http.", 5U) == 0) {
                     c->uses_http = true;
                 }
-                if (expr->as.call.count != string_builtin->arity) {
+                bool optional_terminal_prompt =
+                    strncmp(string_builtin->name, "terminal.read_", 14U) == 0 &&
+                    (strcmp(string_builtin->name, "terminal.read_line") == 0 ||
+                     strcmp(string_builtin->name, "terminal.read_int") == 0 ||
+                     strcmp(string_builtin->name, "terminal.read_float") == 0 ||
+                     strcmp(string_builtin->name, "terminal.read_bool") == 0);
+                bool valid_arity = optional_terminal_prompt
+                    ? (expr->as.call.count == 0U || expr->as.call.count == 1U)
+                    : expr->as.call.count == string_builtin->arity;
+                if (!valid_arity) {
                     char suggestion[256];
                     (void)snprintf(suggestion, sizeof(suggestion),
                         "%s expects %zu argument(s), but received %zu.",
-                        string_builtin->name, string_builtin->arity, expr->as.call.count);
+                        string_builtin->name,
+                        optional_terminal_prompt ? 1U : string_builtin->arity,
+                        expr->as.call.count);
+                    if (optional_terminal_prompt) {
+                        (void)snprintf(suggestion, sizeof(suggestion),
+                            "%s accepts zero arguments or one optional prompt, but received %zu.",
+                            string_builtin->name, expr->as.call.count);
+                    }
                     diagnostic(c, expr->token, "error", "E2088",
                                "Incorrect number of standard-library arguments.", suggestion);
                 }
