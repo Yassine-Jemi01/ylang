@@ -96,7 +96,7 @@ if (( NEEDS_VSCODE )); then
   VSIX_PATH="$(mktemp "/tmp/ylang-language-support-${EXT_VERSION}.XXXXXX.vsix")"
   rm -f "$VSIX_PATH"
   say "Packaging VS Code extension $EXT_VERSION"
-  npx --yes @vscode/vsce package --out "$VSIX_PATH" --cwd "$SHARED_DIR/editors/vscode"
+  (cd "$SHARED_DIR/editors/vscode" && npx --yes @vscode/vsce package --out "$VSIX_PATH")
   [[ -s "$VSIX_PATH" ]] || die "VSIX packaging did not create the expected file."
 fi
 
@@ -105,6 +105,9 @@ register_vscode_user() {
   local group
   group="$(id -gn "$username")"
   sudo install -d -o "$username" -g "$group" -m 0755 "$home/$ext_root"
+  if sudo test -L "$home/$ext_root/yassine-jemi01.ylang-language-support-$EXT_VERSION"; then
+    sudo rm -f -- "$home/$ext_root/yassine-jemi01.ylang-language-support-$EXT_VERSION"
+  fi
   say "Installing VS Code extension for $username using $cli"
   sudo -u "$username" env HOME="$home" "$cli" --extensions-dir "$home/$ext_root" --install-extension "$VSIX_PATH" --force
   if ! sudo -u "$username" env HOME="$home" "$cli" --extensions-dir "$home/$ext_root" --list-extensions --show-versions | grep -Fqi "yassine-jemi01.ylang-language-support@$EXT_VERSION"; then
