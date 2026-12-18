@@ -93,7 +93,7 @@ if (( NEEDS_VSCODE )); then
   command -v npx >/dev/null 2>&1 || die "Node.js/npm (npx) is required to package the VS Code extension."
   EXT_VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$SHARED_DIR/editors/vscode/package.json" | head -n 1)"
   [[ -n "$EXT_VERSION" ]] || die "Could not read the VS Code extension version from package.json."
-  VSIX_PATH="$(mktemp "/tmp/ylang-language-support-${EXT_VERSION}.XXXXXX.vsix")"
+  VSIX_PATH="$(mktemp --suffix=.vsix "/tmp/ylang-language-support-${EXT_VERSION}.XXXXXX")"
   rm -f "$VSIX_PATH"
   say "Packaging VS Code extension $EXT_VERSION"
   (cd "$SHARED_DIR/editors/vscode" && npx --yes @vscode/vsce package --out "$VSIX_PATH")
