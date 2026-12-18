@@ -1,10 +1,8 @@
 # Functions and Modules
 
-Functions provide named units of behavior; imports let a source file use selected declarations from another `.yl` file. This chapter explains how to keep code organized as a project grows from one file to several.
+Functions divide a program into named operations. Imports let one source file use declarations from another `.yl` file. The examples here use the recommended YLang 2.4.0 syntax.
 
-## Functions first
-
-A function should have a clear purpose, a readable signature, and a body that performs a related set of operations. Parameters describe the values the caller supplies; the return type describes the value produced by the function.
+## Function declarations
 
 ```ylang
 fn int answer() {
@@ -17,9 +15,9 @@ fn int main() {
 }
 ```
 
-The caller uses the function's name and parentheses to invoke it. If a function signature changes, check every caller for compatible arguments and return-value handling.
+The general form is `fn ReturnType name(parameter: Type, ...)`. The return type comes before the function name; each parameter's type follows its name. Use `void` for a function with no return value.
 
-## A local import
+## Import a local module
 
 Given a sibling file named `math_tools.yl`:
 
@@ -29,58 +27,22 @@ fn int answer() {
 }
 ```
 
-A second file can import that function:
+A second file can import and call that function:
 
 ```ylang
 from "./math_tools.yl" import answer;
 
-function main() -> int {
+fn int main() {
     print(answer());
     return 0;
 }
 ```
 
-Relative paths are resolved from the importing source file. The imported name becomes available to the importing source according to the module system's current rules.
+Relative paths are resolved from the file containing the import, not from the terminal's current working directory.
 
-YLang 2.4.0 supports selective imports, selective aliases, whole-module imports, and module aliases. Imports do not imply a central package registry or dependency solver.
+## Import forms
 
-## Organize one module at a time
-
-Keep each module focused on one coherent responsibility. A small math module, for example, can hold reusable calculations; the entry-point file can then coordinate input, calls, and output.
-
-A practical workflow is:
-
-1. Create the new source file and add one small function.
-2. Import only the declarations the caller needs.
-3. Run `check` on the entry-point file after changing the import graph.
-4. Build and run the smallest example before moving more code.
-5. If the compiler reports a missing file or symbol, verify the spelling and the path relative to the importing file.
-
-The compiler checks imported symbols and reports missing files or names; circular imports are rejected. Do not assume that an import has the behavior of a package manager or that it downloads dependencies.
-
-## Keep dependencies understandable
-
-Prefer a simple, visible module graph. Avoid splitting a tiny example into many files before the boundaries are useful. When a module depends on another module, make that relationship explicit in the source and keep the imported API narrow.
-
-For reproducible builds, keep the files required by the program together in the project and document any external native dependencies separately. YLang's local import system is not a substitute for a dependency registry, version resolver, or system package manager.
-
-## Troubleshooting
-
-- **The imported file cannot be found:** check the exact relative path and file extension.
-- **The imported function is unknown:** confirm the exported declaration name and the import spelling.
-- **A cycle is reported:** restructure the modules so their dependency graph is not circular.
-- **The project works in one directory but not another:** review relative paths and the source file from which they are resolved.
-- **A module feature is rejected:** consult the [Module System](reference/MODULE-SYSTEM-SPEC.md) reference; do not assume aliases or qualified namespaces are supported.
-
-For the exact grammar, visibility rules, and restrictions, read the [Module System](reference/MODULE-SYSTEM-SPEC.md) chapter.
-
-## Practice
-
-Create a file with a function that returns a fixed integer, import it from a separate `.yl` file, and call it from `main`. Check the entry point, build the program, and run it. Then rename the imported function deliberately and inspect the compiler's diagnostic before correcting it.
-
-## YLang 2.4 import forms
-
-A source module can import selected names, rename an imported name, or bind an entire module namespace:
+YLang 2.4.0 supports selective imports, aliases, and whole-module namespaces:
 
 ```ylang
 from "./text.yl" import trim, split;
@@ -101,19 +63,42 @@ fn int main() {
 }
 ```
 
-Without an explicit alias, `import std.math;` binds the name `math`. A quoted file path defaults to its basename without `.yl`; `as` overrides the default. In a selective import, `trim as trim_text` exposes only `trim_text` in the importing file. The word `as` is contextual to import declarations.
+Without an explicit alias, `import std.math;` binds the namespace name `math`. A quoted path defaults to its basename without `.yl`; `as` changes that local name. In a selective import, `trim as trim_text` exposes only `trim_text`. The word `as` is contextual to import declarations.
 
 ## Module resolution and visibility
 
-- `std.<name>` resolves to the shipped `stdlib/<name>.yl` source module, or the installed standard-library directory. Standard-library resolution does not depend on `YLANG_PATH`.
-- Quoted relative paths resolve from the file containing the import.
-- `YLANG_PATH` is reserved for additional external source-module directories and uses the platform's path-list separator.
-- Each canonical source module is loaded once. Circular imports, missing files, missing names, duplicate aliases, and collisions with local declarations are rejected.
-- Selective imports expose only the requested declarations. Whole-module imports expose a namespace. Transitive imports are not automatically re-exported.
+- `std.<name>` resolves to the shipped `stdlib/<name>.yl` module or its installed equivalent. Standard-library lookup does not depend on `YLANG_PATH`.
+- Quoted relative paths resolve from the importing file.
+- `YLANG_PATH` adds external source-module directories and uses the platform's path-list separator.
+- Each canonical module is loaded once. Circular imports, missing files or names, duplicate aliases, and collisions with local declarations are rejected.
+- Selective imports expose only selected declarations; whole-module imports expose a namespace. Transitive imports are not automatically re-exported.
 - Imported modules cannot define the program entry point `main()`.
 
-The module system is not a package registry: it does not download dependencies, resolve package versions, or load modules dynamically. The exact rules are in the [Module System reference](reference/MODULE-SYSTEM-SPEC.md).
+The module system is not a package manager: it does not download dependencies or resolve package versions.
 
-## C ABI imports
+## Native C functions (FFI)
 
-A declaration such as `extern "C" function native_add(int a, int b) -> int;` declares an external C ABI function with no YLang body. The supported FFI v1 types are limited to `int`, `float`, `bool`, `char`, `byte`, `string` arguments, and `void` return; `string` is borrowed for the call and is argument-only. Link native libraries explicitly with `--link-dir PATH` and `--link-lib NAME` on the build command. The interface is import-only: C exports, generated headers, structs, callbacks, variadics, and Rust-native types are not supported. See the [FFI contract](reference/FFI-SPEC.md).
+The current FFI declaration is a deliberately retained legacy grammar:
+
+```ylang
+extern "C" function native_add(int left, int right) -> int;
+
+fn int main() {
+    let result: int = native_add(20, 22);
+    return result;
+}
+```
+
+Do not rewrite the external declaration as an ordinary `fn` declaration: the `extern "C" function ... -> ...;` form is the documented FFI syntax in 2.4.0. It supports a restricted import-only C ABI. Link native libraries explicitly with `--link-dir PATH` and `--link-lib NAME`. C exports, generated headers, structs, callbacks, variadic functions, and Rust-native types are not supported. See the [FFI contract](reference/FFI-SPEC.md).
+
+## Troubleshooting
+
+- **The imported file cannot be found:** verify the relative path from the importing source file.
+- **The imported function is unknown:** check the function name and selective import list.
+- **A cycle is reported:** restructure the modules so the dependency graph is not circular.
+- **An alias conflicts with a local declaration:** rename the alias or local binding.
+- **A module form is rejected:** read the [Module System reference](reference/MODULE-SYSTEM-SPEC.md).
+
+## Practice
+
+Create a second `.yl` file containing one small function. Import it from your entry-point file, run `ylang check`, then build and run the program. Change the imported function's name deliberately and inspect the diagnostic.
