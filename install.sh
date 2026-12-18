@@ -37,12 +37,11 @@ case "$OS" in
 esac
 
 run_privileged() {
-  if [[ -w "$(dirname "$1")" || -w "$1" || "$EUID" -eq 0 ]]; then
+  if [[ "$EUID" -eq 0 ]] || { [[ "$OS" == "Darwin" ]] && [[ -w "$PREFIX" ]]; }; then
     "$@"
-  elif command -v sudo >/dev/null 2>&1; then
-    sudo "$@"
   else
-    die "Write access to $1 is required (sudo is unavailable)."
+    command -v sudo >/dev/null 2>&1 || die "sudo is required to write under $PREFIX."
+    sudo "$@"
   fi
 }
 
