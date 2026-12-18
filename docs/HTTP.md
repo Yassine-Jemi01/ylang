@@ -52,18 +52,18 @@ Buffered responses are limited to 8 MiB. Streaming responses are not subject to 
 Use `env.get(name)` to read a process environment variable. It returns an empty string if the variable is missing; it never invokes a shell. Do not hard-code API secrets into examples, source control, or the compiler.
 
 ```ylang
-function main() -> int {
-    let string api_key = env.get("MY_AI_API_KEY");
+fn int main() {
+    let api_key: string = env.get("MY_AI_API_KEY");
     if (string.length(api_key) == 0) {
         print("Set MY_AI_API_KEY before running this program.");
         return 1;
     }
 
-    let string headers = string.concat(
+    let headers: string = string.concat(
         "Content-Type: application/json\nAuthorization: Bearer ",
         api_key
     );
-    let owned_string response = http.post_with_headers(
+    let response: owned_string = http.post_with_headers(
         "https://api.example.com/v1/chat/completions",
         "{\"model\":\"example-model\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}",
         headers
