@@ -11,13 +11,13 @@ This is a native Vim runtime package for YLang 2.4. It provides `.yl` filetype d
 
 ## Install
 
-The unified Linux installer can install this integration for existing local users:
+The unified Bash installer supports Linux and macOS. On Linux it can configure existing local users; on macOS it configures the current user:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
 ```
 
-Choose **Vim** in the editor menu. The installer links the shared runtime package into `~/.vim/pack/ylang/start/ylang` and registers the same package in `/etc/skel` for new accounts.
+Choose **Vim** in the editor menu. The installer links the shared runtime package into `~/.vim/pack/ylang/start/ylang`. On Linux it also registers the package in `/etc/skel` for new accounts.
 
 For a manual installation, clone the repository and add this line to `~/.vimrc`:
 
@@ -26,6 +26,8 @@ set runtimepath^=~/ylang/editors/vim
 ```
 
 Adjust the path to your checkout, then restart Vim and open a `.yl` file.
+
+See the [cross-platform installation guide](../../docs/INSTALL.md) for prerequisites and platform-specific behavior.
 
 ## Smoke test
 
