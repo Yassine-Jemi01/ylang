@@ -3,6 +3,16 @@
 YLang source files use the `.yl` extension. Editor integrations are maintained
 in the project repository under `editors/`.
 
+## Unified installer
+
+The repository's `install.sh` supports Linux and macOS. It detects available editor command-line tools and lets you select one or all detected integrations.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
+```
+
+On Linux, the installer configures existing local accounts and uses `/etc/skel` for future Vim/Neovim accounts. On macOS, it configures the current user and uses the Homebrew prefix by default. The VS Code-family extension requires Node.js/npm; Vim and Neovim integrations do not. See the [installation guide](https://github.com/Yassine-Jemi01/ylang/blob/main/docs/INSTALL.md) for platform prerequisites and custom prefixes.
+
 ## Visual Studio Code
 
 The VS Code extension provides syntax highlighting and language configuration,
