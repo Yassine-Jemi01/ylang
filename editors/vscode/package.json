@@ -58,6 +58,9 @@
         "code-runner.executorMapByFileExtension": {
           ".yl": "cd $dir && ylang build $fullFileName -o \"$fileNameWithoutExt\" && \"./$fileNameWithoutExt\""
         }
+      },
+      "files.exclude": {
+        "**/.*.ylang-check-*.yl": true
       }
     },
     "commands": [
