@@ -79,6 +79,6 @@ Zed is not installed or configured by this script. See the [editor support guide
 - **GNU Make missing on macOS:** run `brew install make` and confirm that `gmake` is on `PATH`.
 - **VS Code extension packaging fails:** install Node.js/npm and retry. The compiler itself does not require Node.js.
 - **Permission denied:** use a writable prefix or allow the installer to use `sudo` for shared installation files.
-- **Compiler not found after installation:** add `$YLANG_PREFIX/bin` (or the default prefix's `bin`) to `PATH`, then restart the terminal and editor.
+- **Compiler not found after installation:** the VS Code extension searches `PATH` and common install locations automatically. For a custom prefix, add `$YLANG_PREFIX/bin` to `PATH` or set `ylang.compilerPath` to the absolute compiler path, then reload the editor.
 
 For platform-specific compiler and runtime limitations, see [Platform Support](online-book/src/platform-support.md).
