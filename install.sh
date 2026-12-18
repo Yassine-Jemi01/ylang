@@ -149,9 +149,10 @@ for editor_key in "${TARGET_EDITORS[@]}"; do
   done
   say "Registering YLang support for $editor_key"
   while IFS=: read -r username _ uid gid _ home _; do
-    [[ -n "$home" && "$home" == /* && -d "$home" ]] || continue
+    [[ -n "$home" && "$home" == /* && "$home" != "/" && "$home" != "/nonexistent" && -d "$home" ]] || continue
     (( uid >= 1000 )) || continue
     [[ "$home" == /root ]] && continue
+    [[ -w "$home" ]] || continue
     install_for_home "$home" "$username"
   done < <(getent passwd)
 
