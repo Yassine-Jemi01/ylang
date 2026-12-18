@@ -45,7 +45,7 @@ All calls except `gui.close()` and `gui.shutdown()` require successful initializ
 This example shows the supported API usage and is compiled by the regression suite.
 
 ```ylang
-function main() -> int {
+fn int main() {
     if (not gui.init()) {
         print(gui.last_error());
         return 1;
