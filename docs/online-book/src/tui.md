@@ -5,7 +5,7 @@ YLang includes a small synchronous TUI runtime for interactive terminal programs
 ## Example
 
 ```yl
-function main() -> int {
+fn int main() {
     if (!tui.init()) {
         print(tui.last_error());
         return 1;
@@ -16,9 +16,9 @@ function main() -> int {
     tui.write("Terminal dashboard\n");
     tui.write("Use the arrow keys; press Enter to exit.\n");
 
-    let bool running = true;
+    mut running: bool = true;
     while (running) {
-        let int key = tui.read_key();
+        let key: int = tui.read_key();
         if (key == 13 || key == 27) {
             running = false;
         } else if (key == 1001) {
