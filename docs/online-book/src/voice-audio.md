@@ -2,7 +2,7 @@
 
 YLang's optional Voice runtime plays local audio files and progressive HTTP audio streams through SDL2_mixer. It is intended for narration, recitation playback, and game audio. It is **not** a text-to-speech engine and does not synthesize speech from text.
 
-In the 2.4 development branch, the runtime is promoted for the documented mock/headless lifecycle, including stream ownership and error-path coverage. This does not claim verified playback on every physical audio device or codec build; use `make voice-test` for the dummy-audio lifecycle check.
+In YLang 2.4.0, the runtime is promoted for the documented mock/headless lifecycle, including stream ownership and error-path coverage. This does not claim verified playback on every physical audio device or codec build; use `make voice-test` for the dummy-audio lifecycle check.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ No import is needed for these compiler-recognized builtins.
 ## Example
 
 ```ylang
-function main() -> int {
+fn int main() {
     if (!voice.init()) {
         print(voice.last_error());
         return 1;
