@@ -22,14 +22,14 @@
 ## مثال
 
 §§§ylang
-function main() -> int {
+fn int main() {
     if (!tui.init()) {
         print(tui.last_error());
         return 1;
     }
     tui.clear();
     tui.write("Press a key to exit: ");
-    let int key = tui.read_key();
+    let key: int = tui.read_key();
     tui.write("\nKey received.\n");
     tui.shutdown();
     return 0;
@@ -40,4 +40,4 @@ function main() -> int {
 
 يحفظ Runtime إعدادات الإدخال والإخراج ويعيدها عند §tui.shutdown()§ أو عند خروج البرنامج. على POSIX تُثبت معالجات إشارات لاستعادة الطرفية عند الإشارات المدعومة. وعلى Windows يحفظ Runtime وضعي Console input وoutput ويعيدهما.
 
-دعم Windows الأصلي ما زال محدوداً وتجريبياً؛ نجاح بناء TUI لا يعني تطابق كل سلوك تفاعلي مع Linux وmacOS. اختبر المفاتيح والمؤشر وأوضاع Console على النظام المستهدف.
+دعم Windows الأصلي متاح ضمن نطاق UCRT64/MinGW-w64 الموثق، لكن MSVC والتوافق الكامل غير مدعومين؛ نجاح بناء TUI لا يعني تطابق كل سلوك تفاعلي مع Linux وmacOS. اختبر المفاتيح والمؤشر وأوضاع Console على النظام المستهدف.
