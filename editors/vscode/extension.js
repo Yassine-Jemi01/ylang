@@ -498,23 +498,101 @@ const IO_API = [
   }
 ];
 
-function ioApiForName(name) {
-  return IO_API.find((entry) => entry.name === name);
+const TERMINAL_API = [
+  {
+    name: "read_line",
+    label: "terminal.read_line(prompt?)",
+    insertText: "terminal.read_line()",
+    detail: "Read one line of text",
+    documentation: "Returns an \`owned_string\`. The optional prompt is printed and flushed before reading. EOF returns an empty owned string.",
+    parameters: [{ name: "prompt?", documentation: "Optional text displayed before waiting for input." }],
+    returns: "owned_string"
+  },
+  {
+    name: "read_int",
+    label: "terminal.read_int(prompt?)",
+    insertText: "terminal.read_int()",
+    detail: "Read a signed 64-bit integer",
+    documentation: "Returns an \`int\`. The optional prompt is printed and flushed. Invalid input or overflow causes a runtime error.",
+    parameters: [{ name: "prompt?", documentation: "Optional text displayed before waiting for input." }],
+    returns: "int"
+  },
+  {
+    name: "read_float",
+    label: "terminal.read_float(prompt?)",
+    insertText: "terminal.read_float()",
+    detail: "Read a finite floating-point value",
+    documentation: "Returns a \`float\`. The optional prompt is printed and flushed. Invalid or non-finite input causes a runtime error.",
+    parameters: [{ name: "prompt?", documentation: "Optional text displayed before waiting for input." }],
+    returns: "float"
+  },
+  {
+    name: "read_bool",
+    label: "terminal.read_bool(prompt?)",
+    insertText: "terminal.read_bool()",
+    detail: "Read a boolean value",
+    documentation: "Returns a \`bool\`. Accepts true, false, yes, no, 1, or 0. The prompt is optional.",
+    parameters: [{ name: "prompt?", documentation: "Optional text displayed before waiting for input." }],
+    returns: "bool"
+  },
+  {
+    name: "write",
+    label: "terminal.write(text)",
+    insertText: "terminal.write(\${1:text})",
+    detail: "Write text without a newline",
+    documentation: "Writes text, flushes stdout, and returns a \`bool\` status.",
+    parameters: [{ name: "text", documentation: "Text to write." }],
+    returns: "bool"
+  },
+  {
+    name: "write_line",
+    label: "terminal.write_line(text)",
+    insertText: "terminal.write_line(\${1:text})",
+    detail: "Write text followed by a newline",
+    documentation: "Writes text followed by a newline, flushes stdout, and returns a \`bool\` status.",
+    parameters: [{ name: "text", documentation: "Text to write." }],
+    returns: "bool"
+  },
+  {
+    name: "clear",
+    label: "terminal.clear()",
+    insertText: "terminal.clear()",
+    detail: "Clear the terminal screen",
+    documentation: "Emits the ANSI clear-screen and home-cursor sequence. Returns a \`bool\` status.",
+    parameters: [],
+    returns: "bool"
+  },
+  {
+    name: "is_interactive",
+    label: "terminal.is_interactive()",
+    insertText: "terminal.is_interactive()",
+    detail: "Check whether stdin is attached to a terminal",
+    documentation: "Returns \`true\` when standard input is attached to a terminal.",
+    parameters: [],
+    returns: "bool"
+  }
+];
+
+function apiForName(namespace, name) {
+  const api = namespace === "terminal" ? TERMINAL_API : IO_API;
+  return api.find((entry) => entry.name === name);
 }
 
 function provideIoCompletions(document, position) {
   const line = document.lineAt(position.line).text.slice(0, position.character);
-  const match = line.match(/\bio\.([A-Za-z_]*)$/);
+  const match = line.match(/\b(io|terminal)\.([A-Za-z_]*)$/);
   if (!match) return undefined;
-  const prefix = match[1];
-  return IO_API
+  const namespace = match[1];
+  const prefix = match[2];
+  const api = namespace === "terminal" ? TERMINAL_API : IO_API;
+  return api
     .filter((entry) => entry.name.startsWith(prefix))
     .map((entry) => {
       const item = new vscode.CompletionItem(entry.label, vscode.CompletionItemKind.Function);
       item.detail = entry.detail + " → " + entry.returns;
       item.documentation = new vscode.MarkdownString(entry.documentation);
       item.insertText = new vscode.SnippetString(entry.insertText);
-      item.filterText = "io." + entry.name;
+      item.filterText = namespace + "." + entry.name;
       item.sortText = "0_" + entry.name;
       return item;
     });
@@ -522,10 +600,11 @@ function provideIoCompletions(document, position) {
 
 function provideIoSignatureHelp(document, position) {
   const line = document.lineAt(position.line).text.slice(0, position.character);
-  const match = line.match(/\bio\.(try_read_file|write_file_atomic|last_error)\s*\(([^()]*)$/);
+  const match = line.match(/\b(io|terminal)\.([A-Za-z_]+)\s*\(([^()]*)$/);
   if (!match) return undefined;
 
-  const entry = ioApiForName(match[1]);
+  const namespace = match[1];
+  const entry = apiForName(namespace, match[2]);
   if (!entry) return undefined;
   const help = new vscode.SignatureHelp();
   const signature = new vscode.SignatureInformation(
@@ -538,7 +617,7 @@ function provideIoSignatureHelp(document, position) {
   help.signatures = [signature];
   help.activeSignature = 0;
   help.activeParameter = entry.parameters.length
-    ? Math.min((match[2].match(/,/g) || []).length, entry.parameters.length - 1)
+    ? Math.min((match[3].match(/,/g) || []).length, entry.parameters.length - 1)
     : 0;
   return help;
 }
