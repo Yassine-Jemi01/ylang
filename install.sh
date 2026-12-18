@@ -13,7 +13,7 @@ die() { printf '\n[YLang] ERROR: %s\n' "$*" >&2; exit 1; }
 case "$OS" in
   Linux)
     SHARED_DIR="$PREFIX/src/ylang-2.4.0"
-    for cmd in git make sudo getent install; do
+    for cmd in git make getent install; do
       command -v "$cmd" >/dev/null 2>&1 || die "Required command not found: $cmd"
     done
     MAKE_CMD="$(command -v make)"
