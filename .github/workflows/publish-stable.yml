@@ -12,7 +12,7 @@ on:
       confirm_version:
         description: Type the exact stable version to confirm publication
         required: true
-        default: "2.3.0"
+        default: "2.4.0"
         type: string
 
 permissions:
