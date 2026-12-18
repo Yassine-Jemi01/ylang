@@ -76,8 +76,9 @@ try {
   const userBin = path.join(compilerRoot, ".local", "bin");
   fs.mkdirSync(pathBin, { recursive: true });
   fs.mkdirSync(userBin, { recursive: true });
-  const pathCompiler = path.join(pathBin, "ylang");
-  const userCompiler = path.join(userBin, "ylang");
+  const executableName = process.platform === "win32" ? "ylang.exe" : "ylang";
+  const pathCompiler = path.join(pathBin, executableName);
+  const userCompiler = path.join(userBin, executableName);
   fs.writeFileSync(pathCompiler, "");
   fs.writeFileSync(userCompiler, "");
   if (process.platform !== "win32") {
