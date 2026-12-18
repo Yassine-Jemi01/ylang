@@ -42,7 +42,7 @@ assert.match(extensionSource, /registerSignatureHelpProvider/,
   "YLang signature help provider must be registered");
 assert.match(extensionSource, /const TERMINAL_API = \[/,
   "the VS Code extension must expose the built-in terminal API");
-assert.match(extensionSource, /terminal\\.read_int\\(prompt\\?\\)/,
+assert.match(extensionSource, /terminal\.read_int\(prompt\?\)/,
   "terminal input signature help must document the optional prompt");
 assert.match(extensionSource, /registerCompletionItemProvider/,
   "YLang completion provider must be registered");
