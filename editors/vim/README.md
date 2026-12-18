@@ -27,6 +27,14 @@ set runtimepath^=~/ylang/editors/vim
 
 Adjust the path to your checkout, then restart Vim and open a `.yl` file.
 
+## Smoke test
+
+Run the integration smoke test from the repository root:
+
+```sh
+vim -Nu NONE -n -es -S editors/vim/tests/smoke.vim
+```
+
 ## Requirements and scope
 
 - Vim 8.0 or newer with standard runtime package support.
