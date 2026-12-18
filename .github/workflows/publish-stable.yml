@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/PUBLISH_STABLE"
       - "tests/voice_runtime.c"
+      - "src/main.c"
       - "Makefile"
   workflow_dispatch:
     inputs:
@@ -66,8 +67,9 @@ jobs:
           brew list sdl2 >/dev/null 2>&1 || brew install sdl2
           brew list sdl2_mixer >/dev/null 2>&1 || brew install sdl2_mixer
           brew list pkg-config >/dev/null 2>&1 || brew install pkg-config
+          brew list readline >/dev/null 2>&1 || brew install readline
           brew list curl >/dev/null 2>&1 || brew install curl
-          echo "PKG_CONFIG_PATH=$(brew --prefix curl)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$(brew --prefix curl)/lib/pkgconfig:$(brew --prefix readline)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
       - name: Select compiler
         id: compiler
         shell: bash
