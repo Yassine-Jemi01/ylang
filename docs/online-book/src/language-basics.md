@@ -83,7 +83,7 @@ fn int main() {
         count++;
     }
 
-    for (let index: int = 0; index < 3; index++) {
+    for (mut index: int = 0; index < 3; index++) {
         print(index);
     }
 
