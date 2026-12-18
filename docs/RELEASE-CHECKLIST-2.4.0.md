@@ -20,7 +20,7 @@ The workflow run for the authorization commit is not sufficient evidence for lat
 
 ## Independent review
 
-- [ ] **BLOCKER:** An independent reviewer (not the author) has reviewed the final integration/release diff and confirmed that blocking findings are resolved. PR #154 records no independent review. Do not publish a stable release until this review is recorded, or until the project owner explicitly changes this release policy.
+- [x] **Owner waiver:** The project owner explicitly waived the independent-review requirement and authorized publication of YLang 2.4.0 without a separate reviewer in this conversation. This is a policy waiver, not a claim that an independent review occurred.
 
 ## Publication verification
 
