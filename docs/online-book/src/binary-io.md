@@ -50,7 +50,7 @@ Use the opaque integer handle API when the amount of data is not known in advanc
 Example:
 
 ```ylang
-let int packet = io.buffer_new(16);
+let packet: int = io.buffer_new(16);
 io.buffer_push(packet, 0x59);
 io.buffer_push(packet, 0x4c);
 io.buffer_push(packet, 0xff);
@@ -81,7 +81,7 @@ fn int main() {
     if (input < 0) return 1;
 
     let mut byte chunk[] = [byte(0), byte(0), byte(0), byte(0)];
-    let int count = io.stream_read(input, chunk);
+    let count: int = io.stream_read(input, chunk);
     while (count > 0) {
         // Process chunk[0] through chunk[count - 1].
         count = io.stream_read(input, chunk);
@@ -102,7 +102,7 @@ fn int main() {
 ## Complete example
 
 ```ylang
-function main() -> int {
+fn int main() {
     let path: string = "header.bin";
     let mut byte data[] = [byte(0x59), byte(0x4c), byte(0x41), byte(0x4e)];
 
