@@ -41,8 +41,8 @@
         ],
         "configuration": "./language-configuration.json",
         "icon": {
-          "light": "./assets/ylang-logo-light.svg",
-          "dark": "./assets/ylang-logo-dark.svg"
+          "light": "./assets/ylang-mark.svg",
+          "dark": "./assets/ylang-mark.svg"
         }
       }
     ],
