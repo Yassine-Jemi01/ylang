@@ -25,8 +25,8 @@ The external declaration uses the supported legacy-style FFI grammar (the regula
 ```ylang
 extern "C" function water_terminal_create(int columns, int rows) -> int;
 
-function main() -> int {
-    let int terminal = water_terminal_create(80, 24);
+fn int main() {
+    let terminal: int = water_terminal_create(80, 24);
     return terminal;
 }
 ```
