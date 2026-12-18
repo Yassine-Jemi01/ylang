@@ -56,7 +56,7 @@ YLang 2.2.0 introduced parsing, accessors, escaping, and pretty-printing. YLang 
 
 ## Owned dynamic arrays (2.4 C-backend subset)
 
-The 2.4 development branch adds an initial Array<int> API:
+The 2.4 development branch adds an initial `Array<int>` API:
 
 - array.new(capacity) creates an empty owned array.
 - array.push(values, value) appends an integer.
@@ -66,7 +66,7 @@ The 2.4 development branch adds an initial Array<int> API:
 - array.length(values) returns the number of elements.
 - array.free(values) releases the array and consumes its owner.
 
-The array is move-only. Declare a binding with mut before calling push, set, or resize, and use move(values) to transfer ownership to another binding, a function, or a return value. Local owners are cleaned up when their scope exits. This API currently stores int values only and is supported only by the C backend. It is not the general Array<T> / slice system proposed by the broader roadmap; Array<float>, dynamic slices, nested arrays, and arrays in globals or aggregate fields remain unsupported.
+The array is move-only. Declare a binding with mut before calling push, set, or resize, and use move(values) to transfer ownership to another binding, a function, or a return value. Local owners are cleaned up when their scope exits. This API currently stores int values only and is supported only by the C backend. It is not the general `Array<T>` / slice system proposed by the broader roadmap; `Array<float>`, dynamic slices, nested arrays, and arrays in globals or aggregate fields remain unsupported.
 ## HTTP requests
 
 The HTTP namespace is an experimental integration and may require libcurl at build or runtime. Network access introduces failures that ordinary local calculations do not have: a server can be unreachable, return an error status, send unexpected content, or redirect a request.
