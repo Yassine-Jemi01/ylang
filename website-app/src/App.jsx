@@ -156,10 +156,10 @@ function Header() {
                   <a href={`${SITE}learn/reference/JSON.html`}><FiCode /> JSON support <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0`}><FiLayers /> 2.3.0 previous release notes <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`${SITE}learn/reference/CHANGELOG-2.3.0.html`}><FiLayers /> 2.3.0 release archive <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
-                  <a href={`${SITE}learn/reference/CHANGELOG-2.4.0.html`}><FiLayers /> 2.4.0 stable release notes <FiArrowUpRight className="menu-external" /></a>
+                  <a href={`https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0`}><FiLayers /> 2.4.0 stable release notes <FiArrowUpRight className="menu-external" /></a>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="resource-menu-item" asChild>
                   <a href={`${SITE}learn/reference/ROADMAP-2.4.0.html`}><FiLayers /> 2.4.0 release scope <FiArrowUpRight className="menu-external" /></a>
@@ -384,7 +384,7 @@ function DevelopmentSection() {
           <a className="text-link" href={SITE + 'learn/reference/HTTP.html'}>HTTP and streaming guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/JSON.html'}>JSON standard-library guide <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/DEBUGGER.html'}>Debugger CLI guide <FiArrowUpRight aria-hidden="true" /></a>
-          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.3.0.html'}>YLang 2.3.0 previous release notes <FiArrowUpRight aria-hidden="true" /></a>
+          <a className="text-link" href={SITE + 'learn/reference/CHANGELOG-2.3.0.html'}>YLang 2.3.0 release archive <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/SECURITY.html'}>Security model and HTTP defaults <FiArrowUpRight aria-hidden="true" /></a>
           <a className="text-link" href={SITE + 'learn/reference/PERFORMANCE.html'}>Performance benchmarks <FiArrowUpRight aria-hidden="true" /></a>
         </div>
