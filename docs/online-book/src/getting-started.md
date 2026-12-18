@@ -11,7 +11,7 @@ You need:
 - GNU Make to run the project's build and test targets.
 - A terminal in which you can run shell commands.
 
-Linux and macOS are the primary documented development environments. A native 64-bit Windows path using MinGW-w64 is available, but it is experimental and has restrictions described in the [Windows Setup](reference/WINDOWS.md) guide.
+Linux and macOS are supported development environments. Native 64-bit Windows support is promoted within the documented MSYS2 UCRT64/MinGW-w64 scope; MSVC and full platform parity are not included. See the [Windows Setup](reference/WINDOWS.md) guide for exact restrictions.
 
 GUI and Game2D examples have extra requirements: SDL2 development files and `pkg-config`. These are not required for ordinary command-line programs.
 
@@ -52,7 +52,7 @@ Run the regression tests:
 make test
 ```
 
-A successful test run is a useful check that the compiler and its expected development dependencies are working. It does not mean every experimental feature works on every platform.
+A successful test run is a useful check that the compiler and its expected development dependencies are working. It does not mean every optional native feature works on every platform or device.
 
 ## macOS
 
