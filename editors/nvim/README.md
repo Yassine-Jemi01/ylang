@@ -1,8 +1,6 @@
 # YLang support for Neovim
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ylang-logo-dark.svg"><img src="assets/ylang-logo-light.svg" alt="YLang" width="300"></picture></p>
-
-<p align="center"><img src="assets/ylang-mark.svg" alt="YLang official mark" width="96"></p>
+<p align="center"><img src="assets/ylang-mark.svg" alt="YLang mark" width="112"></p>
 
 This lightweight Neovim integration adds native syntax highlighting and uses YLang's real `ylang check` command with Neovim's built-in diagnostic UI. It does not require an LSP client, null-ls, or another plugin.
 
