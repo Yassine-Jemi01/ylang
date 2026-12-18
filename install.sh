@@ -45,7 +45,8 @@ done
 printf '  a) All detected editors\n'
 
 while true; do
-  read -r -p "Choose your editor [1-${#EDITOR_LABELS[@]}/a]: " choice
+  [[ -r /dev/tty ]] || die "Run this installer from an interactive terminal so you can choose an editor."
+  read -r -p "Choose your editor [1-${#EDITOR_LABELS[@]}/a]: " choice </dev/tty
   [[ "$choice" == "a" || "$choice" == "A" ]] && { selected="all"; break; }
   if [[ "$choice" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= ${#EDITOR_LABELS[@]} )); then
     selected="$((choice - 1))"
