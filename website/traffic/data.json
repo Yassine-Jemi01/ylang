@@ -335,10 +335,16 @@
       "unique_cloners": 381,
       "unique_visitors": 2,
       "views": 29
+    },
+    "2026-12-20": {
+      "clones": 439,
+      "unique_cloners": 143,
+      "unique_visitors": 1,
+      "views": 6
     }
   },
   "first_collected_at": "2026-11-08T10:09:42Z",
-  "last_updated_at": "2026-12-20T09:30:10Z",
+  "last_updated_at": "2026-12-21T10:47:21Z",
   "repository": "Yassine-Jemi01/ylang",
   "schema_version": 1
 }
