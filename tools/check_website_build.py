@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 from pathlib import Path
+import json
 import re
 import sys
 from urllib.parse import quote, unquote, urlsplit
@@ -67,6 +68,30 @@ class LinkParser(HTMLParser):
 
 def fail(message: str) -> None:
     raise SystemExit(f"Website integrity check failed: {message}")
+
+
+def json_ld_types(source: str, page_name: str) -> set[str]:
+    """Parse JSON-LD blocks and return their declared schema types."""
+    blocks = re.findall(
+        r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>',
+        source,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not blocks:
+        fail(f"{page_name} is missing structured JSON-LD data")
+    types: set[str] = set()
+    for block in blocks:
+        try:
+            payload = json.loads(block)
+        except json.JSONDecodeError as error:
+            fail(f"{page_name} contains invalid JSON-LD: {error}")
+        entries = payload if isinstance(payload, list) else [payload]
+        for entry in entries:
+            if isinstance(entry, dict):
+                schema_type = entry.get("@type")
+                if isinstance(schema_type, str):
+                    types.add(schema_type)
+    return types
 
 
 def public_url(relative: str) -> str:
@@ -200,6 +225,27 @@ def main() -> int:
                 fail(f"{relative} uses a favicon that differs from the canonical YLang mark: {favicon}")
 
     homepage = (root / "index.html").read_text(encoding="utf-8")
+    homepage_types = json_ld_types(homepage, "index.html")
+    if "SoftwareApplication" not in homepage_types:
+        fail("homepage JSON-LD must describe YLang as a SoftwareApplication")
+    if "C17 backend" not in homepage or "GCC or Clang" not in homepage:
+        fail("homepage metadata must describe the actual C17/GCC/Clang compilation model")
+
+    blog_schema_pages = {
+        "blog/index.html": "CollectionPage",
+        "blog/what-is-ylang/index.html": "Article",
+        "blog/ownership-and-borrowing/index.html": "Article",
+        "blog/native-compilation/index.html": "Article",
+    }
+    for relative, expected_type in blog_schema_pages.items():
+        source = (root / relative).read_text(encoding="utf-8")
+        types = json_ld_types(source, relative)
+        if expected_type not in types:
+            fail(f"{relative} JSON-LD must include {expected_type}")
+        if 'rel="canonical"' not in source or 'property="og:url"' not in source:
+            fail(f"{relative} is missing canonical or Open Graph URL metadata")
+        if 'name="twitter:card"' not in source:
+            fail(f"{relative} is missing a Twitter summary card declaration")
     english_portal = (root / "docs.html").read_text(encoding="utf-8")
     arabic_portal = (root / "docs-ar.html").read_text(encoding="utf-8")
     if 'href="docs-ar.html"' not in english_portal:
