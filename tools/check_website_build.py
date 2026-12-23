@@ -73,7 +73,7 @@ def fail(message: str) -> None:
 def json_ld_types(source: str, page_name: str) -> set[str]:
     """Parse JSON-LD blocks and return their declared schema types."""
     blocks = re.findall(
-        r'<script\\b[^>]*type=["\\']application/ld\\+json["\\'][^>]*>(.*?)</script>',
+        r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>',
         source,
         re.IGNORECASE | re.DOTALL,
     )
