@@ -126,6 +126,7 @@ function Header() {
           <a href="#language" onClick={() => setMenuOpen(false)}>Language</a>
           <a href="#preview" onClick={() => setMenuOpen(false)}>2.4.0 release</a>
           <a href="#install" onClick={() => setMenuOpen(false)}>Get started</a>
+          <a href="./blog/">Blog</a>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button className="nav-dropdown-trigger" type="button">
@@ -481,7 +482,7 @@ function Footer() {
         <a className="brand footer-brand" href="#top"><Mark /><span>YLang</span></a>
         <p>Readable code. Native programs.</p>
         <div className="footer-links">
-          <a href={BOOK}>Book</a><a href={DOCS}>Docs</a><a href={REPO} target="_blank" rel="noreferrer">GitHub <FiArrowUpRight aria-hidden="true" /></a>
+          <a href={BOOK}>Book</a><a href={DOCS}>Docs</a><a href="./blog/">Blog</a><a href={REPO} target="_blank" rel="noreferrer">GitHub <FiArrowUpRight aria-hidden="true" /></a>
         </div>
       </div>
       <div className="container footer-bottom"><span>Open-source programming language project.</span><span>Stable release: 2.4.0</span></div>
