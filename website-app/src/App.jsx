@@ -126,6 +126,7 @@ function Header() {
           <a href="#language" onClick={() => setMenuOpen(false)}>Language</a>
           <a href="#preview" onClick={() => setMenuOpen(false)}>2.4.0 release</a>
           <a href="#install" onClick={() => setMenuOpen(false)}>Get started</a>
+          <a href={`${SITE}blog/`} onClick={() => setMenuOpen(false)}>Blog</a>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button className="nav-dropdown-trigger" type="button">
