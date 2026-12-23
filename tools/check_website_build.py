@@ -118,6 +118,12 @@ def main() -> int:
 
     required = (
         "index.html",
+        "blog/index.html",
+        "blog/what-is-ylang/index.html",
+        "blog/ownership-and-borrowing/index.html",
+        "blog/native-compilation/index.html",
+        "blog/blog.css",
+        "blog/feed.xml",
         "ar/index.html",
         "docs.html",
         "docs-ar.html",
