@@ -223,6 +223,13 @@ class Engine:
             print("RUN  ", action["id"], key[:12], "(" + reason + ")")
             environment = os.environ.copy()
             environment.update({str(k): str(v) for k, v in action.get("env", {}).items()})
+            # A cache miss must not let an old output masquerade as a fresh result.
+            for relative in outputs:
+                stale_output = inside(self.root, relative)
+                if stale_output.exists():
+                    if not stale_output.is_file():
+                        raise YBEError("declared output is not a regular file: " + relative)
+                    stale_output.unlink()
             command = [descriptor["tool"]["path"], *action["command"][1:]]
             result = subprocess.run(command, cwd=self.root, env=environment, check=False)
             if result.returncode != 0:
