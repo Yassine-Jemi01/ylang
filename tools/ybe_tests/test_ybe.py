@@ -73,6 +73,54 @@ class YBETests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("did not produce declared output", result.stderr)
 
+    def test_recursive_yilang_imports_are_hashed(self):
+        (self.root / "src").mkdir()
+        (self.root / "src" / "main.yl").write_text(
+            'import "lib/one.yl" as one;\nfn int main() { return 0; }\n', encoding="utf-8")
+        (self.root / "src" / "lib").mkdir()
+        (self.root / "src" / "lib" / "one.yl").write_text(
+            'from "two.yl" import helper;\n', encoding="utf-8")
+        (self.root / "src" / "lib" / "two.yl").write_text(
+            'fn int helper() { return 1; }\n', encoding="utf-8")
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["ylang_sources"] = ["src/main.yl"]
+        data["actions"][0]["command"] = [sys.executable, "-c",
+            "from pathlib import Path; Path('output.txt').write_text('built')"]
+        self.manifest.write_text(json.dumps(data))
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        (self.root / "output.txt").unlink()
+        second = self.run_ybe()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("CACHE copy", second.stdout)
+        (self.root / "src" / "lib" / "two.yl").write_text(
+            'fn int helper() { return 2; }\n', encoding="utf-8")
+        third = self.run_ybe()
+        self.assertEqual(third.returncode, 0, third.stderr)
+        self.assertIn("RUN   copy", third.stdout)
+
+    def test_import_scanner_ignores_comments_and_string_literals(self):
+        from importlib.util import module_from_spec, spec_from_file_location
+        spec = spec_from_file_location("ybe_module", ENGINE)
+        module = module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        source = '''
+// import "missing-line.yl";
+/* from "missing-block.yl" import nope; */
+import "real.yl" as real;
+'''
+        self.assertEqual(module.import_paths(source), ["real.yl"])
+
+    def test_missing_yilang_import_fails_closed(self):
+        (self.root / "main.yl").write_text('import "missing.yl";', encoding="utf-8")
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["ylang_sources"] = ["main.yl"]
+        self.manifest.write_text(json.dumps(data))
+        result = self.run_ybe()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot resolve YLang import", result.stderr)
+
     def test_rejects_parent_path(self):
         data = json.loads(self.manifest.read_text())
         data["actions"][0]["inputs"] = ["../outside.txt"]
