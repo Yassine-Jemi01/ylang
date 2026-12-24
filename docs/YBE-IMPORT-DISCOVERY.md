@@ -33,3 +33,13 @@ The scanner recursively visits each canonical source path once. This makes disco
 The standalone tests cover transitive source invalidation, ignored comments/string literals, missing imports, workspace standard-library invalidation, action-level search paths, cycle-safe traversal, cache corruption, missing outputs, and action dependency cycles.
 
 CI must pass on the commit containing these tests before the prototype can be called validated. Installed stdlib lookup, external dependency hashing, generated imports, and per-module artifacts remain open work.
+
+
+## Graph and cache diagnostics
+
+The standalone CLI now exposes two inspection modes:
+
+- `python3 tools/ybe.py ybe.json --root . --graph` prints action-to-action edges and the declared/transitively discovered file inputs without executing actions.
+- `python3 tools/ybe.py ybe.json --root . --explain` executes normally and reports whether each action was reused or why its cache entry was rejected.
+
+The explanation path distinguishes a missing entry, invalid metadata/schema, output declaration mismatch, missing artifact, malformed digest, and failed SHA-256 verification. Cache digests are restricted to lowercase hexadecimal SHA-256 strings before constructing artifact paths. These are diagnostics for the prototype, not yet a stable CLI compatibility promise.
