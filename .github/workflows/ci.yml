@@ -76,6 +76,8 @@ jobs:
         run: ${{ steps.compiler.outputs.make }} test CC="${{ steps.compiler.outputs.cc }}"
       - name: Run standalone YBE prototype tests
         run: python3 -m unittest discover -s tools/ybe_tests -v
+      - name: Run synthetic YBE cache benchmark smoke test
+        run: python3 tools/ybe_bench.py --runs 2 --modules 25
       - name: Test Zed language server syntax support
         run: python3 -m unittest discover -s editors/zed/tests -v
       - name: Record native benchmark against stable baseline
