@@ -10,9 +10,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  # Keep dev/3.0 validation runs queued instead of cancelling them on every push.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/dev/3.0' }}
+  # A unique group per commit prevents rapid dev/3.0 pushes from cancelling
+  # the only run that would exercise the new prototype tests.
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   build-and-test:
