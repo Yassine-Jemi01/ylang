@@ -229,6 +229,8 @@ class Engine:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise YBEError("cannot read manifest: " + str(exc)) from exc
+        if not isinstance(data, dict):
+            raise YBEError("manifest root must be a JSON object")
         if data.get("version") != 1 or not isinstance(data.get("actions"), list):
             raise YBEError("manifest requires version=1 and an actions array")
         seen: set[str] = set()
@@ -258,6 +260,8 @@ class Engine:
             }
             for output in action["outputs"]:
                 normalized_output = inside(self.root, output).relative_to(self.root).as_posix()
+                if normalized_output in ("", "."):
+                    raise YBEError("action " + name + " has an invalid output path: " + repr(output))
                 if normalized_output in output_owners:
                     raise YBEError(
                         "output " + normalized_output + " is declared by both " +
