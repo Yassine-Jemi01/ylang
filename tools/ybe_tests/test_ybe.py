@@ -64,6 +64,15 @@ class YBETests(unittest.TestCase):
         self.assertIn("RUN   copy", result.stdout)
         self.assertEqual((self.root / "output.txt").read_text(), "ALPHA")
 
+    def test_missing_output_does_not_reuse_stale_file(self):
+        (self.root / "output.txt").write_text("stale", encoding="utf-8")
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["command"] = [sys.executable, "-c", "pass"]
+        self.manifest.write_text(json.dumps(data))
+        result = self.run_ybe()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not produce declared output", result.stderr)
+
     def test_rejects_parent_path(self):
         data = json.loads(self.manifest.read_text())
         data["actions"][0]["inputs"] = ["../outside.txt"]
