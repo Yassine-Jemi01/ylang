@@ -64,10 +64,9 @@ def tool_identity(command: list[str], root: Path) -> dict[str, str]:
 
 
 class Engine:
-    def __init__(self, root: Path, cache: Path, explain: bool = False, use_cache: bool = True):
+    def __init__(self, root: Path, cache: Path, use_cache: bool = True):
         self.root = root.resolve()
         self.cache = cache.resolve()
-        self.explain = explain
         self.use_cache = use_cache
         self.blobs = self.cache / "blobs"
         self.actions = self.cache / "actions"
@@ -135,6 +134,8 @@ class Engine:
         for name in sorted(action.get("depends_on", [])):
             dependencies[name] = completed[name]["outputs"]
         command = action["command"]
+        effective_environment = os.environ.copy()
+        effective_environment.update({str(k): str(v) for k, v in action.get("env", {}).items()})
         descriptor = {
             "schema": CACHE_SCHEMA,
             "id": action["id"],
@@ -142,7 +143,9 @@ class Engine:
             "tool": tool_identity(command, self.root),
             "inputs": inputs,
             "dependencies": dependencies,
-            "env": {str(k): str(v) for k, v in sorted(action.get("env", {}).items())},
+            # Hash the complete inherited environment: it is not hermetic, but it
+            # prevents reuse when an undeclared environment value changes.
+            "env": dict(sorted(effective_environment.items())),
             "platform": {"system": platform.system(), "machine": platform.machine()},
             "outputs": sorted(action["outputs"]),
         }
@@ -181,7 +184,7 @@ class Engine:
                 raise YBEError("action did not produce declared output: " + relative)
             digest = digest_file(path)
             blob = self.blobs / digest
-            if not blob.exists():
+            if not blob.exists() or digest_file(blob) != digest:
                 with tempfile.NamedTemporaryFile(dir=self.blobs, delete=False) as stream:
                     temporary = Path(stream.name)
                 try:
@@ -220,7 +223,8 @@ class Engine:
             print("RUN  ", action["id"], key[:12], "(" + reason + ")")
             environment = os.environ.copy()
             environment.update({str(k): str(v) for k, v in action.get("env", {}).items()})
-            result = subprocess.run(action["command"], cwd=self.root, env=environment, check=False)
+            command = [descriptor["tool"]["path"], *action["command"][1:]]
+            result = subprocess.run(command, cwd=self.root, env=environment, check=False)
             if result.returncode != 0:
                 raise YBEError("action " + action["id"] + " failed with exit code " + str(result.returncode))
             digests = self.store(key, outputs)
@@ -235,13 +239,12 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="workspace root (default: current directory)")
     parser.add_argument("--cache-dir", type=Path, default=Path(".ybe/cache"), help="local cache directory")
     parser.add_argument("--no-cache", action="store_true", help="execute every action without cache reuse")
-    parser.add_argument("--explain", action="store_true", help="reserved for expanded invalidation diagnostics")
     args = parser.parse_args()
     root = args.root.resolve()
     cache = args.cache_dir if args.cache_dir.is_absolute() else root / args.cache_dir
     manifest = args.manifest if args.manifest.is_absolute() else root / args.manifest
     try:
-        engine = Engine(root, cache, explain=args.explain, use_cache=not args.no_cache)
+        engine = Engine(root, cache, use_cache=not args.no_cache)
         return engine.run(engine.load_manifest(manifest))
     except (YBEError, OSError) as exc:
         print("ybe: error:", exc, file=sys.stderr)
