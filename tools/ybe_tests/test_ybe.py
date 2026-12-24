@@ -213,6 +213,20 @@ import "real.yl" as real;
         self.assertIn("EXPLAIN copy: cache hit;", warm.stdout)
         self.assertTrue((self.root / "output.txt").is_file())
 
+    def test_rejects_non_object_manifest_root(self):
+        self.manifest.write_text("[]")
+        result = self.run_ybe()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("manifest root must be a JSON object", result.stderr)
+
+    def test_rejects_workspace_root_as_output(self):
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["outputs"] = ["."]
+        self.manifest.write_text(json.dumps(data))
+        result = self.run_ybe()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("invalid output path", result.stderr)
+
     def test_graph_mode_does_not_create_cache_directories(self):
         result = self.run_ybe("--graph")
         self.assertEqual(result.returncode, 0, result.stderr)
