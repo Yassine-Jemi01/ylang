@@ -43,3 +43,10 @@ The standalone CLI now exposes two inspection modes:
 - `python3 tools/ybe.py ybe.json --root . --explain` executes normally and reports whether each action was reused or why its cache entry was rejected.
 
 The explanation path distinguishes a missing entry, invalid metadata/schema, output declaration mismatch, missing artifact, malformed digest, and failed SHA-256 verification. Cache digests are restricted to lowercase hexadecimal SHA-256 strings before constructing artifact paths. These are diagnostics for the prototype, not yet a stable CLI compatibility promise.
+
+
+## Synthetic benchmark harness
+
+Run `python3 tools/ybe_bench.py --runs 5 --modules 100` to measure the direct action baseline, YBE cold execution, YBE cache restoration, and YBE execution with caching disabled. Each trial verifies that all four paths produce the same output digest.
+
+This harness measures prototype overhead and cache behavior on a synthetic file graph. It is not a production compiler benchmark and must not be used to claim that YBE outperforms Make, Cargo, Bazel, or a real YLang compilation. A separate end-to-end compiler benchmark is still required.
