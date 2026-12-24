@@ -30,10 +30,10 @@ class YBETests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_ybe(self):
+    def run_ybe(self, *extra_args):
         return subprocess.run(
             [sys.executable, str(ENGINE), str(self.manifest), "--root", str(self.root),
-             "--cache-dir", str(self.cache)],
+             "--cache-dir", str(self.cache), *extra_args],
             text=True, capture_output=True, check=False
         )
 
@@ -171,6 +171,32 @@ import "real.yl" as real;
             module.discover_yilang_inputs(self.root, ["a.yl"], ""),
             ["a.yl", "b.yl"]
         )
+
+    def test_graph_prints_action_and_transitive_source_dependencies_without_running(self):
+        (self.root / "src").mkdir()
+        (self.root / "src" / "main.yl").write_text(
+            'import "helper.yl" as helper;\\n', encoding="utf-8")
+        (self.root / "src" / "helper.yl").write_text(
+            "fn int helper() { return 1; }\\n", encoding="utf-8")
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["ylang_sources"] = ["src/main.yl"]
+        self.manifest.write_text(json.dumps(data))
+        result = self.run_ybe("--graph")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("action copy", result.stdout)
+        self.assertIn("ylang:src/main.yl", result.stdout)
+        self.assertIn("ylang:src/helper.yl", result.stdout)
+        self.assertFalse((self.root / "output.txt").exists())
+
+    def test_explain_reports_cache_miss_then_verified_hit(self):
+        cold = self.run_ybe("--explain")
+        self.assertEqual(cold.returncode, 0, cold.stderr)
+        self.assertIn("EXPLAIN copy: cache miss; no cache entry exists", cold.stdout)
+        (self.root / "output.txt").unlink()
+        warm = self.run_ybe("--explain")
+        self.assertEqual(warm.returncode, 0, warm.stderr)
+        self.assertIn("EXPLAIN copy: cache hit;", warm.stdout)
+        self.assertTrue((self.root / "output.txt").is_file())
 
     def test_rejects_parent_path(self):
         data = json.loads(self.manifest.read_text())
