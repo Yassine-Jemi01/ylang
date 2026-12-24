@@ -223,8 +223,6 @@ class Engine:
         self.use_cache = use_cache
         self.blobs = self.cache / "blobs"
         self.actions = self.cache / "actions"
-        self.blobs.mkdir(parents=True, exist_ok=True)
-        self.actions.mkdir(parents=True, exist_ok=True)
 
     def load_manifest(self, path: Path) -> list[dict[str, Any]]:
         try:
@@ -412,6 +410,8 @@ class Engine:
             return False
 
     def store(self, key: str, outputs: list[str]) -> dict[str, str]:
+        self.blobs.mkdir(parents=True, exist_ok=True)
+        self.actions.mkdir(parents=True, exist_ok=True)
         digests: dict[str, str] = {}
         for relative in outputs:
             path = inside(self.root, relative)
@@ -475,7 +475,10 @@ class Engine:
             result = subprocess.run(command, cwd=self.root, env=environment, check=False)
             if result.returncode != 0:
                 raise YBEError("action " + action["id"] + " failed with exit code " + str(result.returncode))
-            digests = self.store(key, outputs)
+            if self.use_cache:
+                digests = self.store(key, outputs)
+            else:
+                digests = {relative: digest_file(inside(self.root, relative)) for relative in outputs}
             completed[action["id"]] = {"key": key, "outputs": digests}
         print("YBE summary: " + str(hits) + " cache hit(s), " + str(misses) + " action(s) executed")
         return 0
