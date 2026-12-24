@@ -200,6 +200,7 @@ import "real.yl" as real;
         self.assertIn("action copy", result.stdout)
         self.assertIn("ylang:src/main.yl", result.stdout)
         self.assertIn("ylang:src/helper.yl", result.stdout)
+        self.assertIn("output:output.txt", result.stdout)
         self.assertFalse((self.root / "output.txt").exists())
 
     def test_explain_reports_cache_miss_then_verified_hit(self):
