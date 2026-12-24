@@ -234,6 +234,7 @@ class Engine:
         if data.get("version") != 1 or not isinstance(data.get("actions"), list):
             raise YBEError("manifest requires version=1 and an actions array")
         seen: set[str] = set()
+        output_owners: dict[str, str] = {}
         for action in data["actions"]:
             if not isinstance(action, dict):
                 raise YBEError("each action must be an object")
@@ -252,6 +253,19 @@ class Engine:
                 raise YBEError("action " + name + " search_path_env must be a string")
             if not action.get("outputs"):
                 raise YBEError("action " + name + " must declare at least one output")
+            action_inputs = set(action.get("inputs", [])) | set(action.get("ylang_sources", []))
+            for output in action["outputs"]:
+                normalized_output = inside(self.root, output).relative_to(self.root).as_posix()
+                if normalized_output in output_owners:
+                    raise YBEError(
+                        "output " + normalized_output + " is declared by both " +
+                        output_owners[normalized_output] + " and " + name
+                    )
+                if output in action_inputs:
+                    raise YBEError(
+                        "action " + name + " declares the same path as input and output: " + output
+                    )
+                output_owners[normalized_output] = name
             if not isinstance(action.get("env", {}), dict):
                 raise YBEError("action " + name + " env must be an object")
         return data["actions"]
@@ -359,6 +373,8 @@ class Engine:
                 print("  <- action:" + dependency)
             for relative in sorted(set(action.get("inputs", []))):
                 print("  <- file:" + relative)
+            for relative in sorted(set(action.get("outputs", []))):
+                print("  -> output:" + relative)
             source_roots = action.get("ylang_sources", [])
             if source_roots:
                 search_env = str(action.get("search_path_env", "YLANG_PATH"))
