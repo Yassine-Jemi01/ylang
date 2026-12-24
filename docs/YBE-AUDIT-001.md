@@ -119,3 +119,10 @@ Proceed to the standalone prototype only after the baseline fixture and measurem
 The standalone engine now accepts ylang_sources on an action. It scans YLang import declarations, recursively resolves local and std.* modules, and includes discovered source contents in the action key. A missing or out-of-workspace import fails closed rather than silently producing an incomplete cache key.
 
 This is intentionally conservative: external imports, installed stdlib lookup, generated imports, and per-module artifacts remain out of scope. The scanner is not the compiler parser; compiler diagnostics remain authoritative. Tests were added for transitive invalidation, ignored comments, and missing imports. CI results must be checked before treating the tests as passing.
+
+
+## Import discovery audit follow-up
+
+A comparison against the production module loader confirmed that YBE must mirror the compiler's two supported import forms: `import <dotted-module>;` / `import "<path>" as alias;` and `from "<path>" import name;`. The compiler resolves `std.*` from the repository stdlib first and then its installed stdlib, and resolves local imports relative to the importing file before consulting `YLANG_PATH`.
+
+The prototype intentionally still rejects dependencies outside the workspace, so installed stdlib files and external `YLANG_PATH` directories remain unsupported. A correctness fix now ensures an action-level `env.YLANG_PATH` override is used during dependency discovery, matching the environment passed to the action. Regression tests cover workspace stdlib invalidation, action-level search paths, and cycle-safe graph traversal. These tests require CI confirmation.
