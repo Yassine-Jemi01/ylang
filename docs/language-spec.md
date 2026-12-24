@@ -343,7 +343,7 @@ print(string.ends_with(name, "n"));
 - File paths are interpreted relative to the process working directory. File I/O is synchronous and currently has no structured error/exception type.
 - `fs.list_dir(path)` returns an `owned_string` containing one entry name per line (excluding `.` and `..`); it is not recursive and order is platform-dependent. It returns an empty string for an invalid or unreadable directory. Names containing newline characters cannot be represented unambiguously.
 - `fs.create_dir(path)` creates one directory level and returns false if the target already exists, the parent is missing, or creation fails.
-- `fs.move(source, destination)` and `fs.rename(source, destination)` move or rename a file/directory and refuse an existing destination; they return false on failure. Cross-volume moves may fail.
+- `fs.move_path(source, destination)` and `fs.rename(source, destination)` move or rename a file/directory and refuse an existing destination; they return false on failure. Cross-volume moves may fail.
 - `fs.remove(path)` removes a file or empty directory; it is not recursive and returns false on failure.
 - `fs.is_file(path)` and `fs.is_dir(path)` identify regular files and directories respectively, following symbolic links where supported.
 - `path.exists(path)` returns whether a path can be inspected with `stat`; it may return true for files, directories, or other filesystem objects.
