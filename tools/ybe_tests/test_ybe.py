@@ -121,6 +121,57 @@ import "real.yl" as real;
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("cannot resolve YLang import", result.stderr)
 
+    
+    def test_std_import_is_discovered_and_hashed(self):
+        (self.root / "stdlib").mkdir()
+        (self.root / "stdlib" / "math.yl").write_text(
+            "fn int answer() { return 42; }\n", encoding="utf-8")
+        (self.root / "main.yl").write_text(
+            "import std.math;\nfn int main() { return 0; }\n", encoding="utf-8")
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["ylang_sources"] = ["main.yl"]
+        data["actions"][0]["command"] = [sys.executable, "-c",
+            "from pathlib import Path; Path('output.txt').write_text('built')"]
+        self.manifest.write_text(json.dumps(data))
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        (self.root / "output.txt").unlink()
+        (self.root / "stdlib" / "math.yl").write_text(
+            "fn int answer() { return 43; }\n", encoding="utf-8")
+        second = self.run_ybe()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("RUN   copy", second.stdout)
+
+    def test_action_environment_yulang_path_is_used_for_discovery(self):
+        (self.root / "src").mkdir()
+        (self.root / "vendor").mkdir()
+        (self.root / "src" / "main.yl").write_text(
+            'from "helpers.yl" import helper;\n', encoding="utf-8")
+        (self.root / "vendor" / "helpers.yl").write_text(
+            "fn int helper() { return 1; }\n", encoding="utf-8")
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["ylang_sources"] = ["src/main.yl"]
+        data["actions"][0]["env"] = {"YLANG_PATH": str(self.root / "vendor")}
+        data["actions"][0]["command"] = [sys.executable, "-c",
+            "from pathlib import Path; Path('output.txt').write_text('built')"]
+        self.manifest.write_text(json.dumps(data))
+        result = self.run_ybe()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.root / "output.txt").is_file())
+
+    def test_import_cycle_is_visited_once_by_discovery(self):
+        (self.root / "a.yl").write_text('import "b.yl" as b;\n', encoding="utf-8")
+        (self.root / "b.yl").write_text('import "a.yl" as a;\n', encoding="utf-8")
+        from importlib.util import module_from_spec, spec_from_file_location
+        spec = spec_from_file_location("ybe_cycle_test", ENGINE)
+        module = module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        self.assertEqual(
+            module.discover_yilang_inputs(self.root, ["a.yl"], ""),
+            ["a.yl", "b.yl"]
+        )
+
     def test_rejects_parent_path(self):
         data = json.loads(self.manifest.read_text())
         data["actions"][0]["inputs"] = ["../outside.txt"]
