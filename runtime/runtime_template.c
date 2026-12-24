@@ -3415,8 +3415,14 @@ static const char *yl_fs_list_dir(const char *path) {
     DIR *directory = opendir(path);
     if (!directory) { free(result); return yl_fs_empty_listing(); }
     struct dirent *entry;
-    errno = 0;
-    while ((entry = readdir(directory)) != NULL) {
+    bool read_failed = false;
+    for (;;) {
+        errno = 0;
+        entry = readdir(directory);
+        if (!entry) {
+            read_failed = errno != 0;
+            break;
+        }
         const char *name = entry->d_name;
         if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
         size_t n = strlen(name);
@@ -3435,7 +3441,6 @@ static const char *yl_fs_list_dir(const char *path) {
         memcpy(result + length, name, n); length += n;
         result[length++] = '\n'; result[length] = '\0';
     }
-    bool read_failed = errno != 0;
     closedir(directory);
     if (read_failed) {
         free(result);
