@@ -41,7 +41,7 @@ def prepare(root: Path, modules: int) -> tuple[Path, list[str]]:
         name = f"module_{index:04d}.yl"
         source_names.append(name)
         import_line = (
-            f'import "module_{index - 1:04d}.yl" as previous;\\n'
+            f'import "module_{index - 1:04d}.yl" as previous;\n'
             if index else ""
         )
         (source_dir / name).write_text(
