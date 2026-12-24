@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -400,6 +401,64 @@ import "real.yl" as real;
         second = self.run_ybe("--explain")
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertIn("CHANGE command changed", second.stdout)
+
+
+    def action_state_file(self):
+        identity = hashlib.sha256(b"copy").hexdigest()
+        return self.cache / "actions" / "state" / (identity + ".json")
+
+    def test_corrupt_cache_does_not_report_false_descriptor_changes(self):
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        blob = next((self.cache / "blobs").iterdir())
+        blob.write_text("tampered", encoding="utf-8")
+
+        second = self.run_ybe("--explain")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("cached artifact failed SHA-256 verification", second.stdout)
+        self.assertNotIn("  CHANGE", second.stdout)
+
+    def test_malformed_action_state_is_treated_as_missing(self):
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        state_file = self.action_state_file()
+        state_file.write_text("{not-json", encoding="utf-8")
+        (self.root / "input.txt").write_text("changed", encoding="utf-8")
+
+        result = self.run_ybe("--explain")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no previous successful action record", result.stdout)
+        self.assertNotIn("CHANGE input changed", result.stdout)
+        self.assertEqual((self.root / "output.txt").read_text(), "CHANGED")
+
+    def test_invalid_action_state_schema_is_treated_as_missing(self):
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        state_file = self.action_state_file()
+        state_file.write_text(json.dumps({
+            "schema": -1,
+            "descriptor": {"inputs": {"input.txt": "old"}}
+        }), encoding="utf-8")
+        (self.root / "input.txt").write_text("changed", encoding="utf-8")
+
+        result = self.run_ybe("--explain")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no previous successful action record", result.stdout)
+        self.assertNotIn("CHANGE input changed", result.stdout)
+
+    def test_non_object_action_state_descriptor_is_treated_as_missing(self):
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.action_state_file().write_text(json.dumps({
+            "schema": 1,
+            "descriptor": []
+        }), encoding="utf-8")
+        (self.root / "input.txt").write_text("changed", encoding="utf-8")
+
+        result = self.run_ybe("--explain")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no previous successful action record", result.stdout)
+        self.assertNotIn("CHANGE input changed", result.stdout)
 
 if __name__ == "__main__":
     unittest.main()
