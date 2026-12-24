@@ -172,6 +172,20 @@ import "real.yl" as real;
             ["a.yl", "b.yl"]
         )
 
+    def test_explain_rejects_malformed_cache_digest(self):
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        metadata_path = next((self.cache / "actions").glob("*.json"))
+        metadata = json.loads(metadata_path.read_text())
+        output_name = next(iter(metadata["outputs"]))
+        metadata["outputs"][output_name] = "../" + ("a" * 61)
+        metadata_path.write_text(json.dumps(metadata))
+        (self.root / "output.txt").unlink()
+        result = self.run_ybe("--explain")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("cache miss; cached output digest is malformed", result.stdout)
+        self.assertEqual((self.root / "output.txt").read_text(), "ALPHA")
+
     def test_graph_prints_action_and_transitive_source_dependencies_without_running(self):
         (self.root / "src").mkdir()
         (self.root / "src" / "main.yl").write_text(
