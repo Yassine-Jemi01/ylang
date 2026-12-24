@@ -311,6 +311,45 @@ import "real.yl" as real;
         self.assertEqual((self.root / "package.out").read_text(), "APRICOT:BRAVO")
         self.assertIn("1 cache hit(s), 2 action(s) executed", second.stdout)
 
+    def test_adding_and_removing_imports_invalidates_action(self):
+        (self.root / "main.yl").write_text('import "one.yl" as one;\\n', encoding="utf-8")
+        (self.root / "one.yl").write_text("fn int one() { return 1; }\\n", encoding="utf-8")
+        (self.root / "two.yl").write_text("fn int two() { return 2; }\\n", encoding="utf-8")
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["ylang_sources"] = ["main.yl"]
+        data["actions"][0]["command"] = [sys.executable, "-c",
+            "from pathlib import Path; Path('output.txt').write_text('built')"]
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        (self.root / "main.yl").write_text("", encoding="utf-8")
+        removed = self.run_ybe()
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertIn("RUN   copy", removed.stdout)
+
+        (self.root / "main.yl").write_text('import "two.yl" as two;\\n', encoding="utf-8")
+        added = self.run_ybe()
+        self.assertEqual(added.returncode, 0, added.stderr)
+        self.assertIn("RUN   copy", added.stdout)
+
+    def test_declared_environment_change_invalidates_action(self):
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["env"] = {"YBE_TEST_MODE": "first"}
+        data["actions"][0]["command"] = [sys.executable, "-c",
+            "import os; from pathlib import Path; Path('output.txt').write_text(os.environ['YBE_TEST_MODE'])"]
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual((self.root / "output.txt").read_text(), "first")
+
+        data["actions"][0]["env"]["YBE_TEST_MODE"] = "second"
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+        second = self.run_ybe()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("RUN   copy", second.stdout)
+        self.assertEqual((self.root / "output.txt").read_text(), "second")
+
     def test_rejects_dependency_cycle(self):
         data = json.loads(self.manifest.read_text())
         data["actions"][0]["depends_on"] = ["copy"]
