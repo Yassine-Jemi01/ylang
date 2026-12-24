@@ -213,6 +213,17 @@ import "real.yl" as real;
         self.assertIn("EXPLAIN copy: cache hit;", warm.stdout)
         self.assertTrue((self.root / "output.txt").is_file())
 
+    def test_graph_mode_does_not_create_cache_directories(self):
+        result = self.run_ybe("--graph")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.cache.exists())
+
+    def test_no_cache_does_not_read_or_write_cache(self):
+        result = self.run_ybe("--no-cache")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.cache.exists())
+        self.assertTrue((self.root / "output.txt").is_file())
+
     def test_rejects_duplicate_outputs_across_actions(self):
         data = json.loads(self.manifest.read_text())
         data["actions"].append({
