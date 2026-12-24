@@ -382,7 +382,7 @@ class Engine:
             changes.append("platform identity changed")
         if previous.get("outputs") != current.get("outputs"):
             changes.append("declared outputs changed")
-        return changes or ["action descriptor changed (unclassified field)"]
+        return changes
 
     def store_action_state(self, action_id: str, descriptor: dict[str, Any]) -> None:
         state_dir = self.actions / "state"
