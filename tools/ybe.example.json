@@ -3,8 +3,8 @@
   "actions": [
     {
       "id": "compile",
-      "command": ["python3", "-c", "from pathlib import Path; Path('build/program.txt').write_text(Path('src/main.txt').read_text().upper())"],
-      "inputs": ["src/main.txt"],
+      "command": ["python3", "-c", "from pathlib import Path; Path('build/program.txt').write_text(Path('src/main.yl').read_text().upper())"],
+      "ylang_sources": ["src/main.yl"],
       "outputs": ["build/program.txt"]
     }
   ]
