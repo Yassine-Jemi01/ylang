@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Keep dev/3.0 validation runs queued instead of cancelling them on every push.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev/3.0' }}
 
 jobs:
   build-and-test:
