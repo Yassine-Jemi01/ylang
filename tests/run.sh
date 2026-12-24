@@ -5572,19 +5572,28 @@ fn int main() {
     let root: string = "build/fs-api-fixture";
     let nested: string = "build/fs-api-fixture/nested";
     let source: string = "build/fs-api-fixture/source.txt";
+    let collision_source: string = "build/fs-api-fixture/collision-source.txt";
+    let occupied: string = "build/fs-api-fixture/occupied.txt";
     let moved: string = "build/fs-api-fixture/nested/moved.txt";
     if (!create_dir(root)) { return 1; }
-    if (!create_dir(nested)) { return 2; }
-    if (!write_text(source, "filesystem")) { return 3; }
-    if (!is_file(source) || !is_dir(root)) { return 4; }
+    if (create_dir(root)) { return 2; }
+    if (!create_dir(nested)) { return 3; }
+    if (!write_text(source, "filesystem")) { return 4; }
+    if (!write_text(collision_source, "keep-source")) { return 5; }
+    if (!write_text(occupied, "keep-destination")) { return 6; }
+    if (!is_file(source) || !is_dir(root)) { return 7; }
+    if (remove(root)) { return 8; }
+    if (move_path(collision_source, occupied)) { return 9; }
+    if (!exists(collision_source) || !exists(occupied)) { return 10; }
+    if (!remove(collision_source) || !remove(occupied)) { return 11; }
     let entries: owned_string = list_dir(root);
     if (!string.contains(entries, "source.txt") || !string.contains(entries, "nested")) { return 5; }
-    if (!move_path(source, moved)) { return 6; }
-    if (exists(source) || !exists(moved)) { return 7; }
-    if (move_path(moved, moved)) { return 8; }
-    if (!rename(moved, source)) { return 9; }
-    if (!remove(source) || exists(source)) { return 10; }
-    if (!remove(nested) || !remove(root)) { return 11; }
+    if (!move_path(source, moved)) { return 12; }
+    if (exists(source) || !exists(moved)) { return 13; }
+    if (move_path(moved, moved)) { return 14; }
+    if (!rename(moved, source)) { return 15; }
+    if (!remove(source) || exists(source)) { return 16; }
+    if (!remove(nested) || !remove(root)) { return 17; }
     return 0;
 }
 EOF
