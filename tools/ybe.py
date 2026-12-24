@@ -334,7 +334,8 @@ class Engine:
         if not isinstance(cached_outputs, dict) or set(cached_outputs) != set(outputs):
             return "cached output list differs from the action declaration"
         for relative, digest in cached_outputs.items():
-            if not isinstance(digest, str) or len(digest) != 64:
+            if (not isinstance(digest, str) or len(digest) != 64 or
+                    any(character not in "0123456789abcdef" for character in digest)):
                 return "cached output digest is malformed: " + str(relative)
             blob = self.blobs / digest
             if not blob.is_file():
