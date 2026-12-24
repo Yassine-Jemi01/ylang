@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "actions": [
+    {
+      "id": "compile",
+      "command": ["python3", "-c", "from pathlib import Path; Path('build/program.txt').write_text(Path('src/main.txt').read_text().upper())"],
+      "inputs": ["src/main.txt"],
+      "outputs": ["build/program.txt"]
+    }
+  ]
+}
