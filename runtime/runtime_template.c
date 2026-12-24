@@ -3316,6 +3316,15 @@ static bool yl_path_exists(const char *path) {
     struct stat info;
     return path && stat(path, &info) == 0;
 }
+static bool yl_fs_entry_exists(const char *path) {
+    if (!path || !*path) return false;
+#ifdef _WIN32
+    return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+#else
+    struct stat info;
+    return lstat(path, &info) == 0;
+#endif
+}
 static bool yl_fs_is_file(const char *path) {
     struct stat info;
 #ifdef _WIN32
@@ -3342,7 +3351,7 @@ static bool yl_fs_create_dir(const char *path) {
 }
 static bool yl_fs_move(const char *source, const char *destination) {
     if (!source || !*source || !destination || !*destination) return false;
-    if (yl_path_exists(destination)) return false;
+    if (yl_fs_entry_exists(destination)) return false;
     return rename(source, destination) == 0;
 }
 static bool yl_fs_remove(const char *path) {
@@ -3396,11 +3405,17 @@ static const char *yl_fs_list_dir(const char *path) {
         memcpy(result + length, name, n); length += n;
         result[length++] = '\n'; result[length] = '\0';
     } while (FindNextFileA(handle, &entry));
+    DWORD find_error = GetLastError();
     FindClose(handle);
+    if (find_error != ERROR_NO_MORE_FILES) {
+        free(result);
+        return yl_fs_empty_listing();
+    }
 #else
     DIR *directory = opendir(path);
     if (!directory) { free(result); return yl_fs_empty_listing(); }
     struct dirent *entry;
+    errno = 0;
     while ((entry = readdir(directory)) != NULL) {
         const char *name = entry->d_name;
         if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
@@ -3420,7 +3435,12 @@ static const char *yl_fs_list_dir(const char *path) {
         memcpy(result + length, name, n); length += n;
         result[length++] = '\n'; result[length] = '\0';
     }
+    bool read_failed = errno != 0;
     closedir(directory);
+    if (read_failed) {
+        free(result);
+        return yl_fs_empty_listing();
+    }
 #endif
     return (const char *)yl_track(result, length + 1U);
 }
