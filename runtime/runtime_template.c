@@ -15,6 +15,11 @@
 #include <math.h>
 #include <errno.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <dirent.h>
+#endif
 #ifdef YLANG_USE_HTTP
 #include <curl/curl.h>
 #endif
@@ -3310,6 +3315,114 @@ static void yl_binary_stream_shutdown(void) {
 static bool yl_path_exists(const char *path) {
     struct stat info;
     return path && stat(path, &info) == 0;
+}
+static bool yl_fs_is_file(const char *path) {
+    struct stat info;
+#ifdef _WIN32
+    return path && stat(path, &info) == 0 && (info.st_mode & _S_IFMT) == _S_IFREG;
+#else
+    return path && stat(path, &info) == 0 && S_ISREG(info.st_mode);
+#endif
+}
+static bool yl_fs_is_dir(const char *path) {
+    struct stat info;
+#ifdef _WIN32
+    return path && stat(path, &info) == 0 && (info.st_mode & _S_IFMT) == _S_IFDIR;
+#else
+    return path && stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+#endif
+}
+static bool yl_fs_create_dir(const char *path) {
+    if (!path || !*path) return false;
+#ifdef _WIN32
+    return _mkdir(path) == 0;
+#else
+    return mkdir(path, 0777) == 0;
+#endif
+}
+static bool yl_fs_move(const char *source, const char *destination) {
+    if (!source || !*source || !destination || !*destination) return false;
+    if (yl_path_exists(destination)) return false;
+    return rename(source, destination) == 0;
+}
+static bool yl_fs_remove(const char *path) {
+    if (!path || !*path) return false;
+#ifdef _WIN32
+    return yl_fs_is_dir(path) ? _rmdir(path) == 0 : remove(path) == 0;
+#else
+    return remove(path) == 0;
+#endif
+}
+static const char *yl_fs_empty_listing(void) {
+    char *empty = calloc(1U, 1U);
+    if (!empty) yl_runtime_error("out of memory");
+    return (const char *)yl_track(empty, 1U);
+}
+static const char *yl_fs_list_dir(const char *path) {
+    if (!path || !*path || !yl_fs_is_dir(path)) return yl_fs_empty_listing();
+    size_t length = 0U, capacity = 256U;
+    char *result = malloc(capacity);
+    if (!result) yl_runtime_error("out of memory");
+    result[0] = '\0';
+#ifdef _WIN32
+    size_t path_length = strlen(path);
+    if (path_length > SIZE_MAX - 3U) { free(result); return yl_fs_empty_listing(); }
+    char *pattern = malloc(path_length + 3U);
+    if (!pattern) { free(result); yl_runtime_error("out of memory"); }
+    memcpy(pattern, path, path_length);
+    if (path_length && path[path_length - 1U] != '/' && path[path_length - 1U] != '\\')
+        pattern[path_length++] = '\\';
+    pattern[path_length++] = '*'; pattern[path_length] = '\0';
+    WIN32_FIND_DATAA entry;
+    HANDLE handle = FindFirstFileA(pattern, &entry);
+    free(pattern);
+    if (handle == INVALID_HANDLE_VALUE) { free(result); return yl_fs_empty_listing(); }
+    do {
+        const char *name = entry.cFileName;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+        size_t n = strlen(name);
+        if (n > SIZE_MAX - length - 2U) { FindClose(handle); free(result); yl_runtime_error("directory listing is too large"); }
+        size_t needed = length + n + 2U;
+        if (needed > capacity) {
+            size_t grown_capacity = capacity;
+            while (grown_capacity < needed) {
+                if (grown_capacity > SIZE_MAX / 2U) { FindClose(handle); free(result); yl_runtime_error("directory listing is too large"); }
+                grown_capacity *= 2U;
+            }
+            char *grown = realloc(result, grown_capacity);
+            if (!grown) { FindClose(handle); free(result); yl_runtime_error("out of memory"); }
+            result = grown; capacity = grown_capacity;
+        }
+        memcpy(result + length, name, n); length += n;
+        result[length++] = '\n'; result[length] = '\0';
+    } while (FindNextFileA(handle, &entry));
+    FindClose(handle);
+#else
+    DIR *directory = opendir(path);
+    if (!directory) { free(result); return yl_fs_empty_listing(); }
+    struct dirent *entry;
+    while ((entry = readdir(directory)) != NULL) {
+        const char *name = entry->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+        size_t n = strlen(name);
+        if (n > SIZE_MAX - length - 2U) { closedir(directory); free(result); yl_runtime_error("directory listing is too large"); }
+        size_t needed = length + n + 2U;
+        if (needed > capacity) {
+            size_t grown_capacity = capacity;
+            while (grown_capacity < needed) {
+                if (grown_capacity > SIZE_MAX / 2U) { closedir(directory); free(result); yl_runtime_error("directory listing is too large"); }
+                grown_capacity *= 2U;
+            }
+            char *grown = realloc(result, grown_capacity);
+            if (!grown) { closedir(directory); free(result); yl_runtime_error("out of memory"); }
+            result = grown; capacity = grown_capacity;
+        }
+        memcpy(result + length, name, n); length += n;
+        result[length++] = '\n'; result[length] = '\0';
+    }
+    closedir(directory);
+#endif
+    return (const char *)yl_track(result, length + 1U);
 }
 static bool yl_path_separator(char ch) {
     return ch == '/' || ch == '\\';

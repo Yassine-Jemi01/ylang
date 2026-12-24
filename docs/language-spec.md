@@ -341,6 +341,11 @@ print(string.ends_with(name, "n"));
 - `io.last_error()` returns the latest text-I/O diagnostic, or `"No error"` after a successful operation. A later successful `try_read_file` or `write_file_atomic` clears the previous diagnostic.
 - `io.write_file(path, content)` overwrites or creates a text file and returns `true` on success or `false` if it cannot open/write the file. It does not create missing parent directories.
 - File paths are interpreted relative to the process working directory. File I/O is synchronous and currently has no structured error/exception type.
+- `fs.list_dir(path)` returns an `owned_string` containing one entry name per line (excluding `.` and `..`); it is not recursive and order is platform-dependent. It returns an empty string for an invalid or unreadable directory. Names containing newline characters cannot be represented unambiguously.
+- `fs.create_dir(path)` creates one directory level and returns false if the target already exists, the parent is missing, or creation fails.
+- `fs.move(source, destination)` and `fs.rename(source, destination)` move or rename a file/directory and refuse an existing destination; they return false on failure. Cross-volume moves may fail.
+- `fs.remove(path)` removes a file or empty directory; it is not recursive and returns false on failure.
+- `fs.is_file(path)` and `fs.is_dir(path)` identify regular files and directories respectively, following symbolic links where supported.
 - `path.exists(path)` returns whether a path can be inspected with `stat`; it may return true for files, directories, or other filesystem objects.
 - `path.basename(path)` returns the final path component, and `path.extension(path)` returns the suffix after the final dot (without the dot); a leading dot alone is not treated as an extension. These helpers use POSIX path separators.
 - `image.open(path)` launches the platform default opener (`xdg-open` on Linux, `open` on macOS) without invoking a shell and returns whether the launcher exits successfully. It requires a desktop session and a registered handler; it opens the file in an external application and does not decode or draw the image in a YLang window.

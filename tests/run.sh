@@ -5564,3 +5564,29 @@ if ./build/ylang check build/copy-array-through-reference.yl > build/copy-array-
 fi
 grep -Fq "Assigning an Array<int> variable copies ownership." build/copy-array-through-reference.out
 
+
+# YLang 2.4 filesystem API regression coverage.
+cat > build/fs-api-test.yl <<'EOF'
+from std.fs import create_dir, exists, is_dir, is_file, list_dir, move, remove, rename, write_text;
+fn int main() {
+    let root: string = "build/fs-api-fixture";
+    let nested: string = "build/fs-api-fixture/nested";
+    let source: string = "build/fs-api-fixture/source.txt";
+    let moved: string = "build/fs-api-fixture/nested/moved.txt";
+    if (!create_dir(root)) { return 1; }
+    if (!create_dir(nested)) { return 2; }
+    if (!write_text(source, "filesystem")) { return 3; }
+    if (!is_file(source) || !is_dir(root)) { return 4; }
+    let entries: owned_string = list_dir(root);
+    if (!string.contains(entries, "source.txt") || !string.contains(entries, "nested")) { return 5; }
+    if (!move(source, moved)) { return 6; }
+    if (exists(source) || !exists(moved)) { return 7; }
+    if (move(moved, moved)) { return 8; }
+    if (!rename(moved, source)) { return 9; }
+    if (!remove(source) || exists(source)) { return 10; }
+    if (!remove(nested) || !remove(root)) { return 11; }
+    return 0;
+}
+EOF
+YLANG_PATH=stdlib ./build/ylang build build/fs-api-test.yl -o build/fs-api-test >/dev/null
+./build/fs-api-test

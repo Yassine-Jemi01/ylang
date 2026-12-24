@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add YLang 2.4 `std.fs` directory listing, directory creation, move/rename, removal, and file/directory inspection APIs with regression coverage.
+
 YLang 2.4.0 is in stabilization; its feature scope was frozen on 17 December 2026. Work is limited to bug fixes, platform and edge-case validation, YSPM, YLanglings, and documentation/site quality. YLang 2.4.0 is not yet a stable release. See [the 2.4 changelog](docs/CHANGELOG-2.4.0.md) and [stabilization roadmap](docs/ROADMAP-2.4.0.md). LLVM remains outside the frozen 2.4 scope.
 
 

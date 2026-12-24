@@ -886,6 +886,12 @@ static const char *builtin_c_name(const char *name)
     if (strcmp(name, "io.read_file") == 0) return "yl_read_file";
     if (strcmp(name, "io.write_file") == 0) return "yl_write_file";
     if (strcmp(name, "io.file_exists") == 0) return "yl_path_exists";
+    if (strcmp(name, "fs.list_dir") == 0) return "yl_fs_list_dir";
+    if (strcmp(name, "fs.create_dir") == 0) return "yl_fs_create_dir";
+    if (strcmp(name, "fs.move") == 0 || strcmp(name, "fs.rename") == 0) return "yl_fs_move";
+    if (strcmp(name, "fs.remove") == 0) return "yl_fs_remove";
+    if (strcmp(name, "fs.is_file") == 0) return "yl_fs_is_file";
+    if (strcmp(name, "fs.is_dir") == 0) return "yl_fs_is_dir";
     if (strcmp(name, "path.exists") == 0) return "yl_path_exists";
     if (strcmp(name, "path.basename") == 0) return "yl_path_basename";
     if (strcmp(name, "path.extension") == 0) return "yl_path_extension";
