@@ -266,6 +266,51 @@ import "real.yl" as real;
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("may not contain '..'", result.stderr)
 
+    def test_dag_change_invalidates_only_affected_actions(self):
+        (self.root / "a.txt").write_text("alpha", encoding="utf-8")
+        (self.root / "b.txt").write_text("bravo", encoding="utf-8")
+        data = {
+            "version": 1,
+            "actions": [
+                {
+                    "id": "compile-a",
+                    "command": [sys.executable, "-c",
+                        "from pathlib import Path; Path('a.out').write_text(Path('a.txt').read_text().upper())"],
+                    "inputs": ["a.txt"],
+                    "outputs": ["a.out"],
+                },
+                {
+                    "id": "compile-b",
+                    "command": [sys.executable, "-c",
+                        "from pathlib import Path; Path('b.out').write_text(Path('b.txt').read_text().upper())"],
+                    "inputs": ["b.txt"],
+                    "outputs": ["b.out"],
+                },
+                {
+                    "id": "package",
+                    "command": [sys.executable, "-c",
+                        "from pathlib import Path; Path('package.out').write_text(Path('a.out').read_text() + ':' + Path('b.out').read_text())"],
+                    "depends_on": ["compile-a", "compile-b"],
+                    "outputs": ["package.out"],
+                },
+            ],
+        }
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("3 action(s) executed", first.stdout)
+        self.assertEqual((self.root / "package.out").read_text(), "ALPHA:BRAVO")
+
+        (self.root / "a.txt").write_text("apricot", encoding="utf-8")
+        second = self.run_ybe("--explain")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("RUN   compile-a", second.stdout)
+        self.assertIn("CACHE compile-b", second.stdout)
+        self.assertIn("RUN   package", second.stdout)
+        self.assertEqual((self.root / "package.out").read_text(), "APRICOT:BRAVO")
+        self.assertIn("1 cache hit(s), 2 action(s) executed", second.stdout)
+
     def test_rejects_dependency_cycle(self):
         data = json.loads(self.manifest.read_text())
         data["actions"][0]["depends_on"] = ["copy"]
