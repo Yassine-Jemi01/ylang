@@ -283,11 +283,13 @@ class Engine:
     def action_key(self, action: dict[str, Any], completed: dict[str, dict[str, Any]]) -> tuple[str, dict[str, Any]]:
         inputs = {}
         declared_inputs = set(action.get("inputs", []))
+        effective_environment = os.environ.copy()
+        effective_environment.update({str(k): str(v) for k, v in action.get("env", {}).items()})
         source_roots = action.get("ylang_sources", [])
         if source_roots:
             search_env = str(action.get("search_path_env", "YLANG_PATH"))
             declared_inputs.update(discover_yilang_inputs(
-                self.root, source_roots, os.environ.get(search_env, "")
+                self.root, source_roots, effective_environment.get(search_env, "")
             ))
         for relative in sorted(declared_inputs):
             path = inside(self.root, relative)
@@ -298,8 +300,6 @@ class Engine:
         for name in sorted(action.get("depends_on", [])):
             dependencies[name] = completed[name]["outputs"]
         command = action["command"]
-        effective_environment = os.environ.copy()
-        effective_environment.update({str(k): str(v) for k, v in action.get("env", {}).items()})
         descriptor = {
             "schema": CACHE_SCHEMA,
             "id": action["id"],
