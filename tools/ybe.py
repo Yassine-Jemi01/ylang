@@ -17,6 +17,159 @@ from typing import Any
 CACHE_SCHEMA = 1
 
 
+def tokenize_imports(source: str) -> list[tuple[str, str]]:
+    """Tokenize enough YLang syntax to find imports without matching comments/strings."""
+    tokens: list[tuple[str, str]] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        if ch.isspace():
+            i += 1
+            continue
+        if source.startswith("//", i):
+            end = source.find("\n", i + 2)
+            i = n if end < 0 else end + 1
+            continue
+        if source.startswith("/*", i):
+            depth = 1
+            i += 2
+            while i < n and depth:
+                if source.startswith("/*", i):
+                    depth += 1
+                    i += 2
+                elif source.startswith("*/", i):
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            continue
+        if ch == '"':
+            i += 1
+            value: list[str] = []
+            while i < n and source[i] != '"':
+                if source[i] == "\\" and i + 1 < n:
+                    escaped = source[i + 1]
+                    if escaped in ('\\', '"', '/'):
+                        value.append(escaped)
+                    else:
+                        value.extend(("\\", escaped))
+                    i += 2
+                else:
+                    value.append(source[i])
+                    i += 1
+            if i < n:
+                i += 1
+            tokens.append(("string", "".join(value)))
+            continue
+        if ch.isalpha() or ch == "_":
+            start = i
+            i += 1
+            while i < n and (source[i].isalnum() or source[i] == "_"):
+                i += 1
+            tokens.append(("ident", source[start:i]))
+            continue
+        tokens.append(("punct", ch))
+        i += 1
+    return tokens
+
+
+def import_paths(source: str) -> list[str]:
+    """Extract module paths from import and from-import declarations."""
+    tokens = tokenize_imports(source)
+    found: list[str] = []
+    i = 0
+
+    def parse_path(index: int) -> tuple[str | None, int]:
+        if index >= len(tokens):
+            return None, index
+        kind, value = tokens[index]
+        if kind == "string":
+            return value, index + 1
+        if kind != "ident":
+            return None, index
+        parts = [value]
+        index += 1
+        while index + 1 < len(tokens) and tokens[index] == ("punct", ".") and tokens[index + 1][0] == "ident":
+            parts.append(tokens[index + 1][1])
+            index += 2
+        return ".".join(parts), index
+
+    while i < len(tokens):
+        kind, value = tokens[i]
+        if kind == "ident" and value == "import":
+            path, next_index = parse_path(i + 1)
+            if path:
+                found.append(path)
+                i = next_index
+                continue
+        elif kind == "ident" and value == "from":
+            path, next_index = parse_path(i + 1)
+            if path and next_index < len(tokens) and tokens[next_index] == ("ident", "import"):
+                found.append(path)
+                i = next_index + 1
+                continue
+        i += 1
+    return found
+
+
+def resolve_yilang_import(root: Path, source_file: Path, requested: str,
+                          search_paths: list[Path]) -> Path:
+    candidates: list[Path] = []
+    if requested.startswith("std."):
+        relative = Path(*requested[4:].split(".")).with_suffix(".yl")
+        candidates.append(root / "stdlib" / relative)
+    else:
+        requested_path = Path(requested)
+        if requested_path.is_absolute():
+            candidates.append(requested_path)
+        else:
+            candidates.append(source_file.parent / requested_path)
+            candidates.extend(directory / requested_path for directory in search_paths)
+    for candidate in candidates:
+        if candidate.is_file():
+            resolved = candidate.resolve()
+            try:
+                resolved.relative_to(root.resolve())
+            except ValueError as exc:
+                raise YBEError(
+                    "import resolves outside the workspace; external dependency hashing "
+                    "is not supported by this prototype: " + str(resolved)
+                ) from exc
+            return resolved
+    raise YBEError("cannot resolve YLang import " + repr(requested) + " from " + str(source_file))
+
+
+def discover_yilang_inputs(root: Path, source_roots: list[str],
+                           search_path_value: str) -> list[str]:
+    """Recursively discover local and stdlib YLang imports for an action."""
+    search_paths = [Path(item).resolve() for item in search_path_value.split(os.pathsep) if item]
+    pending = [inside(root, item) for item in source_roots]
+    visited: set[Path] = set()
+    discovered: set[str] = set()
+    while pending:
+        source_file = pending.pop().resolve()
+        try:
+            relative = source_file.relative_to(root.resolve()).as_posix()
+        except ValueError as exc:
+            raise YBEError("YLang source is outside the workspace: " + str(source_file)) from exc
+        if source_file in visited:
+            continue
+        if not source_file.is_file():
+            raise YBEError("YLang source file does not exist: " + relative)
+        visited.add(source_file)
+        discovered.add(relative)
+        try:
+            source = source_file.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            raise YBEError("cannot read YLang source " + relative + ": " + str(exc)) from exc
+        for requested in import_paths(source):
+            dependency = resolve_yilang_import(root, source_file, requested, search_paths)
+            if dependency not in visited:
+                pending.append(dependency)
+    return sorted(discovered)
+
+
 class YBEError(Exception):
     pass
 
@@ -93,6 +246,10 @@ class Engine:
             for field in ("inputs", "outputs", "depends_on"):
                 if not isinstance(action.get(field, []), list) or not all(isinstance(x, str) for x in action.get(field, [])):
                     raise YBEError("action " + name + " has invalid " + field)
+            if not isinstance(action.get("ylang_sources", []), list) or not all(isinstance(x, str) for x in action.get("ylang_sources", [])):
+                raise YBEError("action " + name + " has invalid ylang_sources")
+            if not isinstance(action.get("search_path_env", "YLANG_PATH"), str):
+                raise YBEError("action " + name + " search_path_env must be a string")
             if not action.get("outputs"):
                 raise YBEError("action " + name + " must declare at least one output")
             if not isinstance(action.get("env", {}), dict):
@@ -125,7 +282,14 @@ class Engine:
 
     def action_key(self, action: dict[str, Any], completed: dict[str, dict[str, Any]]) -> tuple[str, dict[str, Any]]:
         inputs = {}
-        for relative in sorted(set(action.get("inputs", []))):
+        declared_inputs = set(action.get("inputs", []))
+        source_roots = action.get("ylang_sources", [])
+        if source_roots:
+            search_env = str(action.get("search_path_env", "YLANG_PATH"))
+            declared_inputs.update(discover_yilang_inputs(
+                self.root, source_roots, os.environ.get(search_env, "")
+            ))
+        for relative in sorted(declared_inputs):
             path = inside(self.root, relative)
             if not path.is_file():
                 raise YBEError("missing input for " + action["id"] + ": " + relative)
