@@ -355,7 +355,8 @@ class Engine:
         if previous is None:
             return ["no previous successful action record"]
         changes: list[str] = []
-        if previous.get("command") != current.get("command"):
+        current_command = sha256_bytes(canonical_json(current.get("command", [])))
+        if previous.get("command_digest") != current_command:
             changes.append("command changed")
         if previous.get("tool") != current.get("tool"):
             changes.append("tool identity changed")
@@ -365,12 +366,15 @@ class Engine:
             for name in sorted(set(old_inputs) | set(new_inputs)):
                 if old_inputs.get(name) != new_inputs.get(name):
                     changes.append("input changed: " + name)
-        old_env = previous.get("env", {})
-        new_env = current.get("env", {})
-        if isinstance(old_env, dict) and isinstance(new_env, dict):
+        old_env = previous.get("env_digests", {})
+        current_env = current.get("env", {})
+        new_env = ({name: sha256_bytes(str(value).encode("utf-8"))
+                    for name, value in current_env.items()}
+                   if isinstance(current_env, dict) else {})
+        if isinstance(old_env, dict):
             for name in sorted(set(old_env) | set(new_env)):
                 if old_env.get(name) != new_env.get(name):
-                    # Never print environment values; they may contain secrets.
+                    # Persist only hashes and print names, never secret values.
                     changes.append("environment variable changed: " + name)
         if previous.get("dependencies") != current.get("dependencies"):
             changes.append("dependency outputs changed")
@@ -384,7 +388,19 @@ class Engine:
         state_dir = self.actions / "state"
         state_dir.mkdir(parents=True, exist_ok=True)
         destination = self.action_state_path(action_id)
-        payload = {"schema": CACHE_SCHEMA, "descriptor": descriptor}
+        safe_descriptor = {
+            "command_digest": sha256_bytes(canonical_json(descriptor.get("command", []))),
+            "tool": descriptor.get("tool"),
+            "inputs": descriptor.get("inputs", {}),
+            "dependencies": descriptor.get("dependencies", {}),
+            "env_digests": {
+                name: sha256_bytes(str(value).encode("utf-8"))
+                for name, value in descriptor.get("env", {}).items()
+            },
+            "platform": descriptor.get("platform"),
+            "outputs": descriptor.get("outputs", []),
+        }
+        payload = {"schema": CACHE_SCHEMA, "descriptor": safe_descriptor}
         with tempfile.NamedTemporaryFile(mode="wb", dir=state_dir, delete=False) as stream:
             temporary = Path(stream.name)
             stream.write(canonical_json(payload))
