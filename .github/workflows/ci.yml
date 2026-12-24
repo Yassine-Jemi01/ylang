@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, ylang-2.4-dev]
+    branches: [main, ylang-2.4-dev, dev/3.0]
   pull_request:
   workflow_dispatch:
 
