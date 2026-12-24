@@ -460,5 +460,17 @@ import "real.yl" as real;
         self.assertIn("no previous successful action record", result.stdout)
         self.assertNotIn("CHANGE input changed", result.stdout)
 
+
+    def test_non_utf8_action_state_is_treated_as_missing(self):
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.action_state_file().write_bytes(b"\\xff\\xfe\\x80")
+        (self.root / "input.txt").write_text("changed", encoding="utf-8")
+
+        result = self.run_ybe("--explain")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no previous successful action record", result.stdout)
+        self.assertNotIn("CHANGE input changed", result.stdout)
+
 if __name__ == "__main__":
     unittest.main()
