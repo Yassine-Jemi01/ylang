@@ -5567,7 +5567,7 @@ grep -Fq "Assigning an Array<int> variable copies ownership." build/copy-array-t
 
 # YLang 2.4 filesystem API regression coverage.
 cat > build/fs-api-test.yl <<'EOF'
-from std.fs import create_dir, exists, is_dir, is_file, list_dir, move, remove, rename, write_text;
+from std.fs import create_dir, exists, is_dir, is_file, list_dir, move_path, remove, rename, write_text;
 fn int main() {
     let root: string = "build/fs-api-fixture";
     let nested: string = "build/fs-api-fixture/nested";
@@ -5579,9 +5579,9 @@ fn int main() {
     if (!is_file(source) || !is_dir(root)) { return 4; }
     let entries: owned_string = list_dir(root);
     if (!string.contains(entries, "source.txt") || !string.contains(entries, "nested")) { return 5; }
-    if (!move(source, moved)) { return 6; }
+    if (!move_path(source, moved)) { return 6; }
     if (exists(source) || !exists(moved)) { return 7; }
-    if (move(moved, moved)) { return 8; }
+    if (move_path(moved, moved)) { return 8; }
     if (!rename(moved, source)) { return 9; }
     if (!remove(source) || exists(source)) { return 10; }
     if (!remove(nested) || !remove(root)) { return 11; }
