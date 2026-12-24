@@ -254,6 +254,10 @@ class Engine:
             if not action.get("outputs"):
                 raise YBEError("action " + name + " must declare at least one output")
             action_inputs = set(action.get("inputs", [])) | set(action.get("ylang_sources", []))
+            normalized_inputs = {
+                inside(self.root, item).relative_to(self.root).as_posix()
+                for item in action_inputs
+            }
             for output in action["outputs"]:
                 normalized_output = inside(self.root, output).relative_to(self.root).as_posix()
                 if normalized_output in output_owners:
@@ -261,7 +265,7 @@ class Engine:
                         "output " + normalized_output + " is declared by both " +
                         output_owners[normalized_output] + " and " + name
                     )
-                if output in action_inputs:
+                if normalized_output in normalized_inputs:
                     raise YBEError(
                         "action " + name + " declares the same path as input and output: " + output
                     )
