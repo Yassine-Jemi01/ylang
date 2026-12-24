@@ -112,3 +112,10 @@ Record wall-clock time, action count, cache hit/miss count, artifact size, and c
 ## Next implementation gate
 
 Proceed to the standalone prototype only after the baseline fixture and measurement script are committed. Keep the prototype isolated from the stable 2.4 release path and do not replace Make or the production driver until correctness and performance evidence justify integration.
+
+
+## Prototype update — recursive import discovery
+
+The standalone engine now accepts ylang_sources on an action. It scans YLang import declarations, recursively resolves local and std.* modules, and includes discovered source contents in the action key. A missing or out-of-workspace import fails closed rather than silently producing an incomplete cache key.
+
+This is intentionally conservative: external imports, installed stdlib lookup, generated imports, and per-module artifacts remain out of scope. The scanner is not the compiler parser; compiler diagnostics remain authoritative. Tests were added for transitive invalidation, ignored comments, and missing imports. CI results must be checked before treating the tests as passing.
