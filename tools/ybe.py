@@ -335,6 +335,64 @@ class Engine:
         }
         return sha256_bytes(canonical_json(descriptor)), descriptor
 
+    def action_state_path(self, action_id: str) -> Path:
+        identity = sha256_bytes(action_id.encode("utf-8"))
+        return self.actions / "state" / (identity + ".json")
+
+    def previous_descriptor(self, action_id: str) -> dict[str, Any] | None:
+        path = self.action_state_path(action_id)
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        if (not isinstance(payload, dict) or payload.get("schema") != CACHE_SCHEMA
+                or not isinstance(payload.get("descriptor"), dict)):
+            return None
+        return payload["descriptor"]
+
+    def descriptor_changes(self, previous: dict[str, Any] | None,
+                           current: dict[str, Any]) -> list[str]:
+        if previous is None:
+            return ["no previous successful action record"]
+        changes: list[str] = []
+        if previous.get("command") != current.get("command"):
+            changes.append("command changed")
+        if previous.get("tool") != current.get("tool"):
+            changes.append("tool identity changed")
+        old_inputs = previous.get("inputs", {})
+        new_inputs = current.get("inputs", {})
+        if isinstance(old_inputs, dict) and isinstance(new_inputs, dict):
+            for name in sorted(set(old_inputs) | set(new_inputs)):
+                if old_inputs.get(name) != new_inputs.get(name):
+                    changes.append("input changed: " + name)
+        old_env = previous.get("env", {})
+        new_env = current.get("env", {})
+        if isinstance(old_env, dict) and isinstance(new_env, dict):
+            for name in sorted(set(old_env) | set(new_env)):
+                if old_env.get(name) != new_env.get(name):
+                    # Never print environment values; they may contain secrets.
+                    changes.append("environment variable changed: " + name)
+        if previous.get("dependencies") != current.get("dependencies"):
+            changes.append("dependency outputs changed")
+        if previous.get("platform") != current.get("platform"):
+            changes.append("platform identity changed")
+        if previous.get("outputs") != current.get("outputs"):
+            changes.append("declared outputs changed")
+        return changes or ["action descriptor changed (unclassified field)"]
+
+    def store_action_state(self, action_id: str, descriptor: dict[str, Any]) -> None:
+        state_dir = self.actions / "state"
+        state_dir.mkdir(parents=True, exist_ok=True)
+        destination = self.action_state_path(action_id)
+        payload = {"schema": CACHE_SCHEMA, "descriptor": descriptor}
+        with tempfile.NamedTemporaryFile(mode="wb", dir=state_dir, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(canonical_json(payload))
+        try:
+            os.replace(temporary, destination)
+        finally:
+            temporary.unlink(missing_ok=True)
+
     def cache_paths(self, key: str) -> tuple[Path, Path]:
         return self.actions / (key + ".json"), self.actions / (key + ".lock")
 
@@ -453,9 +511,12 @@ class Engine:
             key, descriptor = self.action_key(action, completed)
             outputs = action["outputs"]
             reason = "cache disabled" if not self.use_cache else self.cache_miss_reason(key, outputs)
+            previous = self.previous_descriptor(action["id"]) if self.use_cache else None
+            changes = self.descriptor_changes(previous, descriptor) if self.use_cache else []
             if self.use_cache and reason is None and self.restore(key, outputs):
                 hits += 1
                 completed[action["id"]] = {"key": key, "outputs": {p: digest_file(inside(self.root, p)) for p in outputs}}
+                self.store_action_state(action["id"], descriptor)
                 print("CACHE", action["id"], key[:12])
                 if explain:
                     print("EXPLAIN", action["id"] + ": cache hit; action key and all cached artifacts verified")
@@ -466,6 +527,8 @@ class Engine:
             print("RUN  ", action["id"], key[:12], "(" + reason + ")")
             if explain:
                 print("EXPLAIN", action["id"] + ": cache miss; " + reason)
+                for change in changes:
+                    print("  CHANGE", change)
             environment = os.environ.copy()
             environment.update({str(k): str(v) for k, v in action.get("env", {}).items()})
             # A cache miss must not let an old output masquerade as a fresh result.
@@ -484,6 +547,8 @@ class Engine:
             else:
                 digests = {relative: digest_file(inside(self.root, relative)) for relative in outputs}
             completed[action["id"]] = {"key": key, "outputs": digests}
+            if self.use_cache:
+                self.store_action_state(action["id"], descriptor)
         print("YBE summary: " + str(hits) + " cache hit(s), " + str(misses) + " action(s) executed")
         return 0
 
