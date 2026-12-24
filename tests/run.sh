@@ -5575,6 +5575,13 @@ fn int main() {
     let collision_source: string = "build/fs-api-fixture/collision-source.txt";
     let occupied: string = "build/fs-api-fixture/occupied.txt";
     let moved: string = "build/fs-api-fixture/nested/moved.txt";
+    // Remove leftovers from an interrupted previous run so this fixture is repeatable.
+    remove(moved);
+    remove(source);
+    remove(collision_source);
+    remove(occupied);
+    remove(nested);
+    remove(root);
     if (!create_dir(root)) { return 1; }
     if (create_dir(root)) { return 2; }
     if (!create_dir(nested)) { return 3; }
