@@ -318,6 +318,56 @@ class Engine:
     def cache_paths(self, key: str) -> tuple[Path, Path]:
         return self.actions / (key + ".json"), self.actions / (key + ".lock")
 
+    def cache_miss_reason(self, key: str, outputs: list[str]) -> str | None:
+        metadata_path, _ = self.cache_paths(key)
+        if not metadata_path.is_file():
+            return "no cache entry exists for this action key"
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return "cache metadata is unreadable or invalid JSON"
+        if not isinstance(metadata, dict):
+            return "cache metadata is not an object"
+        if metadata.get("schema") != CACHE_SCHEMA:
+            return "cache schema version differs"
+        cached_outputs = metadata.get("outputs")
+        if not isinstance(cached_outputs, dict) or set(cached_outputs) != set(outputs):
+            return "cached output list differs from the action declaration"
+        for relative, digest in cached_outputs.items():
+            if not isinstance(digest, str) or len(digest) != 64:
+                return "cached output digest is malformed: " + str(relative)
+            blob = self.blobs / digest
+            if not blob.is_file():
+                return "cached artifact is missing: " + str(relative)
+            try:
+                if digest_file(blob) != digest:
+                    return "cached artifact failed SHA-256 verification: " + str(relative)
+            except OSError:
+                return "cached artifact cannot be read: " + str(relative)
+        return None
+
+    def print_graph(self, actions: list[dict[str, Any]]) -> None:
+        print("YBE dependency graph")
+        ordered = self.order(actions)
+        if not ordered:
+            print("  (no actions)")
+            return
+        for action in ordered:
+            print("action " + action["id"])
+            for dependency in sorted(action.get("depends_on", [])):
+                print("  <- action:" + dependency)
+            for relative in sorted(set(action.get("inputs", []))):
+                print("  <- file:" + relative)
+            source_roots = action.get("ylang_sources", [])
+            if source_roots:
+                search_env = str(action.get("search_path_env", "YLANG_PATH"))
+                effective = os.environ.copy()
+                effective.update({str(k): str(v) for k, v in action.get("env", {}).items()})
+                for relative in discover_yilang_inputs(
+                    self.root, source_roots, effective.get(search_env, "")
+                ):
+                    print("  <- ylang:" + relative)
+
     def restore(self, key: str, outputs: list[str]) -> bool:
         metadata_path, _ = self.cache_paths(key)
         if not metadata_path.is_file():
@@ -370,21 +420,27 @@ class Engine:
             temporary.unlink(missing_ok=True)
         return digests
 
-    def run(self, actions: list[dict[str, Any]]) -> int:
+    def run(self, actions: list[dict[str, Any]], explain: bool = False) -> int:
         completed: dict[str, dict[str, Any]] = {}
         hits = 0
         misses = 0
         for action in self.order(actions):
             key, descriptor = self.action_key(action, completed)
             outputs = action["outputs"]
-            if self.use_cache and self.restore(key, outputs):
+            reason = "cache disabled" if not self.use_cache else self.cache_miss_reason(key, outputs)
+            if self.use_cache and reason is None and self.restore(key, outputs):
                 hits += 1
                 completed[action["id"]] = {"key": key, "outputs": {p: digest_file(inside(self.root, p)) for p in outputs}}
                 print("CACHE", action["id"], key[:12])
+                if explain:
+                    print("EXPLAIN", action["id"] + ": cache hit; action key and all cached artifacts verified")
                 continue
             misses += 1
-            reason = "cache disabled" if not self.use_cache else "missing or invalid cache entry"
+            if reason is None:
+                reason = "cache restoration failed validation"
             print("RUN  ", action["id"], key[:12], "(" + reason + ")")
+            if explain:
+                print("EXPLAIN", action["id"] + ": cache miss; " + reason)
             environment = os.environ.copy()
             environment.update({str(k): str(v) for k, v in action.get("env", {}).items()})
             # A cache miss must not let an old output masquerade as a fresh result.
@@ -410,13 +466,19 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="workspace root (default: current directory)")
     parser.add_argument("--cache-dir", type=Path, default=Path(".ybe/cache"), help="local cache directory")
     parser.add_argument("--no-cache", action="store_true", help="execute every action without cache reuse")
+    parser.add_argument("--graph", action="store_true", help="print the resolved dependency graph without executing actions")
+    parser.add_argument("--explain", action="store_true", help="explain cache hits and misses while executing")
     args = parser.parse_args()
     root = args.root.resolve()
     cache = args.cache_dir if args.cache_dir.is_absolute() else root / args.cache_dir
     manifest = args.manifest if args.manifest.is_absolute() else root / args.manifest
     try:
         engine = Engine(root, cache, use_cache=not args.no_cache)
-        return engine.run(engine.load_manifest(manifest))
+        actions = engine.load_manifest(manifest)
+        if args.graph:
+            engine.print_graph(actions)
+            return 0
+        return engine.run(actions, explain=args.explain)
     except (YBEError, OSError) as exc:
         print("ybe: error:", exc, file=sys.stderr)
         return 1
