@@ -212,6 +212,26 @@ import "real.yl" as real;
         self.assertIn("EXPLAIN copy: cache hit;", warm.stdout)
         self.assertTrue((self.root / "output.txt").is_file())
 
+    def test_rejects_duplicate_outputs_across_actions(self):
+        data = json.loads(self.manifest.read_text())
+        data["actions"].append({
+            "id": "duplicate",
+            "command": [sys.executable, "-c", "pass"],
+            "outputs": ["output.txt"],
+        })
+        self.manifest.write_text(json.dumps(data))
+        result = self.run_ybe()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("declared by both copy and duplicate", result.stderr)
+
+    def test_rejects_action_input_output_collision(self):
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["inputs"] = ["output.txt"]
+        self.manifest.write_text(json.dumps(data))
+        result = self.run_ybe()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("same path as input and output", result.stderr)
+
     def test_rejects_parent_path(self):
         data = json.loads(self.manifest.read_text())
         data["actions"][0]["inputs"] = ["../outside.txt"]
