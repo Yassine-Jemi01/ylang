@@ -359,5 +359,47 @@ import "real.yl" as real;
         self.assertIn("cycle", result.stderr)
 
 
+    def test_explain_identifies_changed_input_path(self):
+        first = self.run_ybe("--explain")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("no previous successful action record", first.stdout)
+        (self.root / "input.txt").write_text("changed", encoding="utf-8")
+        second = self.run_ybe("--explain")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("CHANGE input changed: input.txt", second.stdout)
+
+    def test_explain_identifies_environment_name_without_leaking_value(self):
+        secret_one = "private-token-one"
+        secret_two = "private-token-two"
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["env"] = {"YBE_PRIVATE_TOKEN": secret_one}
+        data["actions"][0]["command"] = [sys.executable, "-c",
+            "from pathlib import Path; Path('output.txt').write_text('ok')"]
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        state_files = list((self.cache / "actions" / "state").glob("*.json"))
+        self.assertEqual(len(state_files), 1)
+        self.assertNotIn(secret_one, state_files[0].read_text(encoding="utf-8"))
+
+        data["actions"][0]["env"]["YBE_PRIVATE_TOKEN"] = secret_two
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+        second = self.run_ybe("--explain")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("CHANGE environment variable changed: YBE_PRIVATE_TOKEN", second.stdout)
+        self.assertNotIn(secret_two, second.stdout)
+        self.assertNotIn(secret_two, state_files[0].read_text(encoding="utf-8"))
+
+    def test_explain_identifies_command_change(self):
+        first = self.run_ybe()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        data = json.loads(self.manifest.read_text())
+        data["actions"][0]["command"] = [sys.executable, "-c",
+            "from pathlib import Path; Path('output.txt').write_text('different')"]
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+        second = self.run_ybe("--explain")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("CHANGE command changed", second.stdout)
+
 if __name__ == "__main__":
     unittest.main()
