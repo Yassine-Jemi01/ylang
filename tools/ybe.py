@@ -343,7 +343,7 @@ class Engine:
         path = self.action_state_path(action_id)
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, UnicodeError, json.JSONDecodeError):
             return None
         if (not isinstance(payload, dict) or payload.get("schema") != CACHE_SCHEMA
                 or not isinstance(payload.get("descriptor"), dict)):
