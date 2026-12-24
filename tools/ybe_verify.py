@@ -7,7 +7,6 @@ sandbox and does not make commands hermetic.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import shutil
 import subprocess
@@ -50,11 +49,8 @@ def run_verification(root: Path, manifest: Path, runs: int,
     if not actions:
         raise YBEError("manifest contains no actions to verify")
 
-    temp_context = tempfile.TemporaryDirectory(prefix="ybe-verify-")
-    temp_root = Path(temp_context.name)
+    temp_root = Path(tempfile.mkdtemp(prefix="ybe-verify-"))
     reference: dict[str, str] | None = None
-    reference_workspace: Path | None = None
-    success = False
     try:
         for index in range(runs):
             workspace = temp_root / ("run-" + str(index + 1))
@@ -78,10 +74,8 @@ def run_verification(root: Path, manifest: Path, runs: int,
             digests = output_digests(workspace, actions)
             if reference is None:
                 reference = digests
-                reference_workspace = workspace
                 continue
             if digests != reference:
-                assert reference_workspace is not None
                 changed = sorted(set(reference) | set(digests))
                 differences = [name for name in changed if reference.get(name) != digests.get(name)]
                 print("NON-REPRODUCIBLE: output digests differ between clean runs.")
@@ -92,13 +86,12 @@ def run_verification(root: Path, manifest: Path, runs: int,
 
         print("REPRODUCIBLE: " + str(len(reference or {})) + " declared output(s) matched "
               + "across " + str(runs) + " clean runs.")
-        success = True
         return 0
     finally:
         if keep_workspaces:
             print("Verification workspaces retained at: " + str(temp_root))
         else:
-            temp_context.cleanup()
+            shutil.rmtree(temp_root, ignore_errors=True)
 
 
 def main() -> int:
