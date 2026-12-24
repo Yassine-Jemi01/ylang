@@ -544,7 +544,7 @@ static const StringBuiltin string_builtins[] = {
     {"io.file_exists", 1, TYPE_BOOL},
     {"fs.list_dir", 1, TYPE_OWNED_STRING},
     {"fs.create_dir", 1, TYPE_BOOL},
-    {"fs.move", 2, TYPE_BOOL},
+    {"fs.move_path", 2, TYPE_BOOL},
     {"fs.rename", 2, TYPE_BOOL},
     {"fs.remove", 1, TYPE_BOOL},
     {"fs.is_file", 1, TYPE_BOOL},
