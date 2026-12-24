@@ -40,3 +40,19 @@ does not provide hermetic execution or OS-level sandboxing.
 
 Workspace copies can be large, and commands may access the network or files
 outside the copied workspace. The verifier does not prevent either behavior.
+
+
+## Cache invalidation explanations
+
+When `ybe.py --explain` sees a cache miss, it compares the current action
+descriptor with the last successful descriptor for the same action ID. It
+reports changed input paths, environment variable names, command/tool identity,
+dependency outputs, platform identity, or output declarations when those
+fields differ. The first build reports that no previous successful action
+record exists.
+
+The state index is stored under the cache's `actions/state` directory and is
+written atomically only after a successful action or verified cache hit.
+Environment values are stored as SHA-256 digests, not plaintext; diagnostics
+show variable names only. Command arguments are stored as a digest rather than
+raw text. `--no-cache` does not read or write this state.
