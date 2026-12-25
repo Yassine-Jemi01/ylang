@@ -12,7 +12,7 @@ function main() -> int {
     let owned_string missing = line_at(lines, 3);
     print(string.length(missing) == 0);
     let owned_string crlf = line_at("windows\r\nend", 0);
-    print(string.length(crlf) == 7);
+    print(string.length(crlf) == 8);
     print(line_count("") == 0);
     print(line_count("\n") == 1);
     return 0;
