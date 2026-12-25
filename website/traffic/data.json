@@ -353,10 +353,22 @@
       "unique_cloners": 13,
       "unique_visitors": 0,
       "views": 0
+    },
+    "2026-12-23": {
+      "clones": 189,
+      "unique_cloners": 17,
+      "unique_visitors": 1,
+      "views": 8
+    },
+    "2026-12-24": {
+      "clones": 974,
+      "unique_cloners": 72,
+      "unique_visitors": 2,
+      "views": 18
     }
   },
   "first_collected_at": "2026-11-08T10:09:42Z",
-  "last_updated_at": "2026-12-24T10:35:11Z",
+  "last_updated_at": "2026-12-25T10:43:54Z",
   "repository": "Yassine-Jemi01/ylang",
   "schema_version": 1
 }
