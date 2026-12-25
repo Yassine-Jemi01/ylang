@@ -4,6 +4,7 @@ set -eux
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 python3 tests/check_english_diagnostics.py
+python3 tests/check_error_code_catalog.py
 python3 -m unittest discover -s tests -p 'test_sdl2_mixer_config.py' -v
 
 EXPECTED_VERSION=$(cat VERSION)
