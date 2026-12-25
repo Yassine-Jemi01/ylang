@@ -124,17 +124,17 @@ The compiler currently emits the following additional stable codes. Some codes i
 | Code | Diagnostic meaning(s) | What to do |
 |---|---|---|
 | E1002 | Expected 'case' or 'default' in switch body. | Use a selector-compatible constant case label or a variant from the matched enum. |
-| E1004 | The left side of an assignment must be a variable, field, array element, or dereferenced mutable reference. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
-| E1005 | Only imports, global declarations, and function definitions are allowed at file scope. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E1004 | The left side of an assignment must be a variable, field, array element, or dereferenced mutable reference. | Assign to a mutable variable, struct field, indexed array element, or mutable-reference dereference. |
+| E1005 | Only imports, global declarations, and function definitions are allowed at file scope. | Move executable statements into a function; keep imports, globals, and function definitions at file scope. |
 | E1006 | A required syntax token is missing or unexpected. | Follow the expected-token message and complete the current declaration, statement, or expression. |
 | E1010 | Invalid f-string. | Use balanced braces and a non-empty interpolation containing a supported expression. |
-| E1011 | Unmatched '}' in f-string. | Use balanced braces and a non-empty interpolation containing a supported expression. |
-| E1012 | Unclosed interpolation in f-string. | Use balanced braces and a non-empty interpolation containing a supported expression. |
-| E1013 | Empty f-string interpolation. | Use balanced braces and a non-empty interpolation containing a supported expression. |
-| E1014 | Unexpected token in f-string expression. | Use balanced braces and a non-empty interpolation containing a supported expression. |
-| E2003 | A standard-library namespace member must be called.; An immutable binding must be initialized at declaration. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
-| E2013 | A void expression cannot be inserted into an f-string.; This aggregate value cannot be inserted into an f-string. | Use balanced braces and a non-empty interpolation containing a supported expression. |
-| E2016 | Invalid Unicode escape sequence in f-string.; Array length must be a positive compile-time integer literal.; An array declaration cannot specify its length twice. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E1011 | Unmatched '}' in f-string. | Escape a literal closing brace as `}}` or `\\}`. |
+| E1012 | Unclosed interpolation in f-string. | Close the interpolation with `}`, for example `f\"value: {count}\"`. |
+| E1013 | Empty f-string interpolation. | Put a variable or expression between the braces. |
+| E1014 | Unexpected token in f-string expression. | Use one valid YLang expression inside each interpolation. |
+| E2003 | A standard-library namespace member must be called.; An immutable binding must be initialized at declaration. | Call namespace members with parentheses; initialize immutable bindings where they are declared. |
+| E2013 | A void expression cannot be inserted into an f-string.; This aggregate value cannot be inserted into an f-string. | Interpolate a value-producing scalar, string, or raw pointer expression instead. |
+| E2016 | Invalid Unicode escape sequence in f-string.; Array length must be a positive compile-time integer literal.; An array declaration cannot specify its length twice. | Use valid 4- or 8-digit Unicode hex escapes; give arrays one positive compile-time length in the type. |
 | E2017 | Immutable arrays are not supported yet. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
 | E2018 | An array declaration requires an initializer in this release. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
 | E2019 | An array literal requires an array declaration. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
@@ -142,7 +142,7 @@ The compiler currently emits the following additional stable codes. Some codes i
 | E2025 | All array elements must have the same type. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
 | E2026 | Only named fixed-size arrays can be indexed. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
 | E2028 | Array indices must have type int. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
-| E2033 | Fixed-width modulo operands require the same integer type.; The '%' operator requires two int operands. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2033 | Fixed-width modulo operands require the same integer type.; The '%' operator requires two int operands. | Use matching fixed-width integer types for modulo, or two `int` operands for `%`. |
 | E2037 | Whole-array assignment is not supported. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
 | E2038 | Array declarations require an array literal initializer. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
 | E2039 | Fixed-size array length does not match its initializer. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
