@@ -901,6 +901,24 @@ int ylang_run(const char *command, const char *input_path,
         return 1;
     }
 
+    if (strcmp(command, "debug") == 0) {
+#if defined(__APPLE__)
+        if (!executable_in_path("lldb")) {
+            fputs("ylang: LLDB was not found in PATH; install Xcode Command Line Tools before using 'ylang debug'. No debug executable was built.\\n", stderr);
+            arena_destroy(&compiler.arena);
+            free(source);
+            return 127;
+        }
+#else
+        if (!executable_in_path("gdb") && !executable_in_path("lldb")) {
+            fputs("ylang: neither GDB nor LLDB was found in PATH. Install one before using 'ylang debug'; no debug executable was built.\\n", stderr);
+            arena_destroy(&compiler.arena);
+            free(source);
+            return 127;
+        }
+#endif
+    }
+
     if (strcmp(command, "check") == 0) {
         printf("YLang check: no errors found (%s).\n", input_path);
         arena_destroy(&compiler.arena);
@@ -1017,7 +1035,7 @@ int ylang_run(const char *command, const char *input_path,
 #endif
         }
         if (result == 0) {
-            printf("Build succeeded: %s\n", target);
+            printf("%s: %s\n", debug_mode ? "Debug build succeeded" : "Build succeeded", target);
             if (debug_mode) {
 #ifdef _WIN32
                 fputs("ylang: the interactive debug command is not yet supported on Windows; use a Linux GDB or macOS LLDB build.\n", stderr);
