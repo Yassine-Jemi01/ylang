@@ -52,7 +52,7 @@ EOF
 ./build/ylang check build/input-api.yl >/dev/null
 ./build/ylang build build/input-api.yl -o build/input-api >/dev/null
 printf '16\n12.5\nYassine\nyes\n' | ./build/input-api > build/input-api.out
-[ "$(cat build/input-api.out)" = "$(printf 'Score: 16 12.5 Yassine true')" ]
+[ "$(cat build/input-api.out)" = "$(printf 'Score: Continue? 16 12.5 Yassine true')" ]
 
 cat > build/input-too-many-prompts.yl <<'EOF'
 fn int main() {
