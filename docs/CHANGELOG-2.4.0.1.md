@@ -45,3 +45,4 @@ YLang 2.4.0.1 is a compatibility-preserving maintenance update to YLang 2.4.0 Ma
 
 - Fix `std.process.output` at the 64 MiB limit: continue draining excess child output without retaining it, preventing a full-pipe wait deadlock; add a 65 MiB regression test.
 - Restrict inherited Windows handles for `std.process.output` to the child standard streams and capture pipe, avoiding accidental inheritance of unrelated parent handles.
+- Clarify native Windows support as the tested 64-bit MSYS2 UCRT64 surface, with MSVC and full platform parity explicitly excluded.
