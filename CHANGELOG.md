@@ -4,8 +4,10 @@
 
 Work for the 2.4.0.1 maintenance release is tracked in [the candidate roadmap](docs/ROADMAP-2.4.0.1.md) and [release checklist](docs/RELEASE-CHECKLIST-2.4.0.1.md). Only verified changes will be listed in the versioned changelog.
 
-## [2.4.0.1] — Maintenance candidate
+## [2.4.0.1] — Maintenance release preparation
 
+- Fix the Windows UCRT64 regular-file check ABI and cover CRLF-preserving line extraction.
+- Update YLanglings documentation with a filesystem and line-iteration practice example.
 - Add cross-platform `std.fs` directory listing, directory creation, move/rename, removal, and file/directory inspection APIs. Candidate implementation and regression coverage are under review.
 - Fix version-matched YSPM package inspection and installer paths; synchronize the 2.4.0.1 release references in the online book.
 - Harden text-file reads by rejecting non-regular paths before allocation, resetting stale `errno`, and checking rewind/close failures; add regression coverage for directory-read failures and empty-file reads.
