@@ -7,7 +7,15 @@ python3 tests/check_english_diagnostics.py
 python3 -m unittest discover -s tests -p 'test_sdl2_mixer_config.py' -v
 
 EXPECTED_VERSION=$(cat VERSION)
-./build/ylang --version | grep -Fq "$EXPECTED_VERSION"
+VERSION_OUTPUT=$(./build/ylang --version)
+for version_flag in --version -V -v --v -version version; do
+    FLAG_OUTPUT=$(./build/ylang "$version_flag")
+    [ "$FLAG_OUTPUT" = "$VERSION_OUTPUT" ] || {
+        echo "FAIL: $version_flag returned different version information" >&2
+        exit 1
+    }
+done
+printf '%s\\n' "$VERSION_OUTPUT" | grep -Fq "$EXPECTED_VERSION"
 
 # Terminal input prompts are optional; legacy prompted calls remain supported.
 cat > build/terminal-optional-prompts.yl <<'EOF'
@@ -2045,7 +2053,7 @@ else
     echo "SKIP: GDB/LLDB is not installed; install one to run debugger launch coverage."
 fi
 if [ -f build/debug-launch.out ]; then
-    grep -Fq "Build succeeded: build/debug-launch-test" build/debug-launch.out
+    grep -Fq "Debug build succeeded: build/debug-launch-test" build/debug-launch.out
 fi
 
 # On Linux, verify that the driver selects LLDB when GDB is absent from PATH.
