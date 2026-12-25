@@ -2382,8 +2382,28 @@ if ./build/ylang check tests/missing-semicolon.yl > build/missing-semicolon.out 
     echo "FAIL: missing semicolon was accepted" >&2
     exit 1
 fi
-grep -q 'E1002' build/missing-semicolon.out
+grep -q 'E1006' build/missing-semicolon.out
 grep -q "missing ';' before this token" build/missing-semicolon.out
+
+# E1002 is reserved for malformed switch arms; generic parser expectations use E1006.
+cat > build/switch-missing-arm.yl <<'EOF'
+fn int main() {
+    let int value = 1;
+    switch (value) {
+        print(value);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-missing-arm.yl > build/switch-missing-arm.out 2>&1; then
+    echo "FAIL: switch body without case/default was accepted" >&2
+    exit 1
+fi
+grep -q 'E1002' build/switch-missing-arm.out
+if grep -q 'E1006' build/switch-missing-arm.out; then
+    echo "FAIL: switch-arm diagnostic used the generic parser code" >&2
+    exit 1
+fi
 
 if ./build/ylang check tests/uninitialized.yl > build/uninitialized.out 2>&1; then
     echo "FAIL: uninitialized read was accepted" >&2
