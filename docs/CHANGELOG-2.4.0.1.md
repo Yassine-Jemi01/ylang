@@ -11,6 +11,8 @@ YLang 2.4.0.1 is a compatibility-preserving maintenance update to YLang 2.4.0 Ma
 
 - Add `std.fs.list_dir`, `create_dir`, `move_path`, `rename`, `remove`, `is_file`, and `is_dir` with POSIX and Windows runtime implementations.
 
+- Separate generic parser expected-token errors (`E1006`) from malformed `switch` arm errors (`E1002`), with regression tests for both cases.
+
 ## Small standard-library improvements
 
 - Add `string.line_count` and `string.line_at` so programs can iterate newline-delimited results such as `fs.list_dir` without requiring generic string arrays.
