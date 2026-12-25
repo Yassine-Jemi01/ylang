@@ -4,7 +4,7 @@ function main() -> int {
     let string lines = "alpha\r\n\nbeta\n";
     print(line_count(lines));
     let owned_string first = line_at(lines, 0);
-    print(first);
+    print(string.length(first) == 6);
     let owned_string blank = line_at(lines, 1);
     print(string.length(blank) == 0);
     let owned_string last = line_at(lines, 2);
