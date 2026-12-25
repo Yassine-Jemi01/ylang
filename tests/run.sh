@@ -5750,15 +5750,17 @@ cat > build/process-child.c <<'EOF'
 int main(void) { return 23; }
 EOF
 "${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-child.c -o build/process-child
+process_child_path=build/process-child
+if [ -f build/process-child.exe ]; then process_child_path=build/process-child.exe; fi
 # std.process: direct execution and explicitly requested shell execution.
-cat > build/process-api-test.yl <<'EOF'
+cat > build/process-api-test.yl <<EOF
 import std.process;
 fn int main() {
     let int shell_status = process.shell("exit 7");
     if (shell_status != 7) { return 1; }
     let int missing_status = process.run("ylang-process-command-that-does-not-exist");
     if (missing_status != -1) { return 2; }
-    let int child_status = process.run("build/process-child");
+    let int child_status = process.run("$process_child_path");
     if (child_status != 23) { return 3; }
     return 0;
 }
