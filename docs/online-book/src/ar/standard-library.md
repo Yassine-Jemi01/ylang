@@ -110,7 +110,7 @@ fn void print_message(message: string) {
 
 ## الإدخال والإخراج من الطرفية
 
-لقراءة مدخلات المستخدم مع إظهار سؤال، استخدم واجهة `terminal.*` المتزامنة؛ لا توجد صيغة `input()` مثل Python أو stream باسم `cin` مثل C++. يشرح فصل [الإدخال والإخراج من الطرفية](terminal-input.md) دوال `terminal.read_line` التي تعيد `owned_string`، و`terminal.read_int` و`terminal.read_float` و`terminal.read_bool`، كما يوضح الفرق بين قراءة الأسطر وقراءة المفاتيح عبر TUI.
+لقراءة مدخلات المستخدم، استخدم واجهة `input.*` المختصرة مثل `input.int()` أو `input.int("Age: ")`؛ النص المعروض اختياري. كما تبقى واجهة `terminal.read_*` مدعومة للتوافق. يشرح فصل [الإدخال والإخراج من الطرفية](terminal-input.md) الدوال وأنواعها وقواعد التحقق، والفرق بين قراءة الأسطر وقراءة المفاتيح عبر TUI.
 
 
 ## أدوات نظام الملفات (`std.fs`)
