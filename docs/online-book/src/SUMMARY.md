@@ -17,6 +17,7 @@
 - [Functions and Modules](modules.md)
 - [The Standard Library](standard-library.md)
 - [Terminal Input and Output](terminal-input.md)
+- [Process Execution (std.process)](process.md)
 - [Random Module](reference/random.md)
 - [HTTP and API Requests](reference/HTTP.md)
 - [HTTP Streaming](reference/HTTP-STREAMING.md)
