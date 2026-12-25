@@ -213,6 +213,55 @@ jobs:
           ./build/ylang.exe build build/windows-smoke/input.yl -o build/windows-smoke/input.exe
           output="$(printf 'native Windows input\n' | ./build/windows-smoke/input.exe)"
           test "$output" = "native Windows input"
+      - name: Test native Windows std.process execution and output capture
+        run: |
+          cat > build/windows-smoke/process-child.c <<'EOF'
+          #include <stdio.h>
+          int main(void) { fputs("child-output\\n", stdout); return 23; }
+          EOF
+          cat > build/windows-smoke/process-large-output.c <<'EOF'
+          #include <stdio.h>
+          #include <string.h>
+          int main(void) {
+              char block[65536];
+              memset(block, 'x', sizeof(block));
+              for (int i = 0; i < 1025; i++) {
+                  if (fwrite(block, 1U, sizeof(block), stdout) != sizeof(block) ||
+                      fflush(stdout) != 0) return 2;
+              }
+              FILE *marker = fopen("build/windows-smoke/process-large-output.completed", "wb");
+              if (!marker) return 3;
+              if (fputs("completed\\n", marker) < 0) {
+                  fclose(marker);
+                  return 4;
+              }
+              return fclose(marker) == 0 ? 0 : 5;
+          }
+          EOF
+          gcc -std=c17 -Wall -Wextra -Wpedantic build/windows-smoke/process-child.c -o build/windows-smoke/process-child.exe
+          gcc -std=c17 -Wall -Wextra -Wpedantic build/windows-smoke/process-large-output.c -o build/windows-smoke/process-large-output.exe
+          cat > build/windows-smoke/process.yl <<'EOF'
+          import std.process;
+          fn int main() {
+              let int missing = process.run("ylang-process-missing-command");
+              if (missing != -1) { return 1; }
+              let int status = process.run("build/windows-smoke/process-child.exe");
+              if (status != 23) { return 2; }
+              let owned_string captured = process.output("build/windows-smoke/process-child.exe");
+              if (!string.contains(captured, "child-output")) { return 3; }
+              let owned_string missing_output = process.output("ylang-process-missing-command");
+              if (string.length(missing_output) != 0) { return 4; }
+              let owned_string oversized = process.output("build/windows-smoke/process-large-output.exe");
+              if (string.length(oversized) != 0) { return 5; }
+              return 0;
+          }
+          EOF
+          rm -f build/windows-smoke/process-large-output.completed
+          export YLANG_PATH=stdlib
+          ./build/ylang.exe check build/windows-smoke/process.yl
+          ./build/ylang.exe build build/windows-smoke/process.yl -o build/windows-smoke/process.exe
+          ./build/windows-smoke/process.exe
+          test -s build/windows-smoke/process-large-output.completed
       - name: Test native Windows HTTP, async tasks, and redirect safety
         run: |
           export YLANG_TEST_API_KEY=test-token
