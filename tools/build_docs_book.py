@@ -56,6 +56,7 @@ REFERENCE_DOCS = (
     "PERFORMANCE.md",
     "CLI.md",
     "TERMINAL.md",
+    "PROCESS-MODULE.md",
     "SECURITY.md",
     "DEBUGGER.md",
     "DEBUGGER-SPEC.md",
