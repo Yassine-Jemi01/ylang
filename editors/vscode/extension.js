@@ -679,7 +679,7 @@ function provideIoCompletions(document, position) {
 
 function provideIoSignatureHelp(document, position) {
   const line = document.lineAt(position.line).text.slice(0, position.character);
-  const match = line.match(/\b(io|terminal|fs)\.([A-Za-z_]+)\s*\(([^()]*)$/);
+  const match = line.match(/\b(io|terminal|input|fs)\.([A-Za-z_]+)\s*\(([^()]*)$/);
   if (!match) return undefined;
 
   const namespace = match[1];
