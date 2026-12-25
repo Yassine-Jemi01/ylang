@@ -16,6 +16,15 @@ It is a companion tool rather than a compiler dependency.
 
 ## Start
 
+Check the installed YLanglings tool version at any time with:
+
+```sh
+ylanglings -v
+# or
+ylanglings --version
+```
+
+
 Install it for the current user (the default path is `$HOME/.local`):
 
 ```sh
