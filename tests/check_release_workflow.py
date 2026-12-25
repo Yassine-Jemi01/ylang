@@ -20,17 +20,17 @@ def main() -> int:
         fail(f"missing workflow: {WORKFLOW}")
     source = WORKFLOW.read_text(encoding="utf-8")
 
-    version_pattern = r"^[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?$"
+    version_pattern = r"^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$"
     if version_pattern not in source:
         fail("stable publisher must accept three-part stable and four-part maintenance versions")
 
     accepted = ("2.4.0", "2.4.0.1")
     rejected = ("2.4", "2.4.0.1.1", "2.4.0-rc1", "v2.4.0.1")
     for value in accepted:
-        if re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?", value) is None:
+        if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?", value) is None:
             fail(f"test fixture unexpectedly rejects valid version {value}")
     for value in rejected:
-        if re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?", value) is not None:
+        if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?", value) is not None:
             fail(f"test fixture unexpectedly accepts invalid version {value}")
 
     if 'default: "2.4.0"' in source:
