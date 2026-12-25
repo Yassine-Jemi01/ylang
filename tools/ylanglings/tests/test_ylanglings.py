@@ -526,9 +526,6 @@ class CliStateTests(unittest.TestCase):
 
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class CliVersionTests(unittest.TestCase):
     def test_short_and_long_version_flags(self):
         for flag in ("-v", "--version"):
@@ -540,3 +537,6 @@ class CliVersionTests(unittest.TestCase):
                 self.assertEqual(raised.exception.code, 0)
                 self.assertEqual(output.getvalue().strip(), f"ylanglings {ylanglings.__version__}")
 
+
+if __name__ == "__main__":
+    unittest.main()
