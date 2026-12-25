@@ -5747,7 +5747,8 @@ YLANG_PATH=stdlib ./build/ylang build build/fs-api-test.yl -o build/fs-api-test 
 
 # std.process child executable verifies direct launch and exit-status propagation.
 cat > build/process-child.c <<'EOF'
-int main(void) { return 23; }
+#include <stdio.h>
+int main(void) { fputs("child-output\\n", stdout); return 23; }
 EOF
 "${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-child.c -o build/process-child
 process_child_path=build/process-child
