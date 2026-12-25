@@ -20,7 +20,7 @@ YLang 2.4.0.1 is a patch release on top of the stable 2.4.0 line. It must preser
 - [ ] Review YSPM package contents and install/uninstall safety.
 - [ ] Review YLanglings path handling and editor diagnostics.
 - [ ] Document `std.process` in the English and Arabic online book, including the command-injection boundary and 64 MiB capture behavior.
-- [ ] Restrict Windows `std.process.output` handle inheritance to the required child standard streams and capture pipe.
+- [ ] Restrict Windows `std.process.run`/`output` handle inheritance to required child standard streams and capture pipe; test redirected stdin/stdout/stderr and sentinel-handle isolation.
 - [ ] Run GCC, Clang, macOS, and native Windows checks on one exact candidate commit.
 
 ## Out of scope
