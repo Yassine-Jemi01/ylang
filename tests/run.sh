@@ -3365,6 +3365,12 @@ YLANG_PATH=stdlib ./build/ylang build tests/string-lines.yl -o build/test-string
 ./build/test-string-lines > build/string-lines.out
 diff -u tests/expected-string-lines.txt build/string-lines.out
 
+if ./build/ylang check tests/string-lines-invalid-index.yl > build/string-lines-invalid-index.out 2>&1; then
+    echo "FAIL: string.line_at accepted a non-int index" >&2
+    exit 1
+fi
+grep -Fq "string.line_at index must be an int" build/string-lines-invalid-index.out
+
 # String standard library and stdin line input.
 ./build/ylang check examples/strings.yl >/dev/null
 ./build/ylang build examples/strings.yl -o build/test-strings >/dev/null
