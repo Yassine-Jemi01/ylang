@@ -2342,13 +2342,21 @@ static YType check_expr(Checker *checker, Expr *expr)
                     diagnostic(c, expr->token, "error", "E2088",
                                "Incorrect number of standard-library arguments.", suggestion);
                 }
+                bool string_line_at = strcmp(string_builtin->name, "string.line_at") == 0;
                 for (size_t i = 0; i < expr->as.call.count; i++) {
                     YType arg_type = check_expr(checker, expr->as.call.args[i]);
                     if (arg_type == TYPE_OWNED_STRING &&
                         is_owned_temporary_expression(expr->as.call.args[i])) {
                         diagnose_lost_owned_temporary(c, expr->as.call.args[i]);
                     }
-                    if (arg_type != TYPE_ERROR && !is_string_type(arg_type)) {
+                    if (arg_type == TYPE_ERROR) continue;
+                    if (string_line_at && i == 1U) {
+                        if (arg_type != TYPE_INT) {
+                            diagnostic(c, expr->as.call.args[i]->token, "error", "E2042",
+                                       "string.line_at index must be an int.",
+                                       "Pass a zero-based int line index.");
+                        }
+                    } else if (!is_string_type(arg_type)) {
                         diagnostic(c, expr->as.call.args[i]->token, "error", "E2044",
                                    "This standard-library function requires string arguments.",
                                    "Pass string values or string literals.");
