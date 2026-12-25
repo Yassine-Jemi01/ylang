@@ -126,6 +126,7 @@ The compiler currently emits the following additional stable codes. Some codes i
 | E1002 | Expected 'case' or 'default' in switch body. | Use a selector-compatible constant case label or a variant from the matched enum. |
 | E1004 | The left side of an assignment must be a variable, field, array element, or dereferenced mutable reference. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
 | E1005 | Only imports, global declarations, and function definitions are allowed at file scope. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E1006 | A required syntax token is missing or unexpected. | Follow the expected-token message and complete the current declaration, statement, or expression. |
 | E1010 | Invalid f-string. | Use balanced braces and a non-empty interpolation containing a supported expression. |
 | E1011 | Unmatched '}' in f-string. | Use balanced braces and a non-empty interpolation containing a supported expression. |
 | E1012 | Unclosed interpolation in f-string. | Use balanced braces and a non-empty interpolation containing a supported expression. |
