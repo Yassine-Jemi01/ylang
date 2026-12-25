@@ -288,6 +288,8 @@ jobs:
               let owned_string result = process.output("build/windows-smoke/process-handle-probe.exe");
               if (string.contains(result, "HANDLE_LEAKED")) { return 8; }
               if (!string.contains(result, "HANDLE_ISOLATED")) { return 9; }
+              let int run_probe = process.run("build/windows-smoke/process-handle-probe.exe");
+              if (run_probe != 0) { return 10; }
               return 0;
           }
           EOF
