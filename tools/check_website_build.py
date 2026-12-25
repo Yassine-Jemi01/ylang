@@ -27,9 +27,6 @@ APP_ROUTES = (
     "learn/reference/SECURITY.html",
     "learn/reference/PERFORMANCE.html",
     "learn/ylanglings.html",
-        "learn/process.html",
-        "learn/ar/process.html",
-        "learn/reference/PROCESS-MODULE.html",
 )
 
 
@@ -159,6 +156,9 @@ def main() -> int:
         "learn/ar/index.html",
         "learn/ar/start-here.html",
         "learn/ylanglings.html",
+        "learn/process.html",
+        "learn/ar/process.html",
+        "learn/reference/PROCESS-MODULE.html",
         "ylang-mark.svg",
         "assets/ylang-mark.svg",
         "assets/favicon.svg",
