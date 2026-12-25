@@ -650,7 +650,7 @@ static int run_native_compiler(const char *cc, const char *c_path,
     }
     args_capacity += http_flag_count;
     if (args_capacity == SIZE_MAX) {
-        fputs("ylang: native compiler argument list is too large.\\n", stderr);
+        fputs("ylang: native compiler argument list is too large.\n", stderr);
         return 1;
     }
     args_capacity++;
@@ -904,14 +904,14 @@ int ylang_run(const char *command, const char *input_path,
     if (strcmp(command, "debug") == 0) {
 #if defined(__APPLE__)
         if (!executable_in_path("lldb")) {
-            fputs("ylang: LLDB was not found in PATH; install Xcode Command Line Tools before using 'ylang debug'. No debug executable was built.\\n", stderr);
+            fputs("ylang: LLDB was not found in PATH; install Xcode Command Line Tools before using 'ylang debug'. No debug executable was built.\n", stderr);
             arena_destroy(&compiler.arena);
             free(source);
             return 127;
         }
 #else
         if (!executable_in_path("gdb") && !executable_in_path("lldb")) {
-            fputs("ylang: neither GDB nor LLDB was found in PATH. Install one before using 'ylang debug'; no debug executable was built.\\n", stderr);
+            fputs("ylang: neither GDB nor LLDB was found in PATH. Install one before using 'ylang debug'; no debug executable was built.\n", stderr);
             arena_destroy(&compiler.arena);
             free(source);
             return 127;
