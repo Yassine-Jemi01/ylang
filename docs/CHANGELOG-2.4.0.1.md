@@ -22,6 +22,19 @@ YLang 2.4.0.1 is a compatibility-preserving maintenance update to YLang 2.4.0 Ma
 - Fix Windows UCRT64 regular-file checks by matching the CRT stat structure and function ABI.
 - Add regression coverage for line extraction preserving carriage returns in CRLF input; line indexes remain zero-based.
 
+## Developer tools and diagnostics
+
+- Add `ylanglings -v` and `ylanglings --version` to report the YLanglings tool version independently from the compiler version.
+- Check for the required native debugger before creating a debug executable, with actionable Linux GDB/LLDB and macOS LLDB guidance.
+- Audit compiler-emitted diagnostic codes against the public catalog, document previously missing codes, and enforce catalog coverage in CI.
+- Keep generic parser expected-token errors (`E1006`) distinct from malformed `switch` arm errors (`E1002`), with regression coverage and bilingual explanations.
+
+## Typed terminal input
+
+- Add `input.int()`, `input.float()`, `input.string()`, and `input.bool()`, each accepting an optional prompt.
+- Reuse the existing validated terminal readers and ownership behavior; preserve the existing `terminal.read_*` APIs.
+- Cover prompt/no-prompt behavior and invalid argument counts in compiler and runtime tests.
+
 ## Compatibility
 
 - The release remains on the YLang 2.4 language and C17 backend.
