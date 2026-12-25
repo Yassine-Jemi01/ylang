@@ -551,6 +551,8 @@ static const StringBuiltin string_builtins[] = {
     {"fs.remove", 1, TYPE_BOOL},
     {"fs.is_file", 1, TYPE_BOOL},
     {"fs.is_dir", 1, TYPE_BOOL},
+    {"process.run", 1, TYPE_INT},
+    {"process.shell", 1, TYPE_INT},
     {"path.exists", 1, TYPE_BOOL},
     {"path.basename", 1, TYPE_STRING},
     {"path.extension", 1, TYPE_STRING},
