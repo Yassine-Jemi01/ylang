@@ -44,5 +44,5 @@ YLang 2.4.0.1 is a compatibility-preserving maintenance update to YLang 2.4.0 Ma
 - Add the initial synchronous `std.process` API: direct executable launch via `process.run`, captured standard output via `process.output` (64 MiB limit), and explicitly opt-in shell execution via `process.shell`. Direct launch accepts an executable name/path without extra arguments; async handles, timeouts, and cancellation remain deferred.
 
 - Fix `std.process.output` at the 64 MiB limit: continue draining excess child output without retaining it, preventing a full-pipe wait deadlock; add a 65 MiB regression test.
-- Restrict Windows `std.process.run` and `std.process.output` handle inheritance to the child standard streams (and the capture pipe for output), preserving redirected stdout/stderr without leaking unrelated parent handles; add native sentinel-handle and inherited-stream regression tests.
+- Restrict Windows `std.process.run` and `std.process.output` handle inheritance to the child standard streams (and the capture pipe for output), preserving redirected stdin/stdout/stderr without leaking unrelated parent handles; add native sentinel-handle and inherited-stream regression tests.
 - Clarify native Windows support as the tested 64-bit MSYS2 UCRT64 surface, with MSVC and full platform parity explicitly excluded.
