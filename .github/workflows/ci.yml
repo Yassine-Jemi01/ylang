@@ -267,18 +267,20 @@ jobs:
           ./build/windows-smoke/process.exe 2> build/windows-smoke/process-output.stderr
           test -s build/windows-smoke/process-large-output.completed
           grep -q 'child-error' build/windows-smoke/process-output.stderr
+          gcc -std=c17 -Wall -Wextra -Wpedantic tests/process_windows_stdio_child.c -o build/windows-smoke/process-stdio-child.exe
           cat > build/windows-smoke/process-run-stdio.yl <<'EOF'
           import std.process;
           fn int main() {
-              let int status = process.run("build/windows-smoke/process-child.exe");
+              let int status = process.run("build/windows-smoke/process-stdio-child.exe");
               if (status != 23) { return 1; }
               return 0;
           }
           EOF
           ./build/ylang.exe check build/windows-smoke/process-run-stdio.yl
           ./build/ylang.exe build build/windows-smoke/process-run-stdio.yl -o build/windows-smoke/process-run-stdio.exe
-          ./build/windows-smoke/process-run-stdio.exe > build/windows-smoke/process-run.stdout 2> build/windows-smoke/process-run.stderr
-          grep -q 'child-output' build/windows-smoke/process-run.stdout
+          printf 'process-run-input\\n' > build/windows-smoke/process-run.stdin
+          ./build/windows-smoke/process-run-stdio.exe < build/windows-smoke/process-run.stdin > build/windows-smoke/process-run.stdout 2> build/windows-smoke/process-run.stderr
+          grep -q 'process-run-input' build/windows-smoke/process-run.stdout
           grep -q 'child-error' build/windows-smoke/process-run.stderr
           gcc -std=c17 -Wall -Wextra -Wpedantic tests/process_windows_handle_probe.c -o build/windows-smoke/process-handle-probe.exe
           gcc -std=c17 -Wall -Wextra -Wpedantic tests/process_windows_handle_launcher.c -o build/windows-smoke/process-handle-launcher.exe
