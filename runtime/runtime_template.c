@@ -3618,7 +3618,7 @@ static int64_t yl_process_run(const char *program) {
     memset(&startup, 0, sizeof(startup));
     memset(&process, 0, sizeof(process));
     startup.cb = sizeof(startup);
-    BOOL created = CreateProcessA(program, command_line, NULL, NULL, FALSE, 0U,
+    BOOL created = CreateProcessA(NULL, command_line, NULL, NULL, FALSE, 0U,
                                    NULL, NULL, &startup, &process);
     free(command_line);
     if (!created) return -1;
@@ -3712,7 +3712,7 @@ static const char *yl_process_output(const char *program) {
     startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
     startup.hStdOutput = write_pipe;
     startup.hStdError = GetStdHandle(STD_ERROR_HANDLE);
-    BOOL created = CreateProcessA(program, line, NULL, NULL, TRUE, 0U,
+    BOOL created = CreateProcessA(NULL, line, NULL, NULL, TRUE, 0U,
                                    NULL, NULL, &startup, &process);
     free(line);
     CloseHandle(write_pipe);
