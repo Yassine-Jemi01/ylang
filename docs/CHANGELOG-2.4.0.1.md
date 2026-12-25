@@ -26,5 +26,5 @@ YLang 2.4.0.1 is a compatibility-preserving maintenance update to YLang 2.4.0 Ma
 - No YLang 3.0 development features are included.
 - Platform support claims are limited to systems with passing native release checks.
 
-- Add the initial `std.process` API: direct executable launch without a shell via `process.run`, plus explicitly opt-in shell execution via `process.shell`. Both return the process exit status, or `-1` when launch/wait fails. The direct-launch API currently accepts an executable name/path and no additional arguments; argument vectors, captured output, and asynchronous process handles are deferred.
+- Add the initial synchronous `std.process` API: direct executable launch via `process.run`, captured standard output via `process.output` (64 MiB limit), and explicitly opt-in shell execution via `process.shell`. Direct launch accepts an executable name/path without extra arguments; async handles, timeouts, and cancellation remain deferred.
 - Add the initial `std.process` module with direct executable launch (`process.run`), captured stdout (`process.output`, 64 MiB limit), and explicitly opt-in shell execution (`process.shell`).
