@@ -1,0 +1,11 @@
+import std.process;
+
+fn int main() {
+    let int git_status = process.run("git");
+    print(git_status);
+
+    // Use shell only when shell syntax is explicitly required.
+    let int shell_status = process.shell("printf 'hello\\n'");
+    print(shell_status);
+    return 0;
+}
