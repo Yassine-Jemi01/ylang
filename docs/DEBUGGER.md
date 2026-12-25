@@ -17,7 +17,7 @@ make
 ./build/ylang debug examples/hello.yl -o build/hello-debug
 ```
 
-The command runs normal parsing and semantic checks, emits C with YLang source-line directives, compiles with `-O0`, full debug symbols (`-g3`), and frame pointers, then starts the native debugger. The normal `ylang build` optimization settings are unchanged. The optional `--cc gcc|clang` selects the C compiler.
+The command first checks that the platform debugger is available, then runs normal parsing and semantic checks, emits C with YLang source-line directives, compiles with `-O0`, full debug symbols (`-g3`), and frame pointers, then starts the native debugger. If GDB/LLDB is missing, it exits before compiling and does not leave a debug executable behind. The normal `ylang build` optimization settings are unchanged. The optional `--cc gcc|clang` selects the C compiler.
 
 ## VS Code workflow
 
