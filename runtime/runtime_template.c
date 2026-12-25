@@ -3722,8 +3722,18 @@ static const char *yl_process_output(const char *program) {
     }
     bool failed = false;
     for (;;) {
+        if (length == capacity && capacity >= YL_PROCESS_OUTPUT_MAX) {
+            char discard[65536];
+            DWORD count = 0U;
+            failed = true;
+            if (!ReadFile(read_pipe, discard, (DWORD)sizeof(discard), &count, NULL)) {
+                if (GetLastError() != ERROR_BROKEN_PIPE) failed = true;
+                break;
+            }
+            if (count == 0U) break;
+            continue;
+        }
         if (length == capacity) {
-            if (capacity >= YL_PROCESS_OUTPUT_MAX) { failed = true; break; }
             size_t next = capacity > YL_PROCESS_OUTPUT_MAX / 2U
                 ? YL_PROCESS_OUTPUT_MAX : capacity * 2U;
             char *grown = realloc(output, next);
@@ -3775,8 +3785,16 @@ static const char *yl_process_output(const char *program) {
     }
     bool failed = false;
     for (;;) {
+        if (length == capacity && capacity >= YL_PROCESS_OUTPUT_MAX) {
+            char discard[65536];
+            ssize_t count = read(fds[0], discard, sizeof(discard));
+            failed = true;
+            if (count > 0) continue;
+            if (count == 0) break;
+            if (errno == EINTR) continue;
+            break;
+        }
         if (length == capacity) {
-            if (capacity >= YL_PROCESS_OUTPUT_MAX) { failed = true; break; }
             size_t next = capacity > YL_PROCESS_OUTPUT_MAX / 2U
                 ? YL_PROCESS_OUTPUT_MAX : capacity * 2U;
             char *grown = realloc(output, next);
