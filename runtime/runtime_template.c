@@ -2883,11 +2883,12 @@ static const char *yl_io_last_error(void) {
 
 static bool yl_file_stream_is_regular(FILE *file) {
     if (!file) return false;
-    struct stat info;
 #ifdef _WIN32
-    return _fstat(_fileno(file), &info) == 0 &&
+    struct _stat64i32 info;
+    return _fstat64i32(_fileno(file), &info) == 0 &&
            (info.st_mode & _S_IFMT) == _S_IFREG;
 #else
+    struct stat info;
     return fstat(fileno(file), &info) == 0 && S_ISREG(info.st_mode);
 #endif
 }
