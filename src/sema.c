@@ -2622,84 +2622,73 @@ static YType check_expr(Checker *checker, Expr *expr)
     return expr->type;
 }
 
-static bool stmt_ends_current_block(Stmt *stmt);
+/* Compute both control-flow facts together. Separate mutually recursive queries
+   revisited nested blocks exponentially on malformed (and deeply nested valid)
+   input. Each statement must be analyzed only once per query. */
+typedef struct {
+    bool fallthrough;
+    bool ends_block;
+} StmtFlow;
 
-static bool stmt_can_fallthrough(Stmt *stmt)
+static StmtFlow stmt_flow(Stmt *stmt)
 {
-    if (!stmt) return true;
+    if (!stmt) return (StmtFlow){true, false};
     switch (stmt->kind) {
         case STMT_RETURN:
         case STMT_CONTINUE:
-            /* continue leaves the switch arm toward the enclosing loop; it
-               cannot reach the statement immediately after the switch. */
-            return false;
-        case STMT_BLOCK:
+            return (StmtFlow){false, true};
+        case STMT_BREAK:
+            return (StmtFlow){true, true};
+        case STMT_BLOCK: {
             for (size_t i = 0; i < stmt->as.block.count; i++) {
-                Stmt *item = stmt->as.block.items[i];
-                if (!stmt_can_fallthrough(item)) return false;
-                if (stmt_ends_current_block(item)) return true;
+                StmtFlow item = stmt_flow(stmt->as.block.items[i]);
+                if (!item.fallthrough) return (StmtFlow){false, true};
+                if (item.ends_block) return (StmtFlow){true, true};
             }
-            return true;
-        case STMT_IF:
-            if (!stmt->as.if_stmt.else_branch) return true;
-            return stmt_can_fallthrough(stmt->as.if_stmt.then_branch) ||
-                   stmt_can_fallthrough(stmt->as.if_stmt.else_branch);
-        case STMT_MATCH:
+            return (StmtFlow){true, false};
+        }
+        case STMT_IF: {
+            if (!stmt->as.if_stmt.else_branch)
+                return (StmtFlow){true, false};
+            StmtFlow then_flow = stmt_flow(stmt->as.if_stmt.then_branch);
+            StmtFlow else_flow = stmt_flow(stmt->as.if_stmt.else_branch);
+            return (StmtFlow){then_flow.fallthrough || else_flow.fallthrough,
+                              then_flow.ends_block && else_flow.ends_block};
+        }
+        case STMT_MATCH: {
+            bool fallthrough = stmt->as.match_stmt.arm_count == 0;
+            bool ends_block = stmt->as.match_stmt.arm_count != 0;
             for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++) {
-                if (stmt_can_fallthrough(stmt->as.match_stmt.arms[i]->body)) return true;
+                StmtFlow arm = stmt_flow(stmt->as.match_stmt.arms[i]->body);
+                fallthrough |= arm.fallthrough;
+                ends_block &= arm.ends_block;
             }
-            return stmt->as.match_stmt.arm_count == 0;
+            return (StmtFlow){fallthrough, ends_block};
+        }
         case STMT_SWITCH: {
             bool has_default = false;
+            bool fallthrough = false;
             for (size_t i = 0; i < stmt->as.switch_stmt.arm_count; i++) {
                 SwitchArm *arm = stmt->as.switch_stmt.arms[i];
-                if (arm->is_default) has_default = true;
-                if (stmt_can_fallthrough(arm->body)) return true;
+                has_default |= arm->is_default;
+                fallthrough |= stmt_flow(arm->body).fallthrough;
             }
-            /* Without default, the unmatched selector path reaches the next
-               statement even when every explicit arm returns. */
-            return !has_default;
+            fallthrough |= !has_default;
+            return (StmtFlow){fallthrough, !fallthrough};
         }
         default:
-            return true;
+            return (StmtFlow){true, false};
     }
 }
 
-/* break and continue end the current lexical block even though their
-   ownership state must still be considered by the enclosing loop. */
+static bool stmt_can_fallthrough(Stmt *stmt)
+{
+    return stmt_flow(stmt).fallthrough;
+}
+
 static bool stmt_ends_current_block(Stmt *stmt)
 {
-    if (!stmt) return false;
-    switch (stmt->kind) {
-        case STMT_RETURN:
-        case STMT_BREAK:
-        case STMT_CONTINUE:
-            return true;
-        case STMT_BLOCK:
-            for (size_t i = 0; i < stmt->as.block.count; i++) {
-                Stmt *item = stmt->as.block.items[i];
-                if (stmt_ends_current_block(item) ||
-                    !stmt_can_fallthrough(item)) return true;
-            }
-            return false;
-        case STMT_IF:
-            return stmt->as.if_stmt.else_branch &&
-                   stmt_ends_current_block(stmt->as.if_stmt.then_branch) &&
-                   stmt_ends_current_block(stmt->as.if_stmt.else_branch);
-        case STMT_MATCH:
-            if (stmt->as.match_stmt.arm_count == 0) return false;
-            for (size_t i = 0; i < stmt->as.match_stmt.arm_count; i++) {
-                if (!stmt_ends_current_block(stmt->as.match_stmt.arms[i]->body))
-                    return false;
-            }
-            return true;
-        case STMT_SWITCH:
-            /* A switch ends the surrounding block only when every selector
-               path is known not to reach the statement after it. */
-            return !stmt_can_fallthrough(stmt);
-        default:
-            return false;
-    }
+    return stmt_flow(stmt).ends_block;
 }
 
 /* A continue path does not fall through its lexical block, but it does
