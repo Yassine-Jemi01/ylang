@@ -264,6 +264,20 @@ jobs:
           ./build/ylang.exe build build/windows-smoke/process.yl -o build/windows-smoke/process.exe
           ./build/windows-smoke/process.exe
           test -s build/windows-smoke/process-large-output.completed
+          gcc -std=c17 -Wall -Wextra -Wpedantic tests/process_windows_handle_probe.c -o build/windows-smoke/process-handle-probe.exe
+          gcc -std=c17 -Wall -Wextra -Wpedantic tests/process_windows_handle_launcher.c -o build/windows-smoke/process-handle-launcher.exe
+          cat > build/windows-smoke/process-handle-test.yl <<'EOF'
+          import std.process;
+          fn int main() {
+              let owned_string result = process.output("build/windows-smoke/process-handle-probe.exe");
+              if (string.contains(result, "HANDLE_LEAKED")) { return 8; }
+              if (!string.contains(result, "HANDLE_ISOLATED")) { return 9; }
+              return 0;
+          }
+          EOF
+          ./build/ylang.exe check build/windows-smoke/process-handle-test.yl
+          ./build/ylang.exe build build/windows-smoke/process-handle-test.yl -o build/windows-smoke/process-handle-test.exe
+          ./build/windows-smoke/process-handle-launcher.exe ./build/windows-smoke/process-handle-test.exe
       - name: Test native Windows HTTP, async tasks, and redirect safety
         run: |
           export YLANG_TEST_API_KEY=test-token
