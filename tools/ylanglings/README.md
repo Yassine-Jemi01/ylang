@@ -67,6 +67,10 @@ Progress is stored locally in `$XDG_CONFIG_HOME/ylanglings/progress.json`
 the installation directory, so they can be edited with any editor. No telemetry
 is sent and no network access is required.
 
+## YLang 2.4.0.1: filesystem practice
+
+The maintenance release adds directory inspection and line iteration. Try combining `fs.list_dir(path)` with `string.line_count` and zero-based `string.line_at` to process entries without generic string arrays. `line_at` returns an owned string; CR characters in CRLF input are preserved. Directory listing order is platform-dependent, and filenames containing newlines cannot be distinguished in the listing format. The existing 27 exercises remain unchanged; this example is an extra practice idea, not a verified exercise.
+
 ## Exercise tracks
 
 The core track contains 16 exercises covering syntax, values and types,
