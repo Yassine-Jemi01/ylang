@@ -2056,6 +2056,24 @@ if [ -f build/debug-launch.out ]; then
     grep -Fq "Debug build succeeded: build/debug-launch-test" build/debug-launch.out
 fi
 
+# Missing native debuggers must be reported before compilation, without leaving an artifact.
+case "$(uname -s)" in
+    Darwin|MINGW*|MSYS*|CYGWIN*) ;;
+    *)
+        mkdir -p build/no-debugger-bin
+        if PATH="$PWD/build/no-debugger-bin" ./build/ylang debug tests/debug-source-map.yl \
+            -o build/debug-without-engine > build/debug-without-engine.out 2>&1; then
+            echo "FAIL: debug succeeded without GDB or LLDB" >&2
+            exit 1
+        else
+            debug_status=$?
+        fi
+        test "$debug_status" -eq 127
+        grep -Fq "neither GDB nor LLDB was found" build/debug-without-engine.out
+        test ! -e build/debug-without-engine
+        ;;
+esac
+
 # On Linux, verify that the driver selects LLDB when GDB is absent from PATH.
 case "$(uname -s)" in
     Darwin|MINGW*|MSYS*|CYGWIN*) ;;
