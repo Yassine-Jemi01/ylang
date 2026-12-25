@@ -381,7 +381,7 @@ For prompted command-line input, prefer the typed `terminal.read_line`, `termina
 
 - `string.length(value)` returns the number of bytes, not Unicode characters.
 - `string.line_count(value)` counts newline-delimited lines. An empty string has zero lines; a trailing newline does not add an extra final empty line.
-- `string.line_at(value, index)` returns an `owned_string` for the zero-based line index, removes the carriage return in CRLF line endings, and returns an empty owned string for an out-of-range index. Use `line_count` to validate the index; a valid blank line is also an empty string.
+- `string.line_at(value, index)` returns an `owned_string` for the zero-based line index, preserves any carriage return before LF, so CRLF input retains the CR byte, and returns an empty owned string for an out-of-range index. Use `line_count` to validate the index; a valid blank line is also an empty string.
 - `string.contains(value, needle)`, `string.starts_with(value, prefix)`, and `string.ends_with(value, suffix)` return `bool`.
 - `string.concat(left, right)` returns a new string.
 - `string.replace(value, needle, replacement)` returns a new string with every non-overlapping occurrence of `needle` replaced. An empty `needle` leaves the original string unchanged.
