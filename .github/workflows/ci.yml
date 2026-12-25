@@ -292,7 +292,8 @@ jobs:
             "root/usr/share/doc/ylang/CHANGELOG-2.1.0.md" \
             "root/usr/share/doc/ylang/CHANGELOG-2.2.0.md" \
             "root/usr/share/doc/ylang/CHANGELOG-2.3.0.md" \
-            "root/usr/share/doc/ylang/ROADMAP-2.4.0.md" \
+            "root/usr/share/doc/ylang/CHANGELOG-$version.md" \
+            "root/usr/share/doc/ylang/ROADMAP-$version.md" \
             "root/usr/share/doc/ylang/RELEASE-CHECKLIST-2.3.0.md" \
             "root/usr/share/doc/ylang/POST-RELEASE-CHECKLIST-2.3.0.md" \
             "root/usr/share/doc/ylang/RELEASE-CHECKLIST-$version.md" \

@@ -8,7 +8,7 @@ const root = path.join(__dirname, "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 assert.equal(manifest.publisher, "yassine-jemi01");
-assert.equal(manifest.version, "0.8.1");
+assert.equal(manifest.version, "0.8.2");
 assert.ok(manifest.engines.vscode, "the VS Code engine range must be declared");
 assert.ok(manifest.main && fs.existsSync(path.join(root, manifest.main)), "the extension entry point must exist");
 
@@ -40,6 +40,8 @@ assert.match(extensionSource, /quotePosixShellArgument\(sourcePath\)/,
   "debug command must quote paths safely when launching the compiler");
 assert.match(extensionSource, /registerSignatureHelpProvider/,
   "YLang signature help provider must be registered");
+assert.match(extensionSource, /const FS_API = \[/,
+  "the VS Code extension must expose the built-in filesystem API");
 assert.match(extensionSource, /const TERMINAL_API = \[/,
   "the VS Code extension must expose the built-in terminal API");
 assert.match(extensionSource, /terminal\.read_int\(prompt\?\)/,

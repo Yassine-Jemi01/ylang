@@ -3358,6 +3358,13 @@ cmp build/io-atomic.txt build/io-atomic-expected.txt
 ./build/test-string-replace > build/string-replace.out
 diff -u tests/expected-string-replace.txt build/string-replace.out
 
+
+# String line helpers support consuming newline-delimited filesystem listings.
+YLANG_PATH=stdlib ./build/ylang check tests/string-lines.yl >/dev/null
+YLANG_PATH=stdlib ./build/ylang build tests/string-lines.yl -o build/test-string-lines >/dev/null
+./build/test-string-lines > build/string-lines.out
+diff -u tests/expected-string-lines.txt build/string-lines.out
+
 # String standard library and stdin line input.
 ./build/ylang check examples/strings.yl >/dev/null
 ./build/ylang build examples/strings.yl -o build/test-strings >/dev/null
@@ -5678,3 +5685,56 @@ if ./build/ylang check build/copy-array-through-reference.yl > build/copy-array-
 fi
 grep -Fq "Assigning an Array<int> variable copies ownership." build/copy-array-through-reference.out
 
+
+
+# YLang 2.4.0.1 filesystem API regression coverage.
+cat > build/fs-api-test.yl <<'EOF'
+from std.fs import create_dir, exists, is_dir, is_file, list_dir, move_path, remove, rename, write_text;
+fn int main() {
+    let root: string = "build/fs-api-fixture";
+    let nested: string = "build/fs-api-fixture/nested";
+    let source: string = "build/fs-api-fixture/source.txt";
+    let collision_source: string = "build/fs-api-fixture/collision-source.txt";
+    let occupied: string = "build/fs-api-fixture/occupied.txt";
+    let moved: string = "build/fs-api-fixture/nested/moved.txt";
+
+    // Make reruns safe after an interrupted test process.
+    remove(moved);
+    remove(source);
+    remove(collision_source);
+    remove(occupied);
+    remove(nested);
+    remove(root);
+
+    if (!create_dir(root)) { return 1; }
+    if (create_dir(root)) { return 2; }
+    if (create_dir("build/fs-api-fixture/missing/child")) { return 20; }
+    let empty_listing: owned_string = list_dir("build/fs-api-fixture/missing");
+    if (string.length(empty_listing) != 0) { return 21; }
+    if (remove("build/fs-api-fixture/missing")) { return 22; }
+    if (!create_dir(nested)) { return 3; }
+    if (!write_text(source, "filesystem")) { return 4; }
+    if (!write_text(collision_source, "keep-source")) { return 5; }
+    if (!write_text(occupied, "keep-destination")) { return 6; }
+
+    if (!is_file(source) || !is_dir(root) || is_dir(source) || is_file(root)) { return 7; }
+    if (remove(root)) { return 8; }
+    if (move_path(collision_source, occupied)) { return 9; }
+    if (!exists(collision_source) || !exists(occupied)) { return 10; }
+    if (!remove(collision_source) || !remove(occupied)) { return 11; }
+
+    let entries: owned_string = list_dir(root);
+    if (!string.contains(entries, "source.txt") || !string.contains(entries, "nested")) { return 12; }
+    if (string.contains(entries, ".\n")) { return 13; }
+
+    if (!move_path(source, moved)) { return 14; }
+    if (exists(source) || !exists(moved)) { return 15; }
+    if (move_path(moved, moved)) { return 16; }
+    if (!rename(moved, source)) { return 17; }
+    if (!remove(source) || exists(source)) { return 18; }
+    if (!remove(nested) || !remove(root)) { return 19; }
+    return 0;
+}
+EOF
+YLANG_PATH=stdlib ./build/ylang build build/fs-api-test.yl -o build/fs-api-test >/dev/null
+./build/fs-api-test

@@ -46,7 +46,9 @@ REFERENCE_DOCS = (
     "CHANGELOG-2.3.0.md",
     "ROADMAP-2.3.0.md",
     "CHANGELOG-2.4.0.md",
+    "CHANGELOG-2.4.0.1.md",
     "ROADMAP-2.4.0.md",
+    "ROADMAP-2.4.0.1.md",
     "ROADMAP-2.4.md",
     "YLANG-2.4-DECISIONS.md",
     "SYNTAX-2.4-RFC.md",
@@ -64,6 +66,7 @@ REFERENCE_DOCS = (
     "RELEASE-CHECKLIST-2.3.0.md",
     "POST-RELEASE-CHECKLIST-2.3.0.md",
     "RELEASE-CHECKLIST-2.4.0.md",
+    "RELEASE-CHECKLIST-2.4.0.1.md",
 )
 
 LINK = re.compile(r"\]\(([^)]+)\)")

@@ -184,16 +184,21 @@ static char *read_source_file(const char *path, size_t *length)
         errno = error;
         return NULL;
     }
+    errno = 0;
     size_t got = fread(data, 1, (size_t)size, file);
-    if (got != (size_t)size || ferror(file)) {
-        int error = errno ? errno : EIO;
+    bool failed = got != (size_t)size || ferror(file) != 0;
+    int error = failed ? (errno ? errno : EIO) : 0;
+    errno = 0;
+    if (fclose(file) != 0 && !failed) {
+        failed = true;
+        error = errno ? errno : EIO;
+    }
+    if (failed) {
         free(data);
-        fclose(file);
         errno = error;
         return NULL;
     }
     data[got] = '\0';
-    fclose(file);
     *length = got;
     return data;
 }

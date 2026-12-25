@@ -511,6 +511,8 @@ static const JsonBuiltin *find_json_builtin(const char *name) {
 
 static const StringBuiltin string_builtins[] = {
     {"string.length", 1, TYPE_INT},
+    {"string.line_count", 1, TYPE_INT},
+    {"string.line_at", 2, TYPE_OWNED_STRING},
     {"string.own", 1, TYPE_OWNED_STRING},
     {"owned_string.concat", 2, TYPE_OWNED_STRING},
     {"owned_string.replace", 3, TYPE_OWNED_STRING},
@@ -542,6 +544,13 @@ static const StringBuiltin string_builtins[] = {
     {"io.read_file", 1, TYPE_STRING},
     {"io.write_file", 2, TYPE_BOOL},
     {"io.file_exists", 1, TYPE_BOOL},
+    {"fs.list_dir", 1, TYPE_OWNED_STRING},
+    {"fs.create_dir", 1, TYPE_BOOL},
+    {"fs.move_path", 2, TYPE_BOOL},
+    {"fs.rename", 2, TYPE_BOOL},
+    {"fs.remove", 1, TYPE_BOOL},
+    {"fs.is_file", 1, TYPE_BOOL},
+    {"fs.is_dir", 1, TYPE_BOOL},
     {"path.exists", 1, TYPE_BOOL},
     {"path.basename", 1, TYPE_STRING},
     {"path.extension", 1, TYPE_STRING},

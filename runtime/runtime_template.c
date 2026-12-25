@@ -15,6 +15,11 @@
 #include <math.h>
 #include <errno.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <dirent.h>
+#endif
 #ifdef YLANG_USE_HTTP
 #include <curl/curl.h>
 #endif
@@ -2213,6 +2218,39 @@ static bool yl_random_bool(void) {
 static int64_t yl_string_length(const char *value) {
     return (int64_t)strlen(value);
 }
+static int64_t yl_string_line_count(const char *value) {
+    if (!value || !*value) return 0;
+    int64_t count = 0;
+    const char *cursor = value;
+    for (;;) {
+        if (count == INT64_MAX) yl_runtime_error("string contains too many lines");
+        count++;
+        const char *newline = strchr(cursor, '\n');
+        if (!newline) break;
+        cursor = newline + 1;
+        if (!*cursor) break;
+    }
+    return count;
+}
+static const char *yl_string_line_at(const char *value, int64_t index) {
+    if (!value || index < 0) return yl_string_own("");
+    const char *start = value;
+    for (int64_t current = 0; current < index; current++) {
+        const char *newline = strchr(start, '\n');
+        if (!newline) return yl_string_own("");
+        start = newline + 1;
+        if (!*start) return yl_string_own("");
+    }
+    const char *end = strchr(start, '\n');
+    if (!end) end = start + strlen(start);
+    else if (end > start && end[-1] == '\r') end--;
+    size_t length = (size_t)(end - start);
+    char *line = malloc(length + 1U);
+    if (!line) yl_runtime_error("out of memory");
+    if (length) memcpy(line, start, length);
+    line[length] = '\0';
+    return (const char *)yl_track(line, length + 1U);
+}
 static bool yl_string_contains(const char *value, const char *needle) {
     return strstr(value, needle) != NULL;
 }
@@ -2844,6 +2882,17 @@ static const char *yl_io_last_error(void) {
     return yl_io_error_text[0] ? yl_io_error_text : "No error";
 }
 
+static bool yl_file_stream_is_regular(FILE *file) {
+    if (!file) return false;
+    struct stat info;
+#ifdef _WIN32
+    return _fstat(_fileno(file), &info) == 0 &&
+           (info.st_mode & _S_IFMT) == _S_IFREG;
+#else
+    return fstat(fileno(file), &info) == 0 && S_ISREG(info.st_mode);
+#endif
+}
+
 static const char *yl_try_read_file(const char *path) {
     if (!path) {
         yl_io_set_error("cannot read file", EINVAL);
@@ -2851,34 +2900,47 @@ static const char *yl_try_read_file(const char *path) {
         if (!empty) yl_runtime_error("out of memory");
         return (const char *)yl_track(empty, 1U);
     }
+    errno = 0;
     FILE *file = fopen(path, "rb");
     if (!file) {
-        int saved = errno;
+        int saved = errno ? errno : EIO;
         yl_io_set_error("cannot open file for reading", saved);
         char *empty = calloc(1U, 1U);
         if (!empty) yl_runtime_error("out of memory");
         return (const char *)yl_track(empty, 1U);
     }
+    errno = 0;
+    if (!yl_file_stream_is_regular(file)) {
+        int saved = errno ? errno : EINVAL;
+        (void)fclose(file);
+        yl_io_set_error("input path is not a regular file", saved);
+        char *empty = calloc(1U, 1U);
+        if (!empty) yl_runtime_error("out of memory");
+        return (const char *)yl_track(empty, 1U);
+    }
+    errno = 0;
     if (fseek(file, 0, SEEK_END) != 0) {
-        int saved = errno;
-        fclose(file);
+        int saved = errno ? errno : EIO;
+        (void)fclose(file);
         yl_io_set_error("cannot seek input file", saved);
         char *empty = calloc(1U, 1U);
         if (!empty) yl_runtime_error("out of memory");
         return (const char *)yl_track(empty, 1U);
     }
+    errno = 0;
     long end = ftell(file);
     if (end < 0 || (uintmax_t)end >= (uintmax_t)SIZE_MAX) {
-        int saved = errno ? errno : EFBIG;
-        fclose(file);
+        int saved = end < 0 ? (errno ? errno : EIO) : EFBIG;
+        (void)fclose(file);
         yl_io_set_error("cannot determine input file size", saved);
         char *empty = calloc(1U, 1U);
         if (!empty) yl_runtime_error("out of memory");
         return (const char *)yl_track(empty, 1U);
     }
+    errno = 0;
     if (fseek(file, 0, SEEK_SET) != 0) {
-        int saved = errno;
-        fclose(file);
+        int saved = errno ? errno : EIO;
+        (void)fclose(file);
         yl_io_set_error("cannot rewind input file", saved);
         char *empty = calloc(1U, 1U);
         if (!empty) yl_runtime_error("out of memory");
@@ -2887,12 +2949,14 @@ static const char *yl_try_read_file(const char *path) {
     size_t size = (size_t)end;
     char *data = malloc(size + 1U);
     if (!data) {
-        fclose(file);
+        (void)fclose(file);
         yl_runtime_error("out of memory");
     }
+    errno = 0;
     size_t got = size ? fread(data, 1U, size, file) : 0U;
     bool failed = ferror(file) != 0 || got != size;
     int saved = failed ? (errno ? errno : EIO) : 0;
+    errno = 0;
     if (fclose(file) != 0 && !failed) {
         failed = true;
         saved = errno ? errno : EIO;
@@ -2917,27 +2981,41 @@ static const char *yl_try_read_file(const char *path) {
 }
 
 static const char *yl_read_file(const char *path) {
+    errno = 0;
     FILE *file = fopen(path, "rb");
     if (!file) yl_runtime_error("cannot open file for reading");
+    errno = 0;
+    if (!yl_file_stream_is_regular(file)) {
+        (void)fclose(file);
+        yl_runtime_error("input path is not a regular file");
+    }
+    errno = 0;
     if (fseek(file, 0, SEEK_END) != 0) {
-        fclose(file);
+        (void)fclose(file);
         yl_runtime_error("cannot seek input file");
     }
+    errno = 0;
     long end = ftell(file);
     if (end < 0 || (uintmax_t)end >= (uintmax_t)SIZE_MAX) {
-        fclose(file);
+        (void)fclose(file);
         yl_runtime_error("input file is too large");
     }
-    rewind(file);
+    errno = 0;
+    if (fseek(file, 0, SEEK_SET) != 0) {
+        (void)fclose(file);
+        yl_runtime_error("cannot rewind input file");
+    }
     size_t size = (size_t)end;
-    char *data = malloc(size + 1);
+    char *data = malloc(size + 1U);
     if (!data) {
-        fclose(file);
+        (void)fclose(file);
         yl_runtime_error("out of memory");
     }
-    size_t got = fread(data, 1, size, file);
+    errno = 0;
+    size_t got = size ? fread(data, 1U, size, file) : 0U;
     bool failed = ferror(file) != 0 || got != size;
-    fclose(file);
+    errno = 0;
+    if (fclose(file) != 0) failed = true;
     if (failed) {
         free(data);
         yl_runtime_error("failed to read input file");
@@ -2998,10 +3076,18 @@ static bool yl_write_file_atomic(const char *path, const char *content) {
         yl_io_set_error("cannot open temporary file", saved);
         return false;
     }
+    errno = 0;
     bool ok = fwrite(content, 1U, content_len, file) == content_len;
-    if (ok && fflush(file) != 0) ok = false;
-    if (ok && _commit(_fileno(file)) != 0) ok = false;
+    if (ok) {
+        errno = 0;
+        if (fflush(file) != 0) ok = false;
+    }
+    if (ok) {
+        errno = 0;
+        if (_commit(_fileno(file)) != 0) ok = false;
+    }
     int saved = ok ? 0 : (errno ? errno : EIO);
+    errno = 0;
     if (fclose(file) != 0 && ok) { ok = false; saved = errno ? errno : EIO; }
     if (!ok) {
         (void)DeleteFileA(temporary);
@@ -3037,10 +3123,18 @@ static bool yl_write_file_atomic(const char *path, const char *content) {
         yl_io_set_error("cannot open temporary file stream", saved);
         return false;
     }
+    errno = 0;
     bool ok = fwrite(content, 1U, content_len, file) == content_len;
-    if (ok && fflush(file) != 0) ok = false;
-    if (ok && fsync(fd) != 0) ok = false;
+    if (ok) {
+        errno = 0;
+        if (fflush(file) != 0) ok = false;
+    }
+    if (ok) {
+        errno = 0;
+        if (fsync(fd) != 0) ok = false;
+    }
     int saved = ok ? 0 : (errno ? errno : EIO);
+    errno = 0;
     if (fclose(file) != 0 && ok) { ok = false; saved = errno ? errno : EIO; }
     if (!ok) {
         (void)unlink(temporary);
@@ -3310,6 +3404,184 @@ static void yl_binary_stream_shutdown(void) {
 static bool yl_path_exists(const char *path) {
     struct stat info;
     return path && stat(path, &info) == 0;
+}
+static bool yl_fs_entry_exists(const char *path) {
+    if (!path || !*path) return false;
+#ifdef _WIN32
+    return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+#else
+    struct stat info;
+    return lstat(path, &info) == 0;
+#endif
+}
+static bool yl_fs_is_file(const char *path) {
+    struct stat info;
+#ifdef _WIN32
+    return path && stat(path, &info) == 0 && (info.st_mode & _S_IFMT) == _S_IFREG;
+#else
+    return path && stat(path, &info) == 0 && S_ISREG(info.st_mode);
+#endif
+}
+static bool yl_fs_is_dir(const char *path) {
+    struct stat info;
+#ifdef _WIN32
+    return path && stat(path, &info) == 0 && (info.st_mode & _S_IFMT) == _S_IFDIR;
+#else
+    return path && stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+#endif
+}
+static bool yl_fs_create_dir(const char *path) {
+    if (!path || !*path) return false;
+#ifdef _WIN32
+    return _mkdir(path) == 0;
+#else
+    return mkdir(path, 0777) == 0;
+#endif
+}
+static bool yl_fs_move_path(const char *source, const char *destination) {
+    if (!source || !*source || !destination || !*destination) return false;
+    if (yl_fs_entry_exists(destination)) return false;
+    return rename(source, destination) == 0;
+}
+static bool yl_fs_remove(const char *path) {
+    if (!path || !*path) return false;
+#ifdef _WIN32
+    return yl_fs_is_dir(path) ? _rmdir(path) == 0 : remove(path) == 0;
+#else
+    return remove(path) == 0;
+#endif
+}
+static const char *yl_fs_empty_listing(void) {
+    char *empty = calloc(1U, 1U);
+    if (!empty) yl_runtime_error("out of memory");
+    return (const char *)yl_track(empty, 1U);
+}
+static const char *yl_fs_list_dir(const char *path) {
+    if (!path || !*path || !yl_fs_is_dir(path)) return yl_fs_empty_listing();
+    size_t length = 0U, capacity = 256U;
+    char *result = malloc(capacity);
+    if (!result) yl_runtime_error("out of memory");
+    result[0] = '\0';
+#ifdef _WIN32
+    size_t path_length = strlen(path);
+    if (path_length > SIZE_MAX - 3U) {
+        free(result);
+        return yl_fs_empty_listing();
+    }
+    char *pattern = malloc(path_length + 3U);
+    if (!pattern) {
+        free(result);
+        yl_runtime_error("out of memory");
+    }
+    memcpy(pattern, path, path_length);
+    if (path_length && path[path_length - 1U] != '/' &&
+        path[path_length - 1U] != '\\') {
+        pattern[path_length++] = '\\';
+    }
+    pattern[path_length++] = '*';
+    pattern[path_length] = '\0';
+    WIN32_FIND_DATAA entry;
+    HANDLE handle = FindFirstFileA(pattern, &entry);
+    free(pattern);
+    if (handle == INVALID_HANDLE_VALUE) {
+        free(result);
+        return yl_fs_empty_listing();
+    }
+    do {
+        const char *name = entry.cFileName;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+        size_t n = strlen(name);
+        if (n > SIZE_MAX - length - 2U) {
+            FindClose(handle);
+            free(result);
+            yl_runtime_error("directory listing is too large");
+        }
+        size_t needed = length + n + 2U;
+        if (needed > capacity) {
+            size_t grown_capacity = capacity;
+            while (grown_capacity < needed) {
+                if (grown_capacity > SIZE_MAX / 2U) {
+                    FindClose(handle);
+                    free(result);
+                    yl_runtime_error("directory listing is too large");
+                }
+                grown_capacity *= 2U;
+            }
+            char *grown = realloc(result, grown_capacity);
+            if (!grown) {
+                FindClose(handle);
+                free(result);
+                yl_runtime_error("out of memory");
+            }
+            result = grown;
+            capacity = grown_capacity;
+        }
+        memcpy(result + length, name, n);
+        length += n;
+        result[length++] = '\n';
+        result[length] = '\0';
+    } while (FindNextFileA(handle, &entry));
+    DWORD find_error = GetLastError();
+    FindClose(handle);
+    if (find_error != ERROR_NO_MORE_FILES) {
+        free(result);
+        return yl_fs_empty_listing();
+    }
+#else
+    DIR *directory = opendir(path);
+    if (!directory) {
+        free(result);
+        return yl_fs_empty_listing();
+    }
+    struct dirent *entry;
+    bool read_failed = false;
+    for (;;) {
+        errno = 0;
+        entry = readdir(directory);
+        if (!entry) {
+            read_failed = errno != 0;
+            break;
+        }
+        const char *name = entry->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+        size_t n = strlen(name);
+        if (n > SIZE_MAX - length - 2U) {
+            closedir(directory);
+            free(result);
+            yl_runtime_error("directory listing is too large");
+        }
+        size_t needed = length + n + 2U;
+        if (needed > capacity) {
+            size_t grown_capacity = capacity;
+            while (grown_capacity < needed) {
+                if (grown_capacity > SIZE_MAX / 2U) {
+                    closedir(directory);
+                    free(result);
+                    yl_runtime_error("directory listing is too large");
+                }
+                grown_capacity *= 2U;
+            }
+            char *grown = realloc(result, grown_capacity);
+            if (!grown) {
+                closedir(directory);
+                free(result);
+                yl_runtime_error("out of memory");
+            }
+            result = grown;
+            capacity = grown_capacity;
+        }
+        memcpy(result + length, name, n);
+        length += n;
+        result[length++] = '\n';
+        result[length] = '\0';
+    }
+    closedir(directory);
+    if (read_failed) {
+        free(result);
+        return yl_fs_empty_listing();
+    }
+#endif
+    return (const char *)yl_track(result, length + 1U);
 }
 static bool yl_path_separator(char ch) {
     return ch == '/' || ch == '\\';

@@ -498,6 +498,78 @@ const IO_API = [
   }
 ];
 
+const FS_API = [
+  {
+    name: "list_dir",
+    label: "fs.list_dir(path)",
+    insertText: "fs.list_dir(\${1:path})",
+    detail: "List direct entries in a directory",
+    documentation: "Returns an \`owned_string\` with one entry name per line. The listing is non-recursive, ordering is platform-dependent, and filenames containing newlines are ambiguous.",
+    parameters: [{ name: "path", documentation: "Directory path to inspect." }],
+    returns: "owned_string"
+  },
+  {
+    name: "create_dir",
+    label: "fs.create_dir(path)",
+    insertText: "fs.create_dir(\${1:path})",
+    detail: "Create one directory level",
+    documentation: "Returns \`true\` when one directory level is created. It does not create missing parents and returns \`false\` when the directory already exists.",
+    parameters: [{ name: "path", documentation: "Directory path to create." }],
+    returns: "bool"
+  },
+  {
+    name: "move_path",
+    label: "fs.move_path(source, destination)",
+    insertText: "fs.move_path(\${1:source}, \${2:destination})",
+    detail: "Move a file or directory",
+    documentation: "Returns \`false\` when the destination already exists or the move fails. Cross-volume moves may fail; the destination check is not atomic against concurrent changes.",
+    parameters: [
+      { name: "source", documentation: "Existing file or directory path." },
+      { name: "destination", documentation: "New path; it must not already exist." }
+    ],
+    returns: "bool"
+  },
+  {
+    name: "rename",
+    label: "fs.rename(source, destination)",
+    insertText: "fs.rename(\${1:source}, \${2:destination})",
+    detail: "Rename a file or directory",
+    documentation: "Uses the same filesystem move semantics as \`fs.move_path\` and returns a boolean status.",
+    parameters: [
+      { name: "source", documentation: "Existing file or directory path." },
+      { name: "destination", documentation: "New path; it must not already exist." }
+    ],
+    returns: "bool"
+  },
+  {
+    name: "remove",
+    label: "fs.remove(path)",
+    insertText: "fs.remove(\${1:path})",
+    detail: "Remove a file or empty directory",
+    documentation: "Returns \`true\` on success. Directories must be empty; this operation is not recursive.",
+    parameters: [{ name: "path", documentation: "File or empty directory path." }],
+    returns: "bool"
+  },
+  {
+    name: "is_file",
+    label: "fs.is_file(path)",
+    insertText: "fs.is_file(\${1:path})",
+    detail: "Check whether a path is a regular file",
+    documentation: "Returns \`true\` for a regular file. Symbolic links are followed where supported.",
+    parameters: [{ name: "path", documentation: "Path to inspect." }],
+    returns: "bool"
+  },
+  {
+    name: "is_dir",
+    label: "fs.is_dir(path)",
+    insertText: "fs.is_dir(\${1:path})",
+    detail: "Check whether a path is a directory",
+    documentation: "Returns \`true\` for a directory. Symbolic links are followed where supported.",
+    parameters: [{ name: "path", documentation: "Path to inspect." }],
+    returns: "bool"
+  }
+];
+
 const TERMINAL_API = [
   {
     name: "read_line",
@@ -574,17 +646,17 @@ const TERMINAL_API = [
 ];
 
 function apiForName(namespace, name) {
-  const api = namespace === "terminal" ? TERMINAL_API : IO_API;
+  const api = namespace === "terminal" ? TERMINAL_API : namespace === "fs" ? FS_API : IO_API;
   return api.find((entry) => entry.name === name);
 }
 
 function provideIoCompletions(document, position) {
   const line = document.lineAt(position.line).text.slice(0, position.character);
-  const match = line.match(/\b(io|terminal)\.([A-Za-z_]*)$/);
+  const match = line.match(/\b(io|terminal|fs)\.([A-Za-z_]*)$/);
   if (!match) return undefined;
   const namespace = match[1];
   const prefix = match[2];
-  const api = namespace === "terminal" ? TERMINAL_API : IO_API;
+  const api = namespace === "terminal" ? TERMINAL_API : namespace === "fs" ? FS_API : IO_API;
   return api
     .filter((entry) => entry.name.startsWith(prefix))
     .map((entry) => {
@@ -600,7 +672,7 @@ function provideIoCompletions(document, position) {
 
 function provideIoSignatureHelp(document, position) {
   const line = document.lineAt(position.line).text.slice(0, position.character);
-  const match = line.match(/\b(io|terminal)\.([A-Za-z_]+)\s*\(([^()]*)$/);
+  const match = line.match(/\b(io|terminal|fs)\.([A-Za-z_]+)\s*\(([^()]*)$/);
   if (!match) return undefined;
 
   const namespace = match[1];

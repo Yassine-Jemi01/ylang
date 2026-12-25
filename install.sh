@@ -12,7 +12,7 @@ die() { printf '\n[YLang] ERROR: %s\n' "$*" >&2; exit 1; }
 
 case "$OS" in
   Linux)
-    SHARED_DIR="$PREFIX/src/ylang-2.4.0"
+    SHARED_DIR="$PREFIX/src/ylang-2.4.0.1"
     for cmd in git make getent install; do
       command -v "$cmd" >/dev/null 2>&1 || die "Required command not found: $cmd"
     done
@@ -22,7 +22,7 @@ case "$OS" in
     command -v brew >/dev/null 2>&1 || die "Homebrew is required on macOS. Install it from https://brew.sh, then rerun."
     command -v git >/dev/null 2>&1 || die "Git is required. Install the Xcode Command Line Tools with: xcode-select --install"
     PREFIX="${YLANG_PREFIX:-$(brew --prefix)}"
-    SHARED_DIR="$PREFIX/src/ylang-2.4.0"
+    SHARED_DIR="$PREFIX/src/ylang-2.4.0.1"
     if command -v gmake >/dev/null 2>&1; then
       MAKE_CMD="$(command -v gmake)"
     elif command -v make >/dev/null 2>&1 && make --version 2>/dev/null | grep -q 'GNU Make'; then
@@ -72,7 +72,7 @@ fi
 
 (( ${#EDITOR_LABELS[@]} > 0 )) || die "No supported editor CLI found. Install VS Code, VSCodium, Neovim, or Vim, then rerun."
 
-say "YLang 2.4.0 Mango — $OS installer"
+say "YLang 2.4.0.1 Mango — $OS installer"
 printf 'Install prefix: %s\n' "$PREFIX"
 printf 'Detected editors:\n'
 for i in "${!EDITOR_LABELS[@]}"; do

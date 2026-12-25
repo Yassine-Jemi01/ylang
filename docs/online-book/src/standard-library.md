@@ -158,3 +158,24 @@ The `chr` conversions `std::chr(int)` and `std::ord(chr)` are compiler/runtime b
 ## Terminal input and output
 
 For prompted user input, use the synchronous `terminal.*` API rather than expecting a Python-style `input()` expression or a C++ `cin` stream. The dedicated [Terminal Input and Output](terminal-input.md) chapter explains `terminal.read_line` (which returns `owned_string`), `terminal.read_int`, `terminal.read_float`, and `terminal.read_bool`, along with output and the difference between line input and raw-key TUI input.
+
+
+## Filesystem helpers (`std.fs`)
+
+The 2.4.0.1 maintenance line adds directory operations:
+
+- `fs.list_dir(path)` returns an owned, newline-separated list of entry names. It is non-recursive and does not guarantee ordering.
+- `fs.create_dir(path)` creates one directory level.
+- `fs.move_path(source, destination)` and `fs.rename(source, destination)` move or rename files and directories.
+- `fs.remove(path)` removes a file or an empty directory; it never recursively deletes a tree.
+- `fs.is_file(path)` and `fs.is_dir(path)` inspect filesystem entry types.
+
+The listing format cannot unambiguously represent filenames containing newline characters. Invalid or unreadable directories produce an empty listing. Move operations may fail across volumes, and checking that a destination is absent is not an atomic no-replace guarantee when another process changes it concurrently.
+
+
+### Working with newline-delimited text
+
+- `string.line_count(value)` counts newline-delimited lines. Empty text has zero lines, and a trailing newline does not add an extra final line.
+- `string.line_at(value, index)` returns an owned line by zero-based index and handles CRLF endings. Out-of-range indexes return an empty owned string.
+
+These helpers make the newline-delimited result from `fs.list_dir` practical to iterate without requiring a generic string array.

@@ -1,0 +1,24 @@
+# YLang 2.4.0.1 — Maintenance Release
+
+YLang 2.4.0.1 is a compatibility-preserving maintenance update to YLang 2.4.0 Mango.
+
+## Fixes
+
+- Reject directories and other non-regular paths before sizing text-read buffers, preventing oversized or invalid allocations. Reset stale `errno` state and check rewind/close results so read failures are reported accurately.
+- Fix the YSPM CI archive inspection so it checks the version-matched changelog and roadmap instead of hard-coding the 2.4.0 roadmap path.
+- Update the unified installer’s shared source directory and banner for the 2.4.0.1 maintenance line.
+- Add the 2.4.0.1 changelog, roadmap, and checklist to the generated online-book reference set, and synchronize the historical 2.4.0 book changelog with the stable source document.
+
+- Add `std.fs.list_dir`, `create_dir`, `move_path`, `rename`, `remove`, `is_file`, and `is_dir` with POSIX and Windows runtime implementations.
+
+## Small standard-library improvements
+
+- Add `string.line_count` and `string.line_at` so programs can iterate newline-delimited results such as `fs.list_dir` without requiring generic string arrays.
+- Extend VS Code autocomplete and signature help to all seven `std.fs` operations; bump the language-support extension to 0.8.2.
+- Provide basic directory inspection and mutation without shelling out to external utilities.
+
+## Compatibility
+
+- The release remains on the YLang 2.4 language and C17 backend.
+- No YLang 3.0 development features are included.
+- Platform support claims are limited to systems with passing native release checks.

@@ -7,3 +7,11 @@ fn bool write_text_atomic(path: string, content: string) {
     return io.write_file_atomic(path, content);
 }
 fn string last_error() { return io.last_error(); }
+
+fn owned_string list_dir(path: string) { return fs.list_dir(path); }
+fn bool create_dir(path: string) { return fs.create_dir(path); }
+fn bool move_path(source: string, destination: string) { return fs.move_path(source, destination); }
+fn bool rename(source: string, destination: string) { return fs.rename(source, destination); }
+fn bool remove(path: string) { return fs.remove(path); }
+fn bool is_file(path: string) { return fs.is_file(path); }
+fn bool is_dir(path: string) { return fs.is_dir(path); }

@@ -1,9 +1,6 @@
-# YLang 2.4 Mango (2.4.0) — Unreleased
+# YLang 2.4.0 — Stable Release
 
-> Development changelog. YLang 2.3.0 remains the latest stable release.
-> This document records the intended 2.4 scope; entries are not release claims
-> until the corresponding acceptance gates in [ROADMAP-2.4.0.md](ROADMAP-2.4.0.md)
-> have passing implementation and CI evidence.
+YLang 2.4 Mango
 
 ## Language and compiler
 
@@ -25,7 +22,6 @@
 - Add a C-like `switch` statement for supported integer and unit-enum selectors,
   compile-time case labels, duplicate/default diagnostics, exactly-once selector
   evaluation, independent non-fallthrough arms, and nearest-switch `break` semantics.
-  This entry remains unreleased until the switch acceptance tests pass on the final head.
 - Improve source fixtures and diagnostics for uninitialized values, ownership
   moves, branch/loop flow, and fixed-width values.
 - Add partial C ABI FFI import support: `extern "C"` declarations, ABI-type
@@ -60,11 +56,11 @@
 
 - Add the dependency-free `std.random` source module with inclusive integer ranges, `[0.0, 1.0)` floats, booleans, and deterministic seeding. The xorshift64* generator is not cryptographically secure.
 
-- Add a partial C-backend-only owned Array<int> subset with explicit move
+- Add a partial C-backend-only owned `Array<int>` subset with explicit move
   transfers, array.new/push/get/set/resize/length/free, bounds/capacity checks,
   zero-initialized growth, and local/function-parameter cleanup. Focused GCC,
   Clang, and sanitizer fixtures pass on the current development head. This is
-  not generic Array<T>, general slice, nested-array, or aggregate-field support.
+  not generic `Array<T>`, general slice, nested-array, or aggregate-field support.
 - Promote the documented SDL2 GUI/Game2D Linux headless lifecycle subset, with a dummy-video smoke covering both the C runtime and a compiled YLang GUI program.
 - Promote the documented SDL2_mixer Voice playback and pull-stream lifecycle
   subset for mock/headless testing.
@@ -92,9 +88,9 @@
 - Full YSPM dependency-resolution, repository, and upgrade lifecycle, including signing and rollback verification ([#141](https://github.com/Yassine-Jemi01/ylang/issues/141)).
 - Zed extension packaging, installation, and full runtime integration ([#142](https://github.com/Yassine-Jemi01/ylang/issues/142)).
 - Alternate native backends; the C17 backend with GCC/Clang is the only supported code-generation path.
-- Full C ABI FFI export/header/security work ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), Option/Result and `?` ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), general Array<T>/slices/nested arrays and aggregate storage ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)). Further pointer-safety analysis, generic functions/types, traits, and `impl` remain deferred from the frozen 2.4 scope. Raw pointers remain explicitly unsafe and do not provide automatic lifetime, provenance, alignment, bounds, or alias analysis.
+- Full C ABI FFI export/header/security work ([#144](https://github.com/Yassine-Jemi01/ylang/issues/144)), Option/Result and `?` ([#146](https://github.com/Yassine-Jemi01/ylang/issues/146)), general `Array<T>`/slices/nested arrays and aggregate storage ([#147](https://github.com/Yassine-Jemi01/ylang/issues/147)), and a general async/concurrency/socket runtime ([#148](https://github.com/Yassine-Jemi01/ylang/issues/148)). Further pointer-safety analysis, generic functions/types, traits, and `impl` remain deferred from the frozen 2.4 scope. Raw pointers remain explicitly unsafe and do not provide automatic lifetime, provenance, alignment, bounds, or alias analysis.
 - Physical SDL display/audio, HTTPS/codec streaming verification ([#143](https://github.com/Yassine-Jemi01/ylang/issues/143)).
-- Stable 2.4 release readiness until the release checklist and all CI gates pass.
+- Stable 2.4 release scope is limited to the promoted features and explicit deferrals documented above.
 
 See the [2.4 completion roadmap](ROADMAP-2.4.0.md) for the authoritative
 promotion/defer decisions and evidence requirements.
