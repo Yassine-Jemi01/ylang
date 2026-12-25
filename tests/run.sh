@@ -15,7 +15,7 @@ for version_flag in --version -V -v --v -version version; do
         exit 1
     }
 done
-printf '%s\\n' "$VERSION_OUTPUT" | grep -Fq "$EXPECTED_VERSION"
+printf '%s\n' "$VERSION_OUTPUT" | grep -Fq "$EXPECTED_VERSION"
 
 # Terminal input prompts are optional; legacy prompted calls remain supported.
 cat > build/terminal-optional-prompts.yl <<'EOF'
