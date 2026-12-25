@@ -27,6 +27,9 @@ APP_ROUTES = (
     "learn/reference/SECURITY.html",
     "learn/reference/PERFORMANCE.html",
     "learn/ylanglings.html",
+        "learn/process.html",
+        "learn/ar/process.html",
+        "learn/reference/PROCESS-MODULE.html",
 )
 
 
