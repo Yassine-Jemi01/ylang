@@ -9,7 +9,7 @@ The initial `std.process` module provides synchronous process execution.
 - `process.shell(command: string) -> int` asks the platform command interpreter to execute the supplied command. It returns the shell command's exit code, or `-1` when the shell invocation fails.
 
 
-On Windows, `process.output` uses an explicit inherited-handle list containing only the child's standard input, the capture pipe for standard output, and standard error. Other inheritable handles owned by the parent process are not passed to the child. If the parent has no standard input or error handle, the child receives an inheritable `NUL` handle for that stream.
+On Windows, `process.run` and `process.output` use an explicit inherited-handle list containing only the child's standard input, standard output (or the capture pipe for `process.output`), and standard error. Other inheritable handles owned by the parent process are not passed to the child. If the parent has no standard input, output, or error handle, the child receives an inheritable `NUL` handle for that stream.
 
 ## Security
 
