@@ -5832,9 +5832,16 @@ int main(void) {
     char block[65536];
     memset(block, 'x', sizeof(block));
     for (int i = 0; i < 1025; i++) {
-        if (fwrite(block, 1U, sizeof(block), stdout) != sizeof(block)) return 0;
+        if (fwrite(block, 1U, sizeof(block), stdout) != sizeof(block) ||
+            fflush(stdout) != 0) return 2;
     }
-    return 0;
+    FILE *marker = fopen("build/process-large-output.completed", "wb");
+    if (!marker) return 3;
+    if (fputs("completed\n", marker) < 0) {
+        fclose(marker);
+        return 4;
+    }
+    return fclose(marker) == 0 ? 0 : 5;
 }
 EOF
 "${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-large-output.c -o build/process-large-output
@@ -5863,4 +5870,10 @@ fn int main() {
 EOF
 YLANG_PATH=stdlib ./build/ylang check build/process-api-test.yl >/dev/null
 YLANG_PATH=stdlib ./build/ylang build build/process-api-test.yl -o build/process-api-test >/dev/null
+rm -f build/process-large-output.completed
 ./build/process-api-test
+if [ ! -s build/process-large-output.completed ]; then
+    echo "FAIL: process.output did not drain the complete oversized child output" >&2
+    exit 1
+fi
+rm -f build/process-large-output.completed
