@@ -33,7 +33,7 @@ static void usage(FILE *stream)
         "  ylang emit-c <file.yl> [-o generated.c]\n"
         "  ylang fix <file.yl> -o fixed.yl\n"
         "  ylang help  |  ylang --help  |  ylang -h\n"
-        "  ylang version  |  ylang --version  |  ylang -V\n\n"
+        "  ylang version  |  ylang --version  |  ylang -V  |  ylang -v\n\n"
         "Commands:\n"
         "  check      Parse the source and validate types without producing a binary.\n"
         "  build      Generate C and invoke GCC or Clang to create a native executable.\n"
@@ -48,7 +48,8 @@ static void usage(FILE *stream)
 int main(int argc, char **argv)
 {
     if (argc == 2 && (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-V") == 0 ||
-                      strcmp(argv[1], "version") == 0)) {
+                      strcmp(argv[1], "-v") == 0 || strcmp(argv[1], "--v") == 0 ||
+                      strcmp(argv[1], "-version") == 0 || strcmp(argv[1], "version") == 0)) {
         puts("YLang compiler " YLANG_VERSION " (C backend: GCC/Clang)");
         return 0;
     }
