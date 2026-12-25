@@ -14,6 +14,11 @@ Work for the 2.4.0.1 maintenance release is tracked in [the candidate roadmap](d
 - Extend VS Code autocomplete and signature help to the new filesystem API; bump the extension to 0.8.2.
 - Add zero-based line counting and owned line extraction to `std.string` so directory listings can be consumed without generic string arrays. See [the 2.4.0.1 changelog](docs/CHANGELOG-2.4.0.1.md).
 
+- Add synchronous `std.process` execution and stdout capture, with explicit shell opt-in and a 64 MiB capture cap.
+- Add typed `input.*` readers with optional prompts while retaining the `terminal.read_*` API.
+- Add YLanglings version aliases, debugger preflight checks, and a compiler diagnostic-catalog consistency check.
+- Clarify parser diagnostic codes and add regression tests for malformed `switch` arms and expected-token errors.
+
 ## [2.4.0] — 2026-12-18
 
 YLang 2.4 Mango is the stable release. See the [complete 2.4.0 changelog](docs/CHANGELOG-2.4.0.md), [language specification](docs/language-spec.md), and [release record](docs/ROADMAP-2.4.0.md).
