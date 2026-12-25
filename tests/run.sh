@@ -5764,6 +5764,8 @@ fn int main() {
     if (child_status != 23) { return 3; }
     let owned_string captured = process.output("$process_child_path");
     if (!string.contains(captured, "child-output")) { return 4; }
+    let owned_string missing_output = process.output("ylang-process-command-that-does-not-exist");
+    if (string.length(missing_output) != 0) { return 5; }
     return 0;
 }
 EOF
