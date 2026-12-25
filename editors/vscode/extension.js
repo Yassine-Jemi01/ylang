@@ -645,18 +645,25 @@ const TERMINAL_API = [
   }
 ];
 
+const INPUT_API = [
+  { name: "int", label: "input.int(prompt?)", insertText: "input.int()", detail: "Read a signed 64-bit integer", documentation: "Returns an int. The prompt is optional; invalid input or overflow causes a runtime error.", parameters: [{ name: "prompt?", documentation: "Optional text displayed before waiting for input." }], returns: "int" },
+  { name: "float", label: "input.float(prompt?)", insertText: "input.float()", detail: "Read a finite floating-point value", documentation: "Returns a float. The prompt is optional; invalid or non-finite input causes a runtime error.", parameters: [{ name: "prompt?", documentation: "Optional text displayed before waiting for input." }], returns: "float" },
+  { name: "string", label: "input.string(prompt?)", insertText: "input.string()", detail: "Read one line of text", documentation: "Returns an owned_string. The prompt is optional.", parameters: [{ name: "prompt?", documentation: "Optional text displayed before waiting for input." }], returns: "owned_string" },
+  { name: "bool", label: "input.bool(prompt?)", insertText: "input.bool()", detail: "Read a boolean value", documentation: "Returns a bool. Accepts true, false, yes, no, 1, or 0. The prompt is optional.", parameters: [{ name: "prompt?", documentation: "Optional text displayed before waiting for input." }], returns: "bool" }
+];
+
 function apiForName(namespace, name) {
-  const api = namespace === "terminal" ? TERMINAL_API : namespace === "fs" ? FS_API : IO_API;
+  const api = namespace === "terminal" ? TERMINAL_API : namespace === "input" ? INPUT_API : namespace === "fs" ? FS_API : IO_API;
   return api.find((entry) => entry.name === name);
 }
 
 function provideIoCompletions(document, position) {
   const line = document.lineAt(position.line).text.slice(0, position.character);
-  const match = line.match(/\b(io|terminal|fs)\.([A-Za-z_]*)$/);
+  const match = line.match(/\b(io|terminal|input|fs)\.([A-Za-z_]*)$/);
   if (!match) return undefined;
   const namespace = match[1];
   const prefix = match[2];
-  const api = namespace === "terminal" ? TERMINAL_API : namespace === "fs" ? FS_API : IO_API;
+  const api = namespace === "terminal" ? TERMINAL_API : namespace === "input" ? INPUT_API : namespace === "fs" ? FS_API : IO_API;
   return api
     .filter((entry) => entry.name.startsWith(prefix))
     .map((entry) => {
