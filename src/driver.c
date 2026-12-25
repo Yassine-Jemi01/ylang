@@ -901,6 +901,7 @@ int ylang_run(const char *command, const char *input_path,
         return 1;
     }
 
+#ifndef _WIN32
     if (strcmp(command, "debug") == 0) {
 #if defined(__APPLE__)
         if (!executable_in_path("lldb")) {
@@ -918,6 +919,8 @@ int ylang_run(const char *command, const char *input_path,
         }
 #endif
     }
+#endif
+
 
     if (strcmp(command, "check") == 0) {
         printf("YLang check: no errors found (%s).\n", input_path);
