@@ -553,6 +553,7 @@ static const StringBuiltin string_builtins[] = {
     {"fs.is_dir", 1, TYPE_BOOL},
     {"process.run", 1, TYPE_INT},
     {"process.shell", 1, TYPE_INT},
+    {"process.output", 1, TYPE_OWNED_STRING},
     {"path.exists", 1, TYPE_BOOL},
     {"path.basename", 1, TYPE_STRING},
     {"path.extension", 1, TYPE_STRING},
