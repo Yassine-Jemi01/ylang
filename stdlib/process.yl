@@ -1,0 +1,2 @@
+fn int run(program: string) { return process.run(program); }
+fn int shell(command: string) { return process.shell(command); }
