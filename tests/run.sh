@@ -7,6 +7,9 @@ python3 tests/check_english_diagnostics.py
 python3 tests/check_error_code_catalog.py
 python3 -m unittest discover -s tests -p 'test_sdl2_mixer_config.py' -v
 
+EXPECTED_VERSION=$(cat VERSION)
+./build/ylang --version | grep -Fq "$EXPECTED_VERSION"
+
 
 # Terminal input prompts are optional; legacy prompted calls remain supported.
 cat > build/terminal-optional-prompts.yl <<'EOF'
