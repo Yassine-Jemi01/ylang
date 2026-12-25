@@ -52,6 +52,7 @@
 - [Performance Benchmarking](reference/PERFORMANCE.md)
 - [Command-line Reference](reference/CLI.md)
 - [Terminal I/O Reference](reference/TERMINAL.md)
+- [Process API Reference (std.process)](reference/PROCESS-MODULE.md)
 - [Security Model and Safe Defaults](reference/SECURITY.md)
 - [YLang 2.2 Roadmap](reference/ROADMAP-2.2.0.md)
 - [YLang 2.3.0 Release Notes](reference/CHANGELOG-2.3.0.md)
