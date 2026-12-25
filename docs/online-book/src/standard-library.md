@@ -157,7 +157,7 @@ The `chr` conversions `std::chr(int)` and `std::ord(chr)` are compiler/runtime b
 
 ## Terminal input and output
 
-For prompted user input, use the synchronous `terminal.*` API rather than expecting a Python-style `input()` expression or a C++ `cin` stream. The dedicated [Terminal Input and Output](terminal-input.md) chapter explains `terminal.read_line` (which returns `owned_string`), `terminal.read_int`, `terminal.read_float`, and `terminal.read_bool`, along with output and the difference between line input and raw-key TUI input.
+For typed user input, prefer the concise synchronous `input.*` namespace: `input.int()`, `input.float()`, `input.string()`, and `input.bool()` each accept an optional prompt. The legacy `terminal.read_*` functions remain supported. The dedicated [Terminal Input and Output](terminal-input.md) chapter explains return types, validation, output, and the difference between line input and raw-key TUI input.
 
 
 ## Filesystem helpers (`std.fs`)
