@@ -278,7 +278,7 @@ jobs:
           EOF
           ./build/ylang.exe check build/windows-smoke/process-run-stdio.yl
           ./build/ylang.exe build build/windows-smoke/process-run-stdio.yl -o build/windows-smoke/process-run-stdio.exe
-          printf 'process-run-input\\n' > build/windows-smoke/process-run.stdin
+          printf 'process-run-input\n' > build/windows-smoke/process-run.stdin
           ./build/windows-smoke/process-run-stdio.exe < build/windows-smoke/process-run.stdin > build/windows-smoke/process-run.stdout 2> build/windows-smoke/process-run.stderr
           grep -q 'process-run-input' build/windows-smoke/process-run.stdout
           grep -q 'child-error' build/windows-smoke/process-run.stderr
