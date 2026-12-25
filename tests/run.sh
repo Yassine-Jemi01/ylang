@@ -5745,6 +5745,11 @@ EOF
 YLANG_PATH=stdlib ./build/ylang build build/fs-api-test.yl -o build/fs-api-test >/dev/null
 ./build/fs-api-test
 
+# std.process child executable verifies direct launch and exit-status propagation.
+cat > build/process-child.c <<'EOF'
+int main(void) { return 23; }
+EOF
+"${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-child.c -o build/process-child
 # std.process: direct execution and explicitly requested shell execution.
 cat > build/process-api-test.yl <<'EOF'
 import std.process;
@@ -5753,6 +5758,8 @@ fn int main() {
     if (shell_status != 7) { return 1; }
     let int missing_status = process.run("ylang-process-command-that-does-not-exist");
     if (missing_status != -1) { return 2; }
+    let int child_status = process.run("build/process-child");
+    if (child_status != 23) { return 3; }
     return 0;
 }
 EOF
