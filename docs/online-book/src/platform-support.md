@@ -20,7 +20,7 @@ GUI/Game2D programs need SDL2 development files and `pkg-config`. Verify the nat
 
 ## Windows
 
-The initial native path targets 64-bit Windows with MinGW-w64 from the MSYS2 UCRT64 environment. CI tests compilation, a native executable, relative imports, standard input, and SDL2 build/link. MSVC is not supported by this first milestone, and full Windows feature parity is not claimed.
+YLang 2.4 supports a defined native Windows surface on 64-bit Windows with MinGW-w64 from MSYS2 UCRT64. CI exercises compiler builds, native executables, relative imports, standard input, process execution/output capture, HTTP request/task and redirect behavior, TUI console restoration, YLanglings, and optional SDL2 GUI/Voice builds. This is scoped support, not full feature parity. MSVC is not supported.
 
 Read the [Windows Setup](reference/WINDOWS.md) guide for toolchain commands and current restrictions. A program that builds on Linux may depend on an unsupported feature or library on Windows, so validate the subset your project uses rather than assuming complete portability.
 

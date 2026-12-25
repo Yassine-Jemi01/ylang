@@ -108,7 +108,7 @@ static Token consume(Parser *p, TokenType type, const char *expectation,
         advance_parser(p);
         return result;
     }
-    diagnostic(p->compiler, p->current, "error", "E1002", expectation, suggestion);
+    diagnostic(p->compiler, p->current, "error", "E1006", expectation, suggestion);
     return synthetic_token(type, p->current);
 }
 
@@ -729,7 +729,7 @@ static Expr *parse_primary(Parser *p)
                 token_is(&token, "path") || token_is(&token, "fs") || token_is(&token, "process") || token_is(&token, "image") ||
                 token_is(&token, "gui") || token_is(&token, "http") ||
                 token_is(&token, "env") || token_is(&token, "json") ||
-                token_is(&token, "tui") || token_is(&token, "terminal") ||
+                token_is(&token, "tui") || token_is(&token, "terminal") || token_is(&token, "input") ||
                 token_is(&token, "voice") || token_is(&token, "ptr") ||
                 token_is(&token, "array") || token_is(&token, "random")) {
                 StringBuilder qualified;

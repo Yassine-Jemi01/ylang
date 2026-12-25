@@ -526,5 +526,17 @@ class CliStateTests(unittest.TestCase):
 
 
 
+class CliVersionTests(unittest.TestCase):
+    def test_short_and_long_version_flags(self):
+        for flag in ("-v", "--version"):
+            with self.subTest(flag=flag):
+                output = io.StringIO()
+                with mock.patch.object(sys, "argv", ["ylanglings", flag]), contextlib.redirect_stdout(output):
+                    with self.assertRaises(SystemExit) as raised:
+                        ylanglings.main()
+                self.assertEqual(raised.exception.code, 0)
+                self.assertEqual(output.getvalue().strip(), f"ylanglings {ylanglings.__version__}")
+
+
 if __name__ == "__main__":
     unittest.main()

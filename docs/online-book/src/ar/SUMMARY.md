@@ -14,6 +14,7 @@
 
 # المكتبة والأدوات
 - [المكتبة القياسية](standard-library.md)
+- [تشغيل العمليات (std.process)](process.md)
 - [الإدخال والإخراج من الطرفية](terminal-input.md)
 - [الإدخال والإخراج الثنائي](binary-io.md)
 - [الصوت والملفات الصوتية](voice-audio.md)

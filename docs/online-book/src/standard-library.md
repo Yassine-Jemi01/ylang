@@ -17,6 +17,7 @@ The current documentation covers namespaces such as:
 - `json` for parsing, validation, typed field access, escaping, and formatting. YLang 2.4.0 includes immutable raw-text builders; see [JSON support](reference/JSON.md).
 - `fs` for convenient text-file helpers layered over `io`, including owned reads and atomic writes.
 - `env.get(name)` for reading a process environment variable without launching a shell.
+- `process` for direct synchronous program execution, stdout capture, and explicit shell invocation; see [Process Execution](process.md).
 - `http` for optional synchronous requests and bounded pull-based streaming through libcurl; see [HTTP and API Requests](reference/HTTP.md) and [HTTP Streaming](reference/HTTP-STREAMING.md).
 - `terminal` for line-oriented console input/output, and `tui` for raw-key terminal applications; see [Terminal UI](tui.md).
 - `ansi` for composable ANSI styles, colors, cursor movement, and screen sequences without initializing `tui`; see the [ANSI reference](reference/ANSI.md).
@@ -135,6 +136,7 @@ The shipped source modules are resolved through `std.<module>` imports. The modu
 | `std.json` | parse/validate/stringify/pretty, immutable object/array builders, set/remove/push, typed getters and array access |
 | `std.http` | GET/POST/request helpers, async task request, status, response headers, error access; see the HTTP references for task/stream APIs |
 | `std.env` | `get` |
+| `std.process` | synchronous direct launch, stdout capture, explicit shell execution |
 | `std.binary` | byte and endian-aware I/O, streams, dynamic byte buffers |
 | `std.terminal` | line and typed input, writes, clear, interactive check |
 | `std.ansi` | composable styles, foreground/background colors, cursor and screen sequences |
@@ -157,7 +159,7 @@ The `chr` conversions `std::chr(int)` and `std::ord(chr)` are compiler/runtime b
 
 ## Terminal input and output
 
-For prompted user input, use the synchronous `terminal.*` API rather than expecting a Python-style `input()` expression or a C++ `cin` stream. The dedicated [Terminal Input and Output](terminal-input.md) chapter explains `terminal.read_line` (which returns `owned_string`), `terminal.read_int`, `terminal.read_float`, and `terminal.read_bool`, along with output and the difference between line input and raw-key TUI input.
+For typed user input, prefer the concise synchronous `input.*` namespace: `input.int()`, `input.float()`, `input.string()`, and `input.bool()` each accept an optional prompt. The legacy `terminal.read_*` functions remain supported. The dedicated [Terminal Input and Output](terminal-input.md) chapter explains return types, validation, output, and the difference between line input and raw-key TUI input.
 
 
 ## Filesystem helpers (`std.fs`)

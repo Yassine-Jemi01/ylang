@@ -1,8 +1,8 @@
-# Native Windows support (experimental)
+# Native Windows support
 
-YLang's native Windows work targets 64-bit Windows with the MinGW-w64 toolchain. The Windows CI smoke job builds the compiler, builds the optional SDL2 GUI C runtime, compiles and runs a simple native program, verifies relative multi-file imports, and tests standard input.
+YLang 2.4 supports a defined native Windows surface on 64-bit Windows using MinGW-w64 from the MSYS2 UCRT64 environment. CI exercises the compiler and native executables, relative imports, standard input, the synchronous process API, HTTP request/task and redirect behavior, TUI console restoration, YLanglings, and optional SDL2 GUI/Voice builds. This is scoped platform support, not a claim of complete feature parity.
 
-This is the first portability milestone, not a claim that every YLang feature has full Windows parity. MSVC is not a supported build toolchain for this milestone.
+MSVC is not a supported build toolchain. Features not covered by the UCRT64 tests are not implied to be portable to Windows.
 
 ## 1. Install MSYS2 and the toolchain
 
@@ -76,7 +76,7 @@ The initial GUI runtime supports one active window, event polling, keyboard/mous
 
 ## Current limitations
 
-- Windows support is experimental and the CI smoke tests cover only a focused path through the compiler/runtime.
+- The supported Windows contract is limited to the native UCRT64 surface exercised by CI; untested POSIX-specific integrations are not promised.
 - MSVC is not supported by this build recipe; use MinGW-w64 GCC.
 - Some developer tests and installation scripts still need platform-specific follow-up.
 - Installing YLang system-wide and packaging all optional runtime dependencies on Windows is still future work.

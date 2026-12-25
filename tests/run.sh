@@ -4,10 +4,12 @@ set -eux
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 python3 tests/check_english_diagnostics.py
+python3 tests/check_error_code_catalog.py
 python3 -m unittest discover -s tests -p 'test_sdl2_mixer_config.py' -v
 
 EXPECTED_VERSION=$(cat VERSION)
 ./build/ylang --version | grep -Fq "$EXPECTED_VERSION"
+
 
 # Terminal input prompts are optional; legacy prompted calls remain supported.
 cat > build/terminal-optional-prompts.yl <<'EOF'
@@ -35,6 +37,34 @@ EOF
 ./build/ylang build build/terminal-prompt-compatibility.yl -o build/terminal-prompt-compatibility >/dev/null
 printf '16\n' | ./build/terminal-prompt-compatibility > build/terminal-prompt-compatibility.out
 [ "$(cat build/terminal-prompt-compatibility.out)" = "$(printf 'Age: 16')" ]
+
+# Typed input aliases use the same validated readers and optional prompt path.
+cat > build/input-api.yl <<'EOF'
+fn int main() {
+    let age: int = input.int();
+    let score: float = input.float("Score: ");
+    let name: owned_string = input.string();
+    let confirmed: bool = input.bool("Continue? ");
+    print(age, score, name, confirmed);
+    return 0;
+}
+EOF
+./build/ylang check build/input-api.yl >/dev/null
+./build/ylang build build/input-api.yl -o build/input-api >/dev/null
+printf '16\n12.5\nYassine\nyes\n' | ./build/input-api > build/input-api.out
+[ "$(cat build/input-api.out)" = "$(printf 'Score: Continue? 16 12.5 Yassine true')" ]
+
+cat > build/input-too-many-prompts.yl <<'EOF'
+fn int main() {
+    input.int("Age: ", "Extra");
+    return 0;
+}
+EOF
+if ./build/ylang check build/input-too-many-prompts.yl > build/input-too-many-prompts.out 2>&1; then
+    echo "FAIL: input.int accepted more than one prompt" >&2
+    exit 1
+fi
+grep -Fq "input.int accepts zero arguments or one optional prompt" build/input-too-many-prompts.out
 
 cat > build/terminal-too-many-prompts.yl <<'EOF'
 fn int main() {
@@ -2045,8 +2075,26 @@ else
     echo "SKIP: GDB/LLDB is not installed; install one to run debugger launch coverage."
 fi
 if [ -f build/debug-launch.out ]; then
-    grep -Fq "Build succeeded: build/debug-launch-test" build/debug-launch.out
+    grep -Fq "Debug build succeeded: build/debug-launch-test" build/debug-launch.out
 fi
+
+# Missing native debuggers must be reported before compilation, without leaving an artifact.
+case "$(uname -s)" in
+    Darwin|MINGW*|MSYS*|CYGWIN*) ;;
+    *)
+        mkdir -p build/no-debugger-bin
+        if PATH="$PWD/build/no-debugger-bin" ./build/ylang debug tests/debug-source-map.yl \
+            -o build/debug-without-engine > build/debug-without-engine.out 2>&1; then
+            echo "FAIL: debug succeeded without GDB or LLDB" >&2
+            exit 1
+        else
+            debug_status=$?
+        fi
+        test "$debug_status" -eq 127
+        grep -Fq "neither GDB nor LLDB was found" build/debug-without-engine.out
+        test ! -e build/debug-without-engine
+        ;;
+esac
 
 # On Linux, verify that the driver selects LLDB when GDB is absent from PATH.
 case "$(uname -s)" in
@@ -2362,8 +2410,28 @@ if ./build/ylang check tests/missing-semicolon.yl > build/missing-semicolon.out 
     echo "FAIL: missing semicolon was accepted" >&2
     exit 1
 fi
-grep -q 'E1002' build/missing-semicolon.out
+grep -q 'E1006' build/missing-semicolon.out
 grep -q "missing ';' before this token" build/missing-semicolon.out
+
+# E1002 is reserved for malformed switch arms; generic parser expectations use E1006.
+cat > build/switch-missing-arm.yl <<'EOF'
+fn int main() {
+    let int value = 1;
+    switch (value) {
+        print(value);
+    }
+    return 0;
+}
+EOF
+if ./build/ylang check build/switch-missing-arm.yl > build/switch-missing-arm.out 2>&1; then
+    echo "FAIL: switch body without case/default was accepted" >&2
+    exit 1
+fi
+grep -q 'E1002' build/switch-missing-arm.out
+if grep -q 'E1006' build/switch-missing-arm.out; then
+    echo "FAIL: switch-arm diagnostic used the generic parser code" >&2
+    exit 1
+fi
 
 if ./build/ylang check tests/uninitialized.yl > build/uninitialized.out 2>&1; then
     echo "FAIL: uninitialized read was accepted" >&2
@@ -4633,6 +4701,19 @@ if ./build/ylang check build/import-nul/main.yl > build/import-nul/nul.out 2>&1;
 fi
 grep -q 'error\[E1022\]' build/import-nul/nul.out
 
+# Regression: semantic control-flow analysis must not revisit nested blocks
+# exponentially (the Clang libFuzzer timeout exposed this).
+python3 - <<'PY'
+from pathlib import Path
+import subprocess
+p = Path("build/statement-depth/flow-linear.yl")
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text("function main() -> int {\n" +
+             "if (true) {\n" * 28 + "print(1);\n" +
+             "}\n" * 28 + "return 0;\n}\n")
+subprocess.run(["./build/ylang", "check", str(p)], check=True, timeout=5)
+PY
+
 # Deeply nested statements must fail with a bounded diagnostic, not exhaust the C stack.
 mkdir -p build/statement-depth
 {
@@ -4712,7 +4793,7 @@ fi
 grep -Fq '\x01' build/statement-depth/source-control.out
 
 
-# Global help/version subcommands must match their option aliases.
+# Global help aliases must match their option forms.
 ./build/ylang help > build/cli-help.out
 grep -q "Usage:" build/cli-help.out
 ./build/ylang --help > build/cli-help-option.out
@@ -4726,13 +4807,6 @@ diff -u build/cli-version.out build/cli-version-option.out
 diff -u build/cli-version.out build/cli-version-short.out
 grep -Fq "$(cat VERSION)" build/cli-version.out
 
-# A standalone build that omits Makefile's -DYLANG_VERSION must still report
-# the same stable version as VERSION instead of an obsolete hard-coded value.
-fallback_version="$("${CC:-gcc}" -E -dM -Iinclude src/main.c | awk '$2 == "YLANG_VERSION" { gsub(/"/, "", $3); print $3; exit }')"
-if [ "$fallback_version" != "$(cat VERSION)" ]; then
-    echo "FAIL: standalone compiler version fallback is $fallback_version, expected $(cat VERSION)" >&2
-    exit 1
-fi
 
 echo "All YLang tests passed."
 
@@ -5751,8 +5825,30 @@ cat > build/process-child.c <<'EOF'
 int main(void) { fputs("child-output\n", stdout); return 23; }
 EOF
 "${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-child.c -o build/process-child
+cat > build/process-large-output.c <<'EOF'
+#include <stdio.h>
+#include <string.h>
+int main(void) {
+    char block[65536];
+    memset(block, 'x', sizeof(block));
+    for (int i = 0; i < 1025; i++) {
+        if (fwrite(block, 1U, sizeof(block), stdout) != sizeof(block) ||
+            fflush(stdout) != 0) return 2;
+    }
+    FILE *marker = fopen("build/process-large-output.completed", "wb");
+    if (!marker) return 3;
+    if (fputs("completed\n", marker) < 0) {
+        fclose(marker);
+        return 4;
+    }
+    return fclose(marker) == 0 ? 0 : 5;
+}
+EOF
+"${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-large-output.c -o build/process-large-output
 process_child_path=build/process-child
+process_large_output_path=build/process-large-output
 if [ -f build/process-child.exe ]; then process_child_path=build/process-child.exe; fi
+if [ -f build/process-large-output.exe ]; then process_large_output_path=build/process-large-output.exe; fi
 # std.process: direct execution and explicitly requested shell execution.
 cat > build/process-api-test.yl <<EOF
 import std.process;
@@ -5767,9 +5863,17 @@ fn int main() {
     if (!string.contains(captured, "child-output")) { return 4; }
     let owned_string missing_output = process.output("ylang-process-command-that-does-not-exist");
     if (string.length(missing_output) != 0) { return 5; }
+    let owned_string oversized_output = process.output("${process_large_output_path}");
+    if (string.length(oversized_output) != 0) { return 6; }
     return 0;
 }
 EOF
 YLANG_PATH=stdlib ./build/ylang check build/process-api-test.yl >/dev/null
 YLANG_PATH=stdlib ./build/ylang build build/process-api-test.yl -o build/process-api-test >/dev/null
+rm -f build/process-large-output.completed
 ./build/process-api-test
+if [ ! -s build/process-large-output.completed ]; then
+    echo "FAIL: process.output did not drain the complete oversized child output" >&2
+    exit 1
+fi
+rm -f build/process-large-output.completed

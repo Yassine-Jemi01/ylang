@@ -112,6 +112,22 @@ assert.equal(
   "terminal completions should filter by the typed prefix"
 );
 
+const inputCompletions = extension._provideIoCompletions(
+  documentWithLine("input."),
+  { line: 0, character: 6 }
+);
+assert.deepEqual(
+  inputCompletions.map((item) => item.label),
+  ["input.int(prompt?)", "input.float(prompt?)", "input.string(prompt?)", "input.bool(prompt?)"],
+  "the input namespace should expose all four typed readers"
+);
+const inputReadHelp = extension._provideIoSignatureHelp(
+  documentWithLine('input.int("Age: "'),
+  { line: 0, character: 21 }
+);
+assert.equal(inputReadHelp.signatures[0].label, "input.int(prompt?) → int");
+assert.equal(inputReadHelp.signatures[0].parameters[0].label, "prompt?");
+
 const terminalReadHelp = extension._provideIoSignatureHelp(
   documentWithLine('terminal.read_int("Age: "'),
   { line: 0, character: 27 }

@@ -31,6 +31,30 @@ The prompt is optional for all four input functions. When supplied, it is printe
 
 Use `read_line` when the answer is text. Use a typed reader when the answer must be numeric or boolean. Invalid numeric or boolean input terminates the program with a descriptive runtime error (status 70); integer overflow and non-finite floats are rejected. EOF in `read_line` returns an empty owned string, so check for an empty value if EOF matters to your program.
 
+## Typed input namespace
+
+For a shorter, Python-inspired spelling, YLang also provides the built-in
+`input.*` namespace. It uses the same line reader and validation rules as
+`terminal.read_*`; it does not introduce a separate input implementation.
+
+| Function | Return type | Behavior |
+|---|---|---|
+| `input.int()` / `input.int(prompt)` | `int` | Read and validate a signed 64-bit decimal integer. |
+| `input.float()` / `input.float(prompt)` | `float` | Read and validate a finite floating-point value. |
+| `input.string()` / `input.string(prompt)` | `owned_string` | Read one line of text. |
+| `input.bool()` / `input.bool(prompt)` | `bool` | Accept `true`, `false`, `yes`, `no`, `1`, or `0`. |
+
+The prompt is optional. Both forms below are valid:
+
+```ylang
+let age: int = input.int();
+let age: int = input.int("How old are you? ");
+```
+
+The returned text is an `owned_string`, so store it in an owning variable or
+transfer it using the normal ownership rules. Existing `terminal.read_*`
+calls remain supported for compatibility.
+
 ## Output and terminal state
 
 | Function | Return type | Behavior |
