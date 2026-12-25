@@ -17,6 +17,9 @@ YLang 2.4.0.1 is a compatibility-preserving maintenance update to YLang 2.4.0 Ma
 - Extend VS Code autocomplete and signature help to all seven `std.fs` operations; bump the language-support extension to 0.8.2.
 - Provide basic directory inspection and mutation without shelling out to external utilities.
 
+- Fix Windows UCRT64 regular-file checks by matching the CRT stat structure and function ABI.
+- Add regression coverage for line extraction preserving carriage returns in CRLF input; line indexes remain zero-based.
+
 ## Compatibility
 
 - The release remains on the YLang 2.4 language and C17 backend.
