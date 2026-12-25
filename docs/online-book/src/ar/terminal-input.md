@@ -67,3 +67,15 @@ fn int main() {
 | `terminal.is_interactive()` | `bool` |
 
 توفر بيئة تشغيل YLang هذه الدوال ولا تحتاج إلى حزمة خارجية. راجع [مرجع الطرفية](../reference/TERMINAL.md) لمعرفة تفاصيل السلوك.
+
+
+## واجهة الإدخال المختصرة
+
+توفّر YLang أيضاً مساحة الأسماء المدمجة `input.*` بصيغة مختصرة شبيهة بـ Python، وتستخدم قارئ الطرفية نفسه:
+
+- `input.int()` أو `input.int(prompt)` لقراءة `int`.
+- `input.float()` أو `input.float(prompt)` لقراءة `float`.
+- `input.string()` أو `input.string(prompt)` لقراءة `owned_string`.
+- `input.bool()` أو `input.bool(prompt)` لقراءة `bool`.
+
+النص المعروض اختياري في جميع هذه الدوال. مثال: `let age: int = input.int();` أو `let age: int = input.int("كم عمرك؟ ");`. تبقى دوال `terminal.read_*` مدعومة للتوافق مع البرامج القديمة.
