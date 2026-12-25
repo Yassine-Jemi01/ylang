@@ -15,7 +15,7 @@ int main(void) {
     }
 
     char *end = NULL;
-    unsigned long long raw = _strtoui64(value, &end, 10);
+    unsigned long long raw = strtoull(value, &end, 10);
     if (!end || *end != '\0' || raw == 0ULL) {
         fputs("HANDLE_TEST_ENV_INVALID\n", stdout);
         return 11;
