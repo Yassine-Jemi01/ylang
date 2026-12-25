@@ -5784,8 +5784,23 @@ cat > build/process-child.c <<'EOF'
 int main(void) { fputs("child-output\n", stdout); return 23; }
 EOF
 "${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-child.c -o build/process-child
+cat > build/process-large-output.c <<'EOF'
+#include <stdio.h>
+#include <string.h>
+int main(void) {
+    char block[65536];
+    memset(block, 'x', sizeof(block));
+    for (int i = 0; i < 1025; i++) {
+        if (fwrite(block, 1U, sizeof(block), stdout) != sizeof(block)) return 0;
+    }
+    return 0;
+}
+EOF
+"${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-large-output.c -o build/process-large-output
 process_child_path=build/process-child
+process_large_output_path=build/process-large-output
 if [ -f build/process-child.exe ]; then process_child_path=build/process-child.exe; fi
+if [ -f build/process-large-output.exe ]; then process_large_output_path=build/process-large-output.exe; fi
 # std.process: direct execution and explicitly requested shell execution.
 cat > build/process-api-test.yl <<EOF
 import std.process;
@@ -5800,6 +5815,8 @@ fn int main() {
     if (!string.contains(captured, "child-output")) { return 4; }
     let owned_string missing_output = process.output("ylang-process-command-that-does-not-exist");
     if (string.length(missing_output) != 0) { return 5; }
+    let owned_string oversized_output = process.output("${process_large_output_path}");
+    if (string.length(oversized_output) != 0) { return 6; }
     return 0;
 }
 EOF
