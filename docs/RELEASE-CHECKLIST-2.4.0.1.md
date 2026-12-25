@@ -24,7 +24,7 @@ This file tracks the 2.4.0.1 maintenance candidate. It is intentionally incomple
 - [ ] Filesystem API tests pass on each supported platform.
 - [ ] `std.process.output` overflow regression proves the child can finish writing beyond 64 MiB and that excess bytes are drained.
 - [ ] Direct process execution, output capture, shell opt-in, and documented failure/exit-code behavior pass on each supported platform.
-- [ ] Windows `process.run` preserves redirected stdin/stdout/stderr; `process.output` captures stdout and inherits stderr; neither API leaks unrelated parent handles to children.
+- [ ] Windows `process.run` preserves redirected stdin/stdout/stderr; `process.output` captures stdout and inherits stderr; both APIs pass the unrelated-parent-handle sentinel probe.
 - [ ] I/O failure and atomic-write tests pass.
 - [ ] YLanglings unit, install, verify, and uninstall tests pass.
 - [ ] YSPM package build, archive inspection, install, and lifecycle smoke pass.
