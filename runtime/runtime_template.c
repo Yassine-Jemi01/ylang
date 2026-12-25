@@ -2243,7 +2243,6 @@ static const char *yl_string_line_at(const char *value, int64_t index) {
     }
     const char *end = strchr(start, '\n');
     if (!end) end = start + strlen(start);
-    else if (end > start && end[-1] == '\r') end--;
     size_t length = (size_t)(end - start);
     char *line = malloc(length + 1U);
     if (!line) yl_runtime_error("out of memory");
