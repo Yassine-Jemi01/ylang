@@ -5744,3 +5744,32 @@ fn int main() {
 EOF
 YLANG_PATH=stdlib ./build/ylang build build/fs-api-test.yl -o build/fs-api-test >/dev/null
 ./build/fs-api-test
+
+# std.process child executable verifies direct launch and exit-status propagation.
+cat > build/process-child.c <<'EOF'
+#include <stdio.h>
+int main(void) { fputs("child-output\n", stdout); return 23; }
+EOF
+"${CC:-gcc}" -std=c17 -Wall -Wextra -Wpedantic build/process-child.c -o build/process-child
+process_child_path=build/process-child
+if [ -f build/process-child.exe ]; then process_child_path=build/process-child.exe; fi
+# std.process: direct execution and explicitly requested shell execution.
+cat > build/process-api-test.yl <<EOF
+import std.process;
+fn int main() {
+    let int shell_status = process.shell("exit 7");
+    if (shell_status != 7) { return 1; }
+    let int missing_status = process.run("ylang-process-command-that-does-not-exist");
+    if (missing_status != -1) { return 2; }
+    let int child_status = process.run("$process_child_path");
+    if (child_status != 23) { return 3; }
+    let owned_string captured = process.output("$process_child_path");
+    if (!string.contains(captured, "child-output")) { return 4; }
+    let owned_string missing_output = process.output("ylang-process-command-that-does-not-exist");
+    if (string.length(missing_output) != 0) { return 5; }
+    return 0;
+}
+EOF
+YLANG_PATH=stdlib ./build/ylang check build/process-api-test.yl >/dev/null
+YLANG_PATH=stdlib ./build/ylang build build/process-api-test.yl -o build/process-api-test >/dev/null
+./build/process-api-test
