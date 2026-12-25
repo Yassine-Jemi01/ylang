@@ -108,7 +108,7 @@ static Token consume(Parser *p, TokenType type, const char *expectation,
         advance_parser(p);
         return result;
     }
-    diagnostic(p->compiler, p->current, "error", "E1002", expectation, suggestion);
+    diagnostic(p->compiler, p->current, "error", "E1006", expectation, suggestion);
     return synthetic_token(type, p->current);
 }
 
