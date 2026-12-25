@@ -43,6 +43,8 @@ The example assumes that `git` is installed and available on the executable sear
 
 Prefer `process.run` or `process.output` when launching a known executable. They start the executable directly and do not interpret shell operators, pipes, redirections, variable expansion, or command substitution.
 
+On Windows, `process.run` and `process.output` pass only the child's standard input, standard output (or the capture pipe), and standard error handles. Other inheritable handles in the YLang process are not passed to the child. Redirected standard streams remain connected to the child.
+
 Use `process.shell` only when shell syntax is genuinely required. Never concatenate untrusted input into its command string: shell metacharacters can change the command being executed and cause command injection. Validate and safely quote any data that must be passed to a shell.
 
 ## Current limitations
