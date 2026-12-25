@@ -33,7 +33,7 @@ static void usage(FILE *stream)
         "  ylang emit-c <file.yl> [-o generated.c]\n"
         "  ylang fix <file.yl> -o fixed.yl\n"
         "  ylang help  |  ylang --help  |  ylang -h\n"
-        "  ylang version  |  ylang --version  |  ylang -V  |  ylang -v\n\n"
+        "  ylang version  |  ylang --version  |  ylang -V  |  ylang -v  |  ylang --v  |  ylang -version\n\n"
         "Commands:\n"
         "  check      Parse the source and validate types without producing a binary.\n"
         "  build      Generate C and invoke GCC or Clang to create a native executable.\n"
