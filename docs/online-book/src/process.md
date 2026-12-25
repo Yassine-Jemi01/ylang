@@ -53,4 +53,4 @@ Use `process.shell` only when shell syntax is genuinely required. Never concaten
 - `process.output` captures stdout only; stderr is inherited, and the child exit code is not returned.
 - The 64 MiB output cap is strict. Excess bytes are drained to avoid blocking the child, discarded, and reported as an empty result.
 
-See the [standard-library process reference](../reference/PROCESS-MODULE.md) for the module contract and platform implementation notes.
+See the [standard-library process reference](reference/PROCESS-MODULE.md) for the module contract and platform implementation notes.
