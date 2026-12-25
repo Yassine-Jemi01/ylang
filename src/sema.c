@@ -536,6 +536,10 @@ static const StringBuiltin string_builtins[] = {
     {"terminal.read_int", 1, TYPE_INT},
     {"terminal.read_float", 1, TYPE_FLOAT},
     {"terminal.read_bool", 1, TYPE_BOOL},
+    {"input.int", 1, TYPE_INT},
+    {"input.float", 1, TYPE_FLOAT},
+    {"input.string", 1, TYPE_OWNED_STRING},
+    {"input.bool", 1, TYPE_BOOL},
     {"terminal.write", 1, TYPE_BOOL},
     {"terminal.write_line", 1, TYPE_BOOL},
     {"terminal.clear", 0, TYPE_BOOL},
@@ -2322,11 +2326,12 @@ static YType check_expr(Checker *checker, Expr *expr)
                     c->uses_http = true;
                 }
                 bool optional_terminal_prompt =
-                    strncmp(string_builtin->name, "terminal.read_", 14U) == 0 &&
-                    (strcmp(string_builtin->name, "terminal.read_line") == 0 ||
-                     strcmp(string_builtin->name, "terminal.read_int") == 0 ||
-                     strcmp(string_builtin->name, "terminal.read_float") == 0 ||
-                     strcmp(string_builtin->name, "terminal.read_bool") == 0);
+                    (strncmp(string_builtin->name, "terminal.read_", 14U) == 0 &&
+                     (strcmp(string_builtin->name, "terminal.read_line") == 0 ||
+                      strcmp(string_builtin->name, "terminal.read_int") == 0 ||
+                      strcmp(string_builtin->name, "terminal.read_float") == 0 ||
+                      strcmp(string_builtin->name, "terminal.read_bool") == 0)) ||
+                    strncmp(string_builtin->name, "input.", 6U) == 0;
                 bool valid_arity = optional_terminal_prompt
                     ? (expr->as.call.count == 0U || expr->as.call.count == 1U)
                     : expr->as.call.count == string_builtin->arity;
