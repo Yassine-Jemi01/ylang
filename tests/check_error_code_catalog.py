@@ -12,8 +12,8 @@ CATALOGS = (
     ROOT / "docs/error-codes.md",
     ROOT / "docs/online-book/src/reference/error-codes.md",
 )
-EMITTED_CODE = re.compile(r'"(E[0-9]{4})"\\s*,')
-DOCUMENTED_CODE = re.compile(r"\\bE[0-9]{4}\\b")
+EMITTED_CODE = re.compile(r'"(E[0-9]{4})"')
+DOCUMENTED_CODE = re.compile(r"E[0-9]{4}")
 
 
 def main() -> int:
