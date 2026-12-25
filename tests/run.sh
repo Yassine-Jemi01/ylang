@@ -5762,6 +5762,8 @@ fn int main() {
     if (missing_status != -1) { return 2; }
     let int child_status = process.run("$process_child_path");
     if (child_status != 23) { return 3; }
+    let owned_string captured = process.output("$process_child_path");
+    if (!string.contains(captured, "child-output")) { return 4; }
     return 0;
 }
 EOF
