@@ -67,3 +67,15 @@ The `terminal.*` functions are synchronous and line-oriented. They do not read i
 | `terminal.is_interactive()` | `bool` |
 
 The API is provided by the YLang runtime and requires no external YLang package. See the [terminal reference](reference/TERMINAL.md) for behavior details.
+
+
+## Short typed-input namespace
+
+YLang also exposes the built-in `input.*` namespace as a concise, Python-inspired spelling over the same terminal reader:
+
+- `input.int()` or `input.int(prompt)` returns `int`.
+- `input.float()` or `input.float(prompt)` returns `float`.
+- `input.string()` or `input.string(prompt)` returns `owned_string`.
+- `input.bool()` or `input.bool(prompt)` returns `bool`.
+
+The prompt is optional for every function. For example, use `let age: int = input.int();` or `let age: int = input.int("How old are you? ");`. Existing `terminal.read_*` calls remain supported for compatibility.
