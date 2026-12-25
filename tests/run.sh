@@ -4673,6 +4673,19 @@ if ./build/ylang check build/import-nul/main.yl > build/import-nul/nul.out 2>&1;
 fi
 grep -q 'error\[E1022\]' build/import-nul/nul.out
 
+# Regression: semantic control-flow analysis must not revisit nested blocks
+# exponentially (the Clang libFuzzer timeout exposed this).
+python3 - <<'PY'
+from pathlib import Path
+import subprocess
+p = Path("build/statement-depth/flow-linear.yl")
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text("function main() -> int {\n" +
+             "if (true) {\n" * 28 + "print(1);\n" +
+             "}\n" * 28 + "return 0;\n}\n")
+subprocess.run(["./build/ylang", "check", str(p)], check=True, timeout=5)
+PY
+
 # Deeply nested statements must fail with a bounded diagnostic, not exhaust the C stack.
 mkdir -p build/statement-depth
 {
