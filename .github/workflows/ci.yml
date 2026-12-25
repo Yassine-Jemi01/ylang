@@ -245,16 +245,18 @@ jobs:
           cat > build/windows-smoke/process.yl <<'EOF'
           import std.process;
           fn int main() {
+              let int shell_status = process.shell("exit /b 7");
+              if (shell_status != 7) { return 1; }
               let int missing = process.run("ylang-process-missing-command");
-              if (missing != -1) { return 1; }
+              if (missing != -1) { return 2; }
               let int status = process.run("build/windows-smoke/process-child.exe");
-              if (status != 23) { return 2; }
+              if (status != 23) { return 3; }
               let owned_string captured = process.output("build/windows-smoke/process-child.exe");
-              if (!string.contains(captured, "child-output")) { return 3; }
+              if (!string.contains(captured, "child-output")) { return 4; }
               let owned_string missing_output = process.output("ylang-process-missing-command");
-              if (string.length(missing_output) != 0) { return 4; }
+              if (string.length(missing_output) != 0) { return 5; }
               let owned_string oversized = process.output("build/windows-smoke/process-large-output.exe");
-              if (string.length(oversized) != 0) { return 5; }
+              if (string.length(oversized) != 0) { return 6; }
               return 0;
           }
           EOF
