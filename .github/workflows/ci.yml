@@ -59,6 +59,8 @@ jobs:
         run: bash -n install.sh
       - name: Verify generated C runtime template
         run: make check-runtime-template
+      - name: Verify stable and maintenance release workflow gates
+        run: python3 tests/check_release_workflow.py
       - name: Build compiler
         run: ${{ steps.compiler.outputs.make }} clean all CC="${{ steps.compiler.outputs.cc }}"
       - name: Build optional GUI runtime
