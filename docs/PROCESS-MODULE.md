@@ -5,7 +5,7 @@ The initial `std.process` module provides synchronous process execution.
 ## API
 
 - `process.run(program: string) -> int` starts an executable directly, without a command shell. The program is searched using the platform executable search path when it is not an explicit path. This first version launches the program without additional arguments. It returns the child exit code; it returns `-1` when the process cannot be started or its status cannot be collected.
-- `process.output(program: string) -> owned_string` starts an executable directly, captures its standard output, waits for completion, and returns an owned string. It accepts no additional arguments. Launch/read/wait failures and output that reaches the 64 MiB capture limit drains and discards excess output, then returns an empty owned string.
+- `process.output(program: string) -> owned_string` starts an executable directly, captures its standard output, waits for completion, and returns an owned string. It accepts no additional arguments. Launch/read/wait failures return an empty owned string. If output exceeds 64 MiB, the excess is drained and discarded without being retained, then an empty owned string is returned.
 - `process.shell(command: string) -> int` asks the platform command interpreter to execute the supplied command. It returns the shell command's exit code, or `-1` when the shell invocation fails.
 
 ## Security
