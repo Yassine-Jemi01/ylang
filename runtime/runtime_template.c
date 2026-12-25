@@ -3590,6 +3590,84 @@ static const char *yl_fs_list_dir(const char *path) {
     return (const char *)yl_track(result, length + 1U);
 }
 /* std.process.run starts an executable directly, without invoking a shell. */
+#ifdef _WIN32
+/*
+ * Duplicate a parent standard handle for a child process. Missing standard
+ * handles are replaced with an inheritable NUL handle so STARTF_USESTDHANDLES
+ * always receives valid handles.
+ */
+static HANDLE yl_process_copy_standard_handle(DWORD standard_id, DWORD null_access) {
+    HANDLE source = GetStdHandle(standard_id);
+    HANDLE duplicate = NULL;
+    if (source && source != INVALID_HANDLE_VALUE) {
+        if (!DuplicateHandle(GetCurrentProcess(), source, GetCurrentProcess(),
+                             &duplicate, 0U, TRUE, DUPLICATE_SAME_ACCESS))
+            return NULL;
+        return duplicate;
+    }
+    SECURITY_ATTRIBUTES security;
+    memset(&security, 0, sizeof(security));
+    security.nLength = sizeof(security);
+    security.bInheritHandle = TRUE;
+    HANDLE null_handle = CreateFileA("NUL", null_access,
+                                     FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                     &security, OPEN_EXISTING,
+                                     FILE_ATTRIBUTE_NORMAL, NULL);
+    return null_handle == INVALID_HANDLE_VALUE ? NULL : null_handle;
+}
+
+/*
+ * Start a process while inheriting only its three standard handles. This
+ * preserves redirected streams without leaking unrelated parent handles.
+ */
+static BOOL yl_process_create_with_handle_list(
+    char *command_line, HANDLE child_stdin, HANDLE child_stdout,
+    HANDLE child_stderr, PROCESS_INFORMATION *process) {
+    if (!command_line || !child_stdin || !child_stdout || !child_stderr || !process)
+        return FALSE;
+
+    SIZE_T attribute_bytes = 0U;
+    (void)InitializeProcThreadAttributeList(NULL, 1U, 0U, &attribute_bytes);
+    if (attribute_bytes == 0U) return FALSE;
+
+    LPPROC_THREAD_ATTRIBUTE_LIST attributes =
+        (LPPROC_THREAD_ATTRIBUTE_LIST)HeapAlloc(
+            GetProcessHeap(), 0U, attribute_bytes);
+    if (!attributes) return FALSE;
+
+    if (!InitializeProcThreadAttributeList(
+            attributes, 1U, 0U, &attribute_bytes)) {
+        HeapFree(GetProcessHeap(), 0U, attributes);
+        return FALSE;
+    }
+
+    HANDLE inherited_handles[3] = {
+        child_stdin, child_stdout, child_stderr
+    };
+    BOOL handles_configured = UpdateProcThreadAttribute(
+        attributes, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+        inherited_handles, sizeof(inherited_handles), NULL, NULL);
+
+    STARTUPINFOEXA startup;
+    memset(&startup, 0, sizeof(startup));
+    startup.StartupInfo.cb = sizeof(startup);
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    startup.StartupInfo.hStdInput = child_stdin;
+    startup.StartupInfo.hStdOutput = child_stdout;
+    startup.StartupInfo.hStdError = child_stderr;
+    startup.lpAttributeList = attributes;
+    memset(process, 0, sizeof(*process));
+
+    BOOL created = handles_configured && CreateProcessA(
+        NULL, command_line, NULL, NULL, TRUE, EXTENDED_STARTUPINFO_PRESENT,
+        NULL, NULL, &startup.StartupInfo, process);
+
+    DeleteProcThreadAttributeList(attributes);
+    HeapFree(GetProcessHeap(), 0U, attributes);
+    return created;
+}
+#endif
+
 static int64_t yl_process_run(const char *program) {
     if (!program || !*program) return -1;
 #ifdef _WIN32
@@ -3617,13 +3695,29 @@ static int64_t yl_process_run(const char *program) {
     }
     command_line[out++] = '"';
     command_line[out] = '\0';
-    STARTUPINFOA startup;
+    HANDLE child_stdin = yl_process_copy_standard_handle(STD_INPUT_HANDLE, GENERIC_READ);
+    HANDLE child_stdout = yl_process_copy_standard_handle(STD_OUTPUT_HANDLE, GENERIC_WRITE);
+    HANDLE child_stderr = yl_process_copy_standard_handle(STD_ERROR_HANDLE, GENERIC_WRITE);
+    if (!child_stdin || !child_stdout || !child_stderr) {
+        if (child_stdin) CloseHandle(child_stdin);
+        if (child_stdout) CloseHandle(child_stdout);
+        if (child_stderr) CloseHandle(child_stderr);
+        free(command_line);
+        return -1;
+    }
+    STARTUPINFOEXA startup;
     PROCESS_INFORMATION process;
     memset(&startup, 0, sizeof(startup));
-    memset(&process, 0, sizeof(process));
-    startup.cb = sizeof(startup);
-    BOOL created = CreateProcessA(NULL, command_line, NULL, NULL, FALSE, 0U,
-                                   NULL, NULL, &startup, &process);
+    startup.StartupInfo.cb = sizeof(startup);
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    startup.StartupInfo.hStdInput = child_stdin;
+    startup.StartupInfo.hStdOutput = child_stdout;
+    startup.StartupInfo.hStdError = child_stderr;
+    BOOL created = yl_process_create_with_handle_list(
+        command_line, child_stdin, child_stdout, child_stderr, &process);
+    CloseHandle(child_stdin);
+    CloseHandle(child_stdout);
+    CloseHandle(child_stderr);
     free(command_line);
     if (!created) return -1;
     DWORD wait_result = WaitForSingleObject(process.hProcess, INFINITE);
@@ -3664,32 +3758,6 @@ static int64_t yl_process_shell(const char *command) {
 }
 
 #define YL_PROCESS_OUTPUT_MAX (64U * 1024U * 1024U)
-#ifdef _WIN32
-/*
- * Duplicate the parent's standard handle into an inheritable handle owned by
- * this process. If the parent has no standard handle, provide an inheritable
- * NUL handle so STARTF_USESTDHANDLES still receives valid values.
- */
-static HANDLE yl_process_copy_standard_handle(DWORD standard_id, DWORD null_access) {
-    HANDLE source = GetStdHandle(standard_id);
-    HANDLE duplicate = NULL;
-    if (source && source != INVALID_HANDLE_VALUE) {
-        if (!DuplicateHandle(GetCurrentProcess(), source, GetCurrentProcess(),
-                             &duplicate, 0U, TRUE, DUPLICATE_SAME_ACCESS))
-            return NULL;
-        return duplicate;
-    }
-    SECURITY_ATTRIBUTES security;
-    memset(&security, 0, sizeof(security));
-    security.nLength = sizeof(security);
-    security.bInheritHandle = TRUE;
-    HANDLE null_handle = CreateFileA("NUL", null_access,
-                                     FILE_SHARE_READ | FILE_SHARE_WRITE,
-                                     &security, OPEN_EXISTING,
-                                     FILE_ATTRIBUTE_NORMAL, NULL);
-    return null_handle == INVALID_HANDLE_VALUE ? NULL : null_handle;
-}
-#endif
 static const char *yl_process_output(const char *program) {
     if (!program || !*program) return yl_string_own("");
     size_t length = 0U, capacity = 4096U;
@@ -3743,42 +3811,9 @@ static const char *yl_process_output(const char *program) {
         return yl_string_own("");
     }
 
-    SIZE_T attribute_bytes = 0U;
-    (void)InitializeProcThreadAttributeList(NULL, 1U, 0U, &attribute_bytes);
-    LPPROC_THREAD_ATTRIBUTE_LIST attributes = NULL;
-    if (attribute_bytes != 0U) {
-        attributes = (LPPROC_THREAD_ATTRIBUTE_LIST)
-            HeapAlloc(GetProcessHeap(), 0U, attribute_bytes);
-    }
-    if (!attributes ||
-        !InitializeProcThreadAttributeList(attributes, 1U, 0U, &attribute_bytes)) {
-        if (attributes) HeapFree(GetProcessHeap(), 0U, attributes);
-        CloseHandle(child_stdin); CloseHandle(child_stderr);
-        free(line);
-        CloseHandle(read_pipe); CloseHandle(write_pipe); free(output);
-        return yl_string_own("");
-    }
-
-    HANDLE inherited_handles[3] = {child_stdin, write_pipe, child_stderr};
-    BOOL handles_configured = UpdateProcThreadAttribute(
-        attributes, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-        inherited_handles, sizeof(inherited_handles), NULL, NULL);
-
-    STARTUPINFOEXA startup;
     PROCESS_INFORMATION process;
-    memset(&startup, 0, sizeof(startup));
-    memset(&process, 0, sizeof(process));
-    startup.StartupInfo.cb = sizeof(startup);
-    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-    startup.StartupInfo.hStdInput = child_stdin;
-    startup.StartupInfo.hStdOutput = write_pipe;
-    startup.StartupInfo.hStdError = child_stderr;
-    startup.lpAttributeList = attributes;
-    BOOL created = handles_configured && CreateProcessA(
-        NULL, line, NULL, NULL, TRUE, EXTENDED_STARTUPINFO_PRESENT,
-        NULL, NULL, &startup.StartupInfo, &process);
-    DeleteProcThreadAttributeList(attributes);
-    HeapFree(GetProcessHeap(), 0U, attributes);
+    BOOL created = yl_process_create_with_handle_list(
+        line, child_stdin, write_pipe, child_stderr, &process);
     CloseHandle(child_stdin);
     CloseHandle(child_stderr);
     free(line);
