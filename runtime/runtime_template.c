@@ -3705,14 +3705,7 @@ static int64_t yl_process_run(const char *program) {
         free(command_line);
         return -1;
     }
-    STARTUPINFOEXA startup;
     PROCESS_INFORMATION process;
-    memset(&startup, 0, sizeof(startup));
-    startup.StartupInfo.cb = sizeof(startup);
-    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-    startup.StartupInfo.hStdInput = child_stdin;
-    startup.StartupInfo.hStdOutput = child_stdout;
-    startup.StartupInfo.hStdError = child_stderr;
     BOOL created = yl_process_create_with_handle_list(
         command_line, child_stdin, child_stdout, child_stderr, &process);
     CloseHandle(child_stdin);
