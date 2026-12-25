@@ -19,6 +19,7 @@
 #include <direct.h>
 #else
 #include <dirent.h>
+#include <spawn.h>
 #endif
 #ifdef YLANG_USE_HTTP
 #include <curl/curl.h>
@@ -38,6 +39,7 @@
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
+extern char **environ;
 #endif
 
 bool ylgui_api_init(void);
@@ -3583,6 +3585,80 @@ static const char *yl_fs_list_dir(const char *path) {
 #endif
     return (const char *)yl_track(result, length + 1U);
 }
+/* std.process.run starts an executable directly, without invoking a shell. */
+static int64_t yl_process_run(const char *program) {
+    if (!program || !*program) return -1;
+#ifdef _WIN32
+    size_t length = strlen(program);
+    if (length > (SIZE_MAX - 3U) / 2U) return -1;
+    size_t capacity = length * 2U + 3U;
+    char *command_line = malloc(capacity);
+    if (!command_line) yl_runtime_error("out of memory while starting process");
+    size_t out = 0U;
+    command_line[out++] = '"';
+    size_t slashes = 0U;
+    for (size_t i = 0U; i <= length; i++) {
+        char ch = program[i];
+        if (ch == '\\') { slashes++; continue; }
+        if (ch == '"' || ch == '\0') {
+            size_t copies = slashes * 2U + (ch == '"' ? 1U : 0U);
+            for (size_t j = 0U; j < copies; j++) command_line[out++] = '\\';
+            slashes = 0U;
+            if (ch == '"') { command_line[out++] = '"'; continue; }
+            break;
+        }
+        for (size_t j = 0U; j < slashes; j++) command_line[out++] = '\\';
+        slashes = 0U;
+        command_line[out++] = ch;
+    }
+    command_line[out++] = '"';
+    command_line[out] = '\0';
+    STARTUPINFOA startup;
+    PROCESS_INFORMATION process;
+    memset(&startup, 0, sizeof(startup));
+    memset(&process, 0, sizeof(process));
+    startup.cb = sizeof(startup);
+    BOOL created = CreateProcessA(program, command_line, NULL, NULL, FALSE, 0U,
+                                   NULL, NULL, &startup, &process);
+    free(command_line);
+    if (!created) return -1;
+    DWORD wait_result = WaitForSingleObject(process.hProcess, INFINITE);
+    DWORD exit_code = 0U;
+    BOOL got_code = wait_result == WAIT_OBJECT_0 &&
+                    GetExitCodeProcess(process.hProcess, &exit_code);
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    return got_code ? (int64_t)exit_code : -1;
+#else
+    pid_t child = (pid_t)0;
+    char *const arguments[] = {(char *)program, NULL};
+    int spawn_error = posix_spawnp(&child, program, NULL, NULL, arguments, environ);
+    if (spawn_error != 0) return -1;
+    int status = 0;
+    pid_t waited;
+    do { waited = waitpid(child, &status, 0); }
+    while (waited < 0 && errno == EINTR);
+    if (waited != child) return -1;
+    if (WIFEXITED(status)) return (int64_t)WEXITSTATUS(status);
+    if (WIFSIGNALED(status)) return (int64_t)(128 + WTERMSIG(status));
+    return -1;
+#endif
+}
+
+/* std.process.shell intentionally delegates parsing to the platform shell. */
+static int64_t yl_process_shell(const char *command) {
+    if (!command) return -1;
+    int status = system(command);
+#ifdef _WIN32
+    return status < 0 ? -1 : (int64_t)status;
+#else
+    if (status < 0) return -1;
+    if (WIFEXITED(status)) return (int64_t)WEXITSTATUS(status);
+    if (WIFSIGNALED(status)) return (int64_t)(128 + WTERMSIG(status));
+    return -1;
+#endif
+}
+
 static bool yl_path_separator(char ch) {
     return ch == '/' || ch == '\\';
 }
