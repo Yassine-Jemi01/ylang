@@ -38,6 +38,34 @@ EOF
 printf '16\n' | ./build/terminal-prompt-compatibility > build/terminal-prompt-compatibility.out
 [ "$(cat build/terminal-prompt-compatibility.out)" = "$(printf 'Age: 16')" ]
 
+# Typed input aliases use the same validated readers and optional prompt path.
+cat > build/input-api.yl <<'EOF'
+fn int main() {
+    let age: int = input.int();
+    let score: float = input.float("Score: ");
+    let name: owned_string = input.string();
+    let confirmed: bool = input.bool("Continue? ");
+    print(age, score, name, confirmed);
+    return 0;
+}
+EOF
+./build/ylang check build/input-api.yl >/dev/null
+./build/ylang build build/input-api.yl -o build/input-api >/dev/null
+printf '16\\n12.5\\nYassine\\nyes\\n' | ./build/input-api > build/input-api.out
+[ "$(cat build/input-api.out)" = "$(printf '16 Score: Yassine true')" ]
+
+cat > build/input-too-many-prompts.yl <<'EOF'
+fn int main() {
+    input.int("Age: ", "Extra");
+    return 0;
+}
+EOF
+if ./build/ylang check build/input-too-many-prompts.yl > build/input-too-many-prompts.out 2>&1; then
+    echo "FAIL: input.int accepted more than one prompt" >&2
+    exit 1
+fi
+grep -Fq "input.int accepts zero arguments or one optional prompt" build/input-too-many-prompts.out
+
 cat > build/terminal-too-many-prompts.yl <<'EOF'
 fn int main() {
     terminal.read_int("Age: ", "Extra");
