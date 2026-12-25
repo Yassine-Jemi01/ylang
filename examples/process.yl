@@ -5,7 +5,7 @@ fn int main() {
     print(git_status);
 
     // Use shell only when shell syntax is explicitly required.
-    let int shell_status = process.shell("printf 'hello\\n'");
+    let int shell_status = process.shell("echo hello");
     print(shell_status);
     return 0;
 }
