@@ -123,6 +123,8 @@ Unit enums can also be handled with exhaustive `match`; every declared variant m
 
 ## Arrays and user-defined data
 
+For a detailed guide to declaration, indexing, mutation, bounds checks, and the difference from owned dynamic arrays, continue to [Fixed-Size Arrays](fixed-size-arrays.md).
+
 Fixed-size arrays use the element-type-before-name syntax and infer their length from the initializer:
 
 ```ylang
