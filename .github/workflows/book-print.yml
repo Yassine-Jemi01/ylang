@@ -1,0 +1,39 @@
+name: Book print browser regression
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'tools/build_docs_book.py'
+      - 'tools/build_website.py'
+      - 'tests/book_print_browser.cjs'
+      - '.github/workflows/book-print.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install mdBook
+        run: cargo install mdbook --version 0.4.52 --locked
+      - name: Build homepage
+        working-directory: website-app
+        run: npm ci && npm run build
+      - name: Build both books
+        run: python3 tools/build_website.py site-dist
+      - name: Install Chromium
+        run: |
+          npm install --prefix /tmp/book-test playwright pdf-lib
+          /tmp/book-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify print dialog and PDF output
+        env:
+          NODE_PATH: /tmp/book-test/node_modules
+        run: |
+          python3 -m http.server 4173 --directory site-dist > /tmp/book-http.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4173/learn/ >/dev/null && break; sleep 1; done
+          node tests/book_print_browser.cjs

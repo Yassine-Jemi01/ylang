@@ -170,6 +170,13 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!('IntersectionObserver' in window)) return;
 
+    if (window.matchMedia('print').matches || /(?:^|\/)print\.html$/.test(window.location.pathname)) return;
+    window.addEventListener('beforeprint', () => {
+      document.documentElement.classList.remove('ylang-scroll-ready');
+      document.querySelectorAll('.ylang-scroll-reveal').forEach((block) => {
+        block.classList.add('is-visible');
+      });
+    });
     const main = document.querySelector('.content main');
     if (!main) return;
     const blocks = Array.from(main.children);
@@ -190,6 +197,30 @@
     });
   }
 
+  function setupBookPrint() {
+    const printPage = /(?:^|\/)print\.html$/.test(window.location.pathname);
+    if (!printPage) {
+      const icon = document.querySelector('#print-button');
+      const link = icon && icon.closest('a[href]') || document.querySelector('a[href$="print.html"]');
+      if (link) {
+        const target = new URL(link.getAttribute('href'), window.location.href);
+        link.href = target.href;
+      }
+      return;
+    }
+    const main = document.querySelector('.content main');
+    if (!main) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ylang-print-action';
+    button.textContent = relativeBookPath().startsWith('ar/') ? 'طباعة / حفظ PDF' : 'Print / Save PDF';
+    button.addEventListener('click', () => window.print());
+    main.before(button);
+    // mdBook already invokes window.print() on its generated print page.
+    // Do not schedule a second automatic dialog; the explicit button is a retry.
+
+  }
+
   function initialize() {
     addSharedTheme();
     setBookLanguage();
@@ -197,6 +228,7 @@
     addHomeLink();
     addLanguageSwitcher();
     setupBookScrollReveal();
+    setupBookPrint();
   }
 
   if (document.readyState === 'loading') {
