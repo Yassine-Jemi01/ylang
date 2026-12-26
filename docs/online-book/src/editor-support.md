@@ -34,8 +34,10 @@ The official VS Code extension provides:
   file. Unsaved editor contents are checked without overwriting the source.
 - Short inline diagnostic messages with the compiler's full explanation and
   repair hint available in diagnostic details.
-- Autocomplete and signature help for the built-in `io.*` and `terminal.*`
-  APIs, including the optional prompt on terminal input functions.
+- Autocomplete and signature help for the built-in `io.*`, `terminal.*`,
+  `input.*`, and `fs.*` APIs. This includes all seven filesystem operations
+  (`list_dir`, `create_dir`, `move_path`, `rename`, `remove`, `is_file`, and
+  `is_dir`), typed input helpers, and optional terminal prompts.
 - Commands to check the current file, show the YLang output channel, and start
   the supported terminal debugger workflow.
 - A default Code Runner executor for `.yl` files when the Code Runner extension

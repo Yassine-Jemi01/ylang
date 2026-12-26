@@ -15,7 +15,7 @@ The current documentation covers namespaces such as:
 - `path` for path-related checks.
 - `image` for supported image-related operations.
 - `json` for parsing, validation, typed field access, escaping, and formatting. YLang 2.4.0 includes immutable raw-text builders; see [JSON support](reference/JSON.md).
-- `fs` for convenient text-file helpers layered over `io`, including owned reads and atomic writes.
+- `fs` for text-file helpers layered over `io`, owned reads, atomic writes, and the 2.4.0.1 directory listing, creation, move/rename, removal, and type-inspection APIs.
 - `env.get(name)` for reading a process environment variable without launching a shell.
 - `process` for direct synchronous program execution, stdout capture, and explicit shell invocation; see [Process Execution](process.md).
 - `http` for optional synchronous requests and bounded pull-based streaming through libcurl; see [HTTP and API Requests](reference/HTTP.md) and [HTTP Streaming](reference/HTTP-STREAMING.md).
@@ -129,10 +129,10 @@ The shipped source modules are resolved through `std.<module>` imports. The modu
 | --- | --- |
 | `std.math` | `sqrt`, trigonometry, exponentials/logarithms, rounding, `pow`, `atan2`, `min`, `max`, `hypot`, `clamp` |
 | `std.random` | `integer`, `decimal`, `boolean`, `seed` |
-| `std.string` | `length`, `own`, `contains`, prefix/suffix checks, `concat`, `replace`, case conversion, `parse_int`, `is_int` |
+| `std.string` | `length`, `own`, `contains`, prefix/suffix checks, `concat`, `replace`, case conversion, `parse_int`, `is_int`, `line_count`, `line_at` |
 | `std.io` | line/file reads, owned reads, try-read, writes, atomic writes, existence and last-error access |
 | `std.path` | `exists`, `basename`, `extension` |
-| `std.fs` | text-file convenience functions, owned reads, atomic writes |
+| `std.fs` | text-file helpers, owned reads, atomic writes, directory listing/creation, move/rename, removal, file/directory inspection |
 | `std.json` | parse/validate/stringify/pretty, immutable object/array builders, set/remove/push, typed getters and array access |
 | `std.http` | GET/POST/request helpers, async task request, status, response headers, error access; see the HTTP references for task/stream APIs |
 | `std.env` | `get` |
@@ -180,4 +180,4 @@ The listing format cannot unambiguously represent filenames containing newline c
 - `string.line_count(value)` counts newline-delimited lines. Empty text has zero lines, and a trailing newline does not add an extra final line.
 - `string.line_at(value, index)` returns an owned line by zero-based index and preserves CR bytes before LF (including CRLF input). Out-of-range indexes return an empty owned string.
 
-These helpers make the newline-delimited result from `fs.list_dir` practical to iterate without requiring a generic string array.
+These helpers make the newline-delimited result from `fs.list_dir` practical to iterate without requiring a generic string array. For the full walkthrough of all seven filesystem operations and a complete directory workflow, continue to [Filesystem Work](filesystem.md).

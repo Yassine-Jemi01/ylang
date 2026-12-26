@@ -38,7 +38,7 @@ The release includes the following implemented feature families. Each has a deli
 
 - **Types and expressions:** `int`, `float`, `bool`, `char`, Unicode-scalar `chr`, `string`, `byte`, fixed-width `i8/i16/i32/i64/u8/u16/u32/u64`, explicit checked conversions, f-strings, Unicode escapes, short-circuit logic, bitwise operators and shifts.
 - **Control flow:** `if/else`, `loop()`, `while`, C-style `for`, `break`, `continue`, C-like `switch`, unit enums and exhaustive `match`.
-- **Aggregates:** fixed-size arrays, non-owning structs, owning structs with bounded `owned_string` fields, non-owning tuples, and the move-only C-backend Array<int> subset.
+- **Aggregates:** fixed-size arrays, non-owning structs, owning structs with bounded `owned_string` fields, non-owning tuples, and the move-only C-backend `Array<int>` subset.
 - **Memory:** `owned_string` move/cleanup, conservative lexical `&T` / `&mut T` borrowing, and typed raw `*T` / `*mut T` pointers whose dereference/write/offset operations require `unsafe`.
 - **Modules and native integration:** local and `std.*` imports, partial import-only C ABI FFI, explicit linker flags, and a source-level standard library.
 - **Runtime libraries:** math, random, strings, files, JSON, HTTP requests/tasks/streaming, binary I/O and buffers, terminal/ANSI/TUI, optional SDL2 GUI/Game2D, and optional SDL2_mixer Voice.
@@ -230,7 +230,7 @@ fn int main() {
 - Tuples can be passed to and returned from functions, stored in fixed-size arrays, and passed through fixed-size array parameters.
 - Element assignment is allowed only when the tuple is rooted in a named mutable binding. A tuple rooted in an immutable binding cannot be modified.
 - Tuple literals evaluate side-effecting elements from left to right, exactly once. Structural equality is supported when all elements are comparable: scalar values, strings, enums, raw pointers, or nested comparable tuples.
-- Ownership is deliberately bounded: tuples containing borrowed values or values with owned storage (including `owned_string` and Array<int>) are rejected before code generation. This avoids pretending aggregate move/drop glue exists. Use tuples only with non-owning elements; destructuring and aggregate ownership are not implemented.
+- Ownership is deliberately bounded: tuples containing borrowed values or values with owned storage (including `owned_string` and `Array<int>`) are rejected before code generation. This avoids pretending aggregate move/drop glue exists. Use tuples only with non-owning elements; destructuring and aggregate ownership are not implemented.
 - Tuples use the C backend and are not part of the stable 2.3 compatibility contract.
 
 ## 5. Literals and strings
@@ -322,7 +322,7 @@ fn int main() {
 
 ## Owned dynamic arrays — initial C-backend subset
 
-YLang 2.4.0 includes an initial owned Array<int> type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
+YLang 2.4.0 includes an initial owned `Array<int>` type. This is a deliberately narrow subset; it is not generic array support and does not replace the fixed-size array syntax above.
 
     fn Array<int> make_values() {
         mut values: Array<int> = array.new(2);
@@ -348,7 +348,7 @@ YLang 2.4.0 includes an initial owned Array<int> type. This is a deliberately na
 
 The current operations are:
 
-- array.new(initial_capacity) creates an empty Array<int>. Capacity must be between zero and 16,777,216; invalid capacity or initial allocation failure terminates with runtime status 70.
+- array.new(initial_capacity) creates an empty `Array<int>`. Capacity must be between zero and 16,777,216; invalid capacity or initial allocation failure terminates with runtime status 70.
 - array.push(owner, value) appends one int. It returns false if the maximum length is reached or growth allocation fails.
 - array.get(owner, index) returns an element. It accepts either an owning `Array<int>` binding or a named `&Array<int>` / `&mut Array<int>` parameter. Invalid handles and negative or out-of-range indices terminate with status 70.
 - array.set(owner, index, value) replaces an existing element and returns true; invalid handles or indices terminate with status 70.
@@ -356,7 +356,7 @@ The current operations are:
 - array.length(owner) returns the current element count and accepts the same owning or borrowed array forms as `array.get`.
 - array.free(owner) releases the array and consumes the named owner.
 
-Array<int> is supported by the C backend. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
+`Array<int>` is supported by the C backend. The runtime currently permits at most 64 simultaneously live arrays and at most 16,777,216 elements per array.
 
 Dynamic arrays are move-only. Do not copy an owner with an ordinary initializer, pass it by value from a named binding, or return a named binding directly. Use move(values) to transfer ownership into another binding, a function parameter, or a function return. A function parameter owns the received handle and releases it when the function exits unless ownership is moved onward. Local owners are released at lexical-scope exit; array.free releases early and makes the binding unavailable.
 
@@ -578,7 +578,7 @@ The documented 2.4 binary I/O facilities are synchronous and supported by the C 
  
 ## 12. Unsupported features and implementation limits
 
-The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, general-purpose borrowing beyond the bounded local lexical `&T` / `&mut T` subset, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. Fixed-size arrays support indexed access; the separate move-only dynamic Array<int> API uses named `array.*` operations and does not support indexing syntax. The tested C-backend raw-pointer subset supports typed `*T` / `*mut T` for scalar/fixed-width, enum, non-owning struct/tuple, string-view, handle, and nested-pointer targets. Address creation is limited to named places and struct/tuple fields; pointers to owned storage and dynamic arrays are rejected. Dereference, write, and pointer offset require explicit `unsafe`; the compiler provides no automatic lifetime, provenance, bounds, alignment, or alias analysis. See [MEMORY-MODEL.md](MEMORY-MODEL.md) and [OWNERSHIP-AND-BORROWING.md](OWNERSHIP-AND-BORROWING.md) for exact limits. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
+The following are not supported by the current language subset: classes, methods on structs, inheritance, payload enums, generic `Option<T>`/`Result<T, E>`, exception syntax (`try`/`catch`), generics, general-purpose borrowing beyond the bounded local lexical `&T` / `&mut T` subset, returning arrays, nested/const arrays, and a dedicated LLVM/native backend. Fixed-size arrays support indexed access; the separate move-only dynamic `Array<int>` API uses named `array.*` operations and does not support indexing syntax. The tested C-backend raw-pointer subset supports typed `*T` / `*mut T` for scalar/fixed-width, enum, non-owning struct/tuple, string-view, handle, and nested-pointer targets. Address creation is limited to named places and struct/tuple fields; pointers to owned storage and dynamic arrays are rejected. Dereference, write, and pointer offset require explicit `unsafe`; the compiler provides no automatic lifetime, provenance, bounds, alignment, or alias analysis. See [MEMORY-MODEL.md](MEMORY-MODEL.md) and [OWNERSHIP-AND-BORROWING.md](OWNERSHIP-AND-BORROWING.md) for exact limits. Typed structs and enums are documented as YLang 2.4 extensions in [the struct reference](STRUCTS.md) and [the enum reference](ENUMS.md); they remain outside the stable 2.3 core compatibility contract. `class`, `try`, and `catch` may be tokenized as reserved words but are not valid executable constructs.
 
 The compiler generates C, so native code inherits ordinary process privileges and is not sandboxed. Some formatted string values are stored until process exit; creating many such values in a long-running loop can increase memory consumption. YLang 2.4 includes a limited `owned_string` move/cleanup model and conservative lexical `&T` / `&mut T` reference checks, but does not provide general lifetime inference, non-lexical lifetimes, a complete borrow checker, or a garbage collector. Do not assume Rust-like memory-safety guarantees.
 

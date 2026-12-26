@@ -71,6 +71,8 @@ if (score >= 90) {
 
 Conditions must evaluate to `bool`. Use `&&` and `||` for short-circuit boolean operations, or their word aliases `and` and `or`.
 
+For a detailed explanation of boolean expressions, comparisons, and branch selection, continue to [Conditions and Boolean Logic](conditions.md).
+
 ## Loops
 
 YLang supports `while`, C-style `for`, and unconditional `loop()`:
@@ -98,6 +100,8 @@ Use `break` to leave the nearest loop or `switch`. Use `continue` to skip to the
 
 ## Switch and match
 
+For a full walkthrough of selector types, case labels, arm behavior, and the difference between `switch` and exhaustive `match`, continue to [Choosing Between Cases: switch and match](switch-and-match.md).
+
 Use `switch` for supported integer or unit-enum selectors. Each arm is independent and does not fall through automatically:
 
 ```ylang
@@ -119,6 +123,8 @@ Unit enums can also be handled with exhaustive `match`; every declared variant m
 
 ## Arrays and user-defined data
 
+For a detailed guide to declaration, indexing, mutation, bounds checks, and the difference from owned dynamic arrays, continue to [Fixed-Size Arrays](fixed-size-arrays.md).
+
 Fixed-size arrays use the element-type-before-name syntax and infer their length from the initializer:
 
 ```ylang
@@ -135,6 +141,7 @@ YLang 2.4.0 also includes structs, unit enums, tuples, `owned_string`, lexical r
 ## Continue learning
 
 - [Types and Explicit Conversions](types.md)
-- [Functions and Modules](modules.md)
+- [Functions: Defining, Calling, and Returning Values](functions.md)
+- [Modules and Imports](modules.md)
 - [Terminal Input and Output](terminal-input.md)
 - [Complete Language Specification](reference/language-spec.md)

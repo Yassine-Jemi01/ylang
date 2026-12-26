@@ -42,7 +42,7 @@ HTTP build requirement: install libcurl development files and `pkg-config` only 
 - YLanglings exercises, including ylanglings -v and ylanglings --version.
 - Debugger preflight checks with actionable GDB/LLDB guidance.
 - More precise parser diagnostics and CI validation that compiler diagnostic codes are represented in the public catalog.
-- VS Code, Vim, Neovim, and Zed editor support. The VS Code extension includes filesystem API completion and signature help.
+- VS Code 0.8.2, Vim, Neovim, and Zed editor support. The VS Code extension provides completion and signature help for I/O, terminal, typed-input, and all seven filesystem APIs.
 - Optional SDL2-based GUI, Game2D, and Voice runtimes; these require their documented native dependencies.
 
 See the [2.4.0.1 release](https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0.1), [maintenance changelog](docs/CHANGELOG-2.4.0.1.md), [2.4 language changelog](docs/CHANGELOG-2.4.0.md), and [platform support guide](docs/online-book/src/platform-support.md).

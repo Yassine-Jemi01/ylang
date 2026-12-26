@@ -8,8 +8,16 @@
 - [تثبيت YLang](getting-started.md)
 - [برنامجك الأول](hello-world.md)
 - [أساسيات اللغة](language-basics.md)
+- [الشروط والمنطق البولياني](conditions.md)
+- [الحلقات: تكرار التعليمات](loops.md)
+- [الاختيار بين الحالات: switch وmatch](switch-and-match.md)
+- [المصفوفات ثابتة الحجم: التعامل مع مجموعة من القيم](fixed-size-arrays.md)
+- [البُنى: تجميع البيانات المرتبطة](structs.md)
+- [التعدادات ذات الوحدات](enums.md)
+- [التعامل مع نظام الملفات وتقسيم الأسطر](filesystem.md)
 - [الأنواع والتحويلات](types.md)
-- [الدوال والوحدات](modules.md)
+- [الدوال: التعريف والاستدعاء وإرجاع القيم](functions.md)
+- [الوحدات والاستيراد](modules.md)
 - [مسار عمل المترجم](compiler-workflow.md)
 
 # المكتبة والأدوات
@@ -25,7 +33,6 @@
 - [أوامر المترجم](cli.md)
 - [دليل JSON](json.md)
 - [دليل HTTP](http.md)
-
 
 # المنصات والتشخيص
 - [دعم الأنظمة والمنصات](platform-support.md)

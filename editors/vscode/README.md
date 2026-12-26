@@ -40,7 +40,7 @@ From the repository root, run `bash install.sh` and choose your editor in the me
 
 ## Configure the compiler path
 
-The extension searches the editor process `PATH` and common installation locations (`~/.local/bin`, `/usr/local/bin`, and Homebrew's `/opt/homebrew/bin`) when `ylang.compilerPath` is left as `ylang`. The unified installer installs the compiler at `/usr/local/bin/ylang`, which is discovered automatically even when VS Code was launched without the expected shell `PATH`. If you use a custom compiler location, set `ylang.compilerPath` to its absolute path in your editor settings. The extension also provides autocomplete and signature help for the built-in `io.*`, `terminal.*`, and `fs.*` APIs, including filesystem directory operations.
+The extension searches the editor process `PATH` and common installation locations (`~/.local/bin`, `/usr/local/bin`, and Homebrew's `/opt/homebrew/bin`) when `ylang.compilerPath` is left as `ylang`. The unified installer installs the compiler at `/usr/local/bin/ylang`, which is discovered automatically even when VS Code was launched without the expected shell `PATH`. If you use a custom compiler location, set `ylang.compilerPath` to its absolute path in your editor settings. The 0.8.2 extension also provides autocomplete and signature help for the built-in `io.*`, `terminal.*`, `input.*`, and `fs.*` APIs, including typed input and all seven filesystem directory operations.
 
 ## Debugging
 

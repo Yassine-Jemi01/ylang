@@ -13,12 +13,20 @@
 # Part II — Language Foundations
 
 - [Program Structure](language-basics.md)
+- [Conditions and Boolean Logic](conditions.md)
+- [Loops: Repeating Work](loops.md)
+- [Choosing Between Cases: switch and match](switch-and-match.md)
+- [Fixed-Size Arrays: Working with Groups of Values](fixed-size-arrays.md)
+- [Structs: Grouping Related Data](structs.md)
+- [Unit Enums: Representing a Fixed Set of Choices](enums.md)
+- [Filesystem Work: Directories and Line Iteration](filesystem.md)
 - [Types and Explicit Conversions](types.md)
-- [Functions and Modules](modules.md)
+- [Functions: Defining, Calling, and Returning Values](functions.md)
+- [Modules and Imports](modules.md)
 - [The Standard Library](standard-library.md)
 - [Terminal Input and Output](terminal-input.md)
 - [Process Execution (std.process)](process.md)
-- [Random Module](reference/random.md)
+- [Random Values: Understanding std.random](random.md)
 - [HTTP and API Requests](reference/HTTP.md)
 - [HTTP Streaming](reference/HTTP-STREAMING.md)
 - [JSON](reference/JSON.md)
@@ -35,6 +43,7 @@
 
 # Part IV — Language Reference
 
+- [Random API Reference](reference/random.md)
 - [Complete Language Specification](reference/language-spec.md)
 - [Module System](reference/MODULE-SYSTEM-SPEC.md)
 - [Structs](reference/STRUCTS.md)

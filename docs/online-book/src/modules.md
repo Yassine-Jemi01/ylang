@@ -1,21 +1,6 @@
-# Functions and Modules
+# Modules and Imports
 
-Functions divide a program into named operations. Imports let one source file use declarations from another `.yl` file. The examples here use the recommended YLang 2.4.0 syntax.
-
-## Function declarations
-
-```ylang
-fn int answer() {
-    return 42;
-}
-
-fn int main() {
-    print(answer());
-    return 0;
-}
-```
-
-The general form is `fn ReturnType name(parameter: Type, ...)`. The return type comes before the function name; each parameter's type follows its name. Use `void` for a function with no return value.
+A module is a source file that groups related declarations. Modules let a program split functions and global declarations across multiple `.yl` files. This chapter explains how YLang 2.4.0.1 locates modules and makes their declarations available. Read [Functions](functions.md) first to learn how to define and call functions.
 
 ## Import a local module
 
