@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { PDFDocument } = require('pdf-lib');
 const assert = require('node:assert/strict');
 
 (async () => {
@@ -16,8 +17,10 @@ const assert = require('node:assert/strict');
       await link.click();
       await page.waitForURL('**/print.html');
       await page.waitForFunction(() => window.__printCalls >= 1);
+
       const headings = await page.locator('.content main h1').count();
       assert.ok(headings > 10, prefix + ' print page should include multiple chapters');
+
       await page.emulateMedia({ media: 'print' });
       const hidden = await page.locator('.content main .ylang-scroll-reveal').evaluateAll(
         nodes => nodes.filter(node => {
@@ -26,11 +29,17 @@ const assert = require('node:assert/strict');
         }).length
       );
       assert.equal(hidden, 0, prefix + ' hidden print blocks');
+
+      // The retry control is intentionally hidden on paper, so click it in screen mode.
+      await page.emulateMedia({ media: 'screen' });
       const before = await page.evaluate(() => window.__printCalls);
       await page.locator('.ylang-print-action').click();
       assert.equal(await page.evaluate(() => window.__printCalls), before + 1);
+
       const pdf = await page.pdf({ format: 'A4', printBackground: true });
       assert.ok(pdf.length > 10000, prefix + ' PDF is unexpectedly small');
+      const parsedPdf = await PDFDocument.load(pdf);
+      assert.ok(parsedPdf.getPageCount() > 5, prefix + ' PDF should contain multiple printed pages');
       await page.close();
     }
   } finally {
