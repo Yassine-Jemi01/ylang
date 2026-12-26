@@ -180,4 +180,4 @@ The listing format cannot unambiguously represent filenames containing newline c
 - `string.line_count(value)` counts newline-delimited lines. Empty text has zero lines, and a trailing newline does not add an extra final line.
 - `string.line_at(value, index)` returns an owned line by zero-based index and preserves CR bytes before LF (including CRLF input). Out-of-range indexes return an empty owned string.
 
-These helpers make the newline-delimited result from `fs.list_dir` practical to iterate without requiring a generic string array.
+These helpers make the newline-delimited result from `fs.list_dir` practical to iterate without requiring a generic string array. For the full walkthrough of all seven filesystem operations and a complete directory workflow, continue to [Filesystem Work](filesystem.md).
