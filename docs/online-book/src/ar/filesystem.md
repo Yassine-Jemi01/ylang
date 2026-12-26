@@ -9,6 +9,9 @@
 استخدم is_file وis_dir عندما يحتاج البرنامج إلى التمييز بين ملف عادي ومجلد:
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let bool file_found = fs.is_file("notes.txt");
     let bool directory_found = fs.is_dir("documents");
@@ -29,6 +32,9 @@ fn int main() {
 ## 2. أنشئ مستوى واحداً من المجلدات
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let bool created = fs.create_dir("build-output");
     if (created) {
@@ -47,6 +53,9 @@ fn int main() {
 ## 3. اعرض محتويات مجلد
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let owned_string entries = fs.list_dir(".");
     let int count = string.line_count(entries);
@@ -55,7 +64,7 @@ fn int main() {
 }
 ~~~
 
-تعيد fs.list_dir(path: string) -> owned_string أسماء العناصر مفصولة بمحارف السطر الجديد. تستبعد العنصرين الخاصين . و... العملية غير تكرارية؛ أي إنها تعرض المحتويات المباشرة فقط، ولا تعرض جميع العناصر الموجودة في المجلدات الفرعية.
+تعيد fs.list_dir(path: string) -> owned_string أسماء العناصر مفصولة بمحارف السطر الجديد. تستبعد العنصرين الخاصين بالمجلد الحالي والمجلد الأب. العملية غير تكرارية؛ أي إنها تعرض المحتويات المباشرة فقط، ولا تعرض جميع العناصر الموجودة في المجلدات الفرعية.
 
 سلوك مهم يجب معرفته:
 
@@ -76,6 +85,9 @@ fn int main() {
 السطر الفارغ الصحيح يعيد أيضاً نصاً فارغاً. استخدم line_count للتحقق من الفهرس قبل استدعاء line_at.
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let owned_string entries = fs.list_dir(".");
     let int count = string.line_count(entries);
@@ -105,6 +117,9 @@ fn int main() {
 فحص الوجهة ليس ضماناً ذرياً لمنع الاستبدال. فقد تنشئ عملية أخرى الوجهة بين الفحص وعملية النقل. لا تستخدم هذه الواجهة كمعاملة آمنة من التزامن.
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let bool moved = fs.move_path("draft.txt", "final.txt");
     if (!moved) {
@@ -125,6 +140,9 @@ fn int main() {
 هذه الدالة غير تكرارية عمداً. لا يمكن حذف مجلد يحتوي على عناصر باستخدامها. إذا احتاج برنامجك إلى التنظيف، فاعرض المحتويات واحذفها صراحةً، وانتبه كي لا تحذف بيانات لا يملكها برنامجك.
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let bool removed = fs.remove("temporary.txt");
     if (removed) {
@@ -141,6 +159,9 @@ fn int main() {
 ينشئ البرنامج التالي مجلداً جديداً، ويكتب ملفاً، ويعرض محتوياته، ويقرأ القائمة سطراً سطراً، ثم يحذف الملف والمجلد بعد أن يصبح فارغاً.
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     if (!fs.create_dir("ylang-fs-demo")) {
         print("create failed");
