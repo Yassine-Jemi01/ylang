@@ -1,11 +1,11 @@
 # The YLang Book
 
-**YLang 2.4 Mango (2.4.0)** is the stable release documented by this book.
+**YLang 2.4.0.1** is the latest maintenance release in the stable **YLang 2.4 Mango** line documented by this book.
 
 Welcome to the official learning guide and technical reference. This book covers the language syntax, compiler workflow, standard-library modules, developer tools, and the exact boundaries of the features shipped in 2.4.0.
 
 - **New to YLang?** Start with the [Introduction](introduction.md), [install the compiler](getting-started.md), and build [your first program](hello-world.md).
-- **Already using YLang?** Jump to the [complete language specification](reference/language-spec.md), [standard library](standard-library.md), or [2.4.0 release notes](reference/CHANGELOG-2.4.0.md).
+- **Already using YLang?** Jump to the [complete language specification](reference/language-spec.md), [standard library](standard-library.md), or [2.4.0.1 maintenance release notes](reference/CHANGELOG-2.4.0.1.md).
 - **Prefer Arabic?** Open the [Arabic edition](ar/index.html).
 
 ## YLang 2.4 syntax at a glance
@@ -72,7 +72,7 @@ The feature set is intentionally bounded:
 - GUI, Game2D, HTTP, and Voice may require optional native libraries. Their platform and device limitations are documented in their chapters.
 - YLang is not a sandbox and does not claim Rust-level memory safety.
 
-Read the [2.4.0 release notes](reference/CHANGELOG-2.4.0.md) and [release scope](reference/ROADMAP-2.4.0.md) for the shipped feature record. A design draft or aspirational roadmap is not proof that a feature is implemented.
+Read the [2.4.0.1 maintenance release notes](reference/CHANGELOG-2.4.0.1.md), [2.4.0 language release notes](reference/CHANGELOG-2.4.0.md), and [release scope](reference/ROADMAP-2.4.0.md) for the shipped feature record. A design draft or aspirational roadmap is not proof that a feature is implemented.
 
 ## Recommended learning path
 
