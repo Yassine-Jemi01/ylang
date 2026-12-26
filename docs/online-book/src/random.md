@@ -220,7 +220,7 @@ Imagine converting a decimal fraction into one of four equally sized buckets. Mu
 
 ```ylang
 let sample: float = random.decimal();
-let bucket: int = int(sample * 4.0);
+let bucket: int = to_int(sample * 4.0);
 ```
 
 For a valid `sample` in `[0.0, 1.0)`, the integer result is one of `0`, `1`, `2`, or `3`. It cannot become `4`.
