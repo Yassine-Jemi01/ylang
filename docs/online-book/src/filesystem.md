@@ -9,6 +9,9 @@ This chapter teaches the seven directory operations and the two string helpers t
 Use is_file and is_dir when the program needs to distinguish a regular file from a directory:
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let bool file_found = fs.is_file("notes.txt");
     let bool directory_found = fs.is_dir("documents");
@@ -29,6 +32,9 @@ Relative paths are interpreted from the process working directory. Do not assume
 ## 2. Create one directory level
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let bool created = fs.create_dir("build-output");
     if (created) {
@@ -47,6 +53,9 @@ It does not create missing parent directories recursively. Create parent levels 
 ## 3. List directory entries
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let owned_string entries = fs.list_dir(".");
     let int count = string.line_count(entries);
@@ -55,7 +64,7 @@ fn int main() {
 }
 ~~~
 
-fs.list_dir(path: string) -> owned_string returns entry names separated by newline characters. It excludes the special entries . and ... The operation is non-recursive: it lists the immediate contents, not every descendant.
+fs.list_dir(path: string) -> owned_string returns entry names separated by newline characters. It excludes the special current-directory and parent-directory entries. The operation is non-recursive: it lists the immediate contents, not every descendant.
 
 Important behavior:
 
@@ -76,6 +85,9 @@ The listing is one owned string, not a general array of strings. YLang 2.4.0.1 a
 A valid blank line also produces an empty string. Use line_count to validate an index before calling line_at.
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let owned_string entries = fs.list_dir(".");
     let int count = string.line_count(entries);
@@ -105,6 +117,9 @@ Both move or rename a file or directory and return true on success. They refuse 
 The destination check is not an atomic no-replace guarantee. Another process could create the destination between the check and the move. Do not use this API as a concurrency-safe transaction.
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let bool moved = fs.move_path("draft.txt", "final.txt");
     if (!moved) {
@@ -125,6 +140,9 @@ fs.remove(path: string) -> bool removes a file or an empty directory. It returns
 It is deliberately not recursive. A directory containing entries cannot be removed by this function. List and remove the contents explicitly if your application needs cleanup, and be careful not to delete data the program does not own.
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     let bool removed = fs.remove("temporary.txt");
     if (removed) {
@@ -141,6 +159,9 @@ fn int main() {
 The following program creates a fresh directory, writes a file, lists its entries, reads the listing one line at a time, then removes the file and the now-empty directory.
 
 ~~~ylang
+import std.fs;
+import std.string;
+
 fn int main() {
     if (!fs.create_dir("ylang-fs-demo")) {
         print("create failed");
