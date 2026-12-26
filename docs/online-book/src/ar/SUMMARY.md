@@ -11,9 +11,11 @@
 - [الأنواع والتحويلات](types.md)
 - [الدوال والوحدات](modules.md)
 - [مسار عمل المترجم](compiler-workflow.md)
+- [التدرب باستخدام YLanglings](ylanglings.md)
 
 # المكتبة والأدوات
 - [المكتبة القياسية](standard-library.md)
+- [الأعداد العشوائية](random.md)
 - [تشغيل العمليات (std.process)](process.md)
 - [الإدخال والإخراج من الطرفية](terminal-input.md)
 - [الإدخال والإخراج الثنائي](binary-io.md)
@@ -28,6 +30,7 @@
 
 # المنصات والتشخيص
 - [دعم الأنظمة والمنصات](platform-support.md)
+- [دعم المحررات](editor-support.md)
 - [إعداد Windows](windows.md)
 - [التشخيص وأكواد الأخطاء](diagnostics.md)
 - [نموذج الأمان](security.md)
@@ -36,7 +39,6 @@
 
 تتوفر المراجع التالية بالنص الإنجليزي الأصلي حتى تكتمل ترجمتها. لا يُقدَّم النص الإنجليزي على أنه ترجمة عربية.
 
-- [Random Module — English](../reference/random.md)
 - [HTTP and API Requests — English](../reference/HTTP.md)
 - [HTTP Streaming — English](../reference/HTTP-STREAMING.md)
 - [JSON — English](../reference/JSON.md)
