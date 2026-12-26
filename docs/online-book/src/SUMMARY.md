@@ -73,6 +73,10 @@
 
 # Part VI — Platform and Release Guides
 
+- [YLang 2.4.0.1 Final Release Checklist](reference/RELEASE-CHECKLIST-2.4.0.1.md)
+- [YLang 2.4.0.1 Maintenance Scope](reference/ROADMAP-2.4.0.1.md)
+- [YLang 2.4.0.1 Release Notes](reference/CHANGELOG-2.4.0.1.md)
+
 - [Windows Setup](reference/WINDOWS.md)
 - [YSPM Linux Packages](reference/YSPM.md)
 - [Game2D Library Reference](reference/GAME2D.md)
