@@ -2,7 +2,7 @@
 
 **YLang 2.4.0.1** is the latest maintenance release in the stable **YLang 2.4 Mango** line documented by this book.
 
-Welcome to the official learning guide and technical reference. This book covers the language syntax, compiler workflow, standard-library modules, developer tools, and the exact boundaries of the features shipped in 2.4.0. The 2.4.0.1 release and its post-merge documentation checks are complete.
+Welcome to the official learning guide and technical reference. This book covers the language syntax, compiler workflow, standard-library modules, developer tools, and the exact boundaries of the features shipped in 2.4.0. The 2.4.0.1 compiler release is published; this book documents the stable 2.4.0 language and its maintenance update.
 
 - **New to YLang?** Start with the [Introduction](introduction.md), [install the compiler](getting-started.md), and build [your first program](hello-world.md).
 - **Already using YLang?** Jump to the [complete language specification](reference/language-spec.md), [standard library](standard-library.md), or [2.4.0.1 maintenance release notes](reference/CHANGELOG-2.4.0.1.md).
