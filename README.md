@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/website-app/public/ylang-icon.svg" alt="YLang" width="240">
+  <img src="https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/website-app/public/ylang-icon.svg" alt="YLang" width="220">
 </p>
 
-<p align="center"><strong>A small, compiled programming language for native applications.</strong></p>
+<p align="center"><strong>A small, statically typed language for native applications.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Yassine-Jemi01/ylang/actions">CI</a> ·
@@ -12,26 +12,37 @@
   <a href="https://github.com/Yassine-Jemi01/ylang">Source</a>
 </p>
 
-YLang is a statically typed, compiled programming language written in C17. It compiles `.yl` source files to C, then uses GCC or Clang to produce native executables. The project focuses on readable syntax, explicit types, predictable behavior, useful compiler diagnostics, and a practical standard library.
+YLang is a compiled programming language with explicit types, readable syntax, ownership-aware values, and a practical standard library. The compiler is written in C17 and currently translates .yl source files to C, then uses GCC or Clang to produce native executables.
 
-## YLang 2.4 Mango
+## Current release: YLang 2.4.0.1 Mango
 
-**YLang 2.4.0.1 is the latest maintenance release in the stable YLang 2.4 Mango line.** It expands the language and compiler while keeping the C17 backend and GCC/Clang toolchain as the supported native compilation path.
+**2.4.0.1 is the latest maintenance release in the stable 2.4 Mango series.** It keeps the 2.4 language baseline and C backend while improving the standard library, developer tools, diagnostics, and platform reliability.
 
-The release includes:
+### Language and compiler
 
-- Return-type-first `fn` declarations, explicit mutability, and fixed-width signed and unsigned integer types.
-- Structs, unit enums, exhaustive `match`, integer `switch`, tuples, and bounded arrays.
-- Explicit ownership and move checks, a conservative local lexical borrowing subset, and typed raw pointers that require `unsafe` operations.
-- A partial C ABI import path for supported C declarations and compatible libraries.
-- Standard-library modules for strings, files, JSON, HTTP, binary I/O, terminal UI, random values, and more.
-- Optional SDL2-based GUI, Game2D, and Voice runtimes.
-- VS Code, Vim, Neovim, and Zed editor integrations, plus YLanglings learning exercises.
-- Native build and test workflows for Linux, macOS, Windows UCRT64, and the tested FreeBSD compiler/runtime surface, with platform-specific limitations documented.
+- Return-type-first function declarations, explicit let/mut, fixed-width integer types, and checked conversions.
+- Structs, unit enums, exhaustive match, integer switch, tuples, and bounded owned arrays.
+- Explicit ownership and move checking, a conservative lexical borrowing subset, and typed raw pointers with unsafe operations.
+- A partial, import-only C ABI path for supported declarations and compatible native libraries.
+- Compiler commands for checking, building, debugging, emitting C, and applying a narrow set of safe fixes.
 
-Some language and runtime features are deliberately limited subsets. In particular, YLang does not provide a complete borrow checker, general-purpose generics, traits, a complete lifetime system, or full platform parity. Optional runtimes may require platform-specific dependencies.
+### Standard library additions
 
-See the [2.4.0.1 maintenance release notes](https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0.1), [2.4 language roadmap](docs/ROADMAP-2.4.0.md), and [2.4.0 language changelog](docs/CHANGELOG-2.4.0.md) for the exact supported scope and known limitations.
+- std.fs: directory listing, directory creation, moving/renaming and removing paths, and file/directory inspection.
+- std.string: zero-based line counting and line extraction for newline-delimited text.
+- std.process: synchronous direct executable launch, stdout capture, and explicitly opt-in shell execution. The initial API accepts no extra arguments; captured output is capped at 64 MiB.
+- input.int(), input.float(), input.string(), and input.bool() for typed terminal input with optional prompts.
+- Existing modules cover strings, JSON, HTTP, binary I/O, terminal/TUI, random values, and other common tasks.
+
+### Developer experience
+
+- YLanglings exercises, including ylanglings -v and ylanglings --version.
+- Debugger preflight checks with actionable GDB/LLDB guidance.
+- More precise parser diagnostics and CI validation that compiler diagnostic codes are represented in the public catalog.
+- VS Code, Vim, Neovim, and Zed editor support. The VS Code extension includes filesystem API completion and signature help.
+- Optional SDL2-based GUI, Game2D, and Voice runtimes; these require their documented native dependencies.
+
+See the [2.4.0.1 release](https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0.1), [maintenance changelog](docs/CHANGELOG-2.4.0.1.md), [2.4 language changelog](docs/CHANGELOG-2.4.0.md), and [platform support guide](docs/online-book/src/platform-support.md).
 
 ## Example
 
@@ -61,9 +72,7 @@ make
 make test
 ```
 
-The compiler is created at `build/ylang`.
-
-Compile and run a program:
+The compiler is created at build/ylang. Check and build a program:
 
 ```sh
 ./build/ylang check hello.yl
@@ -71,41 +80,41 @@ Compile and run a program:
 ./hello
 ```
 
-On macOS, use Homebrew GNU Make (`gmake`) instead of the system BSD Make.
+Useful CLI commands include ylang help, ylang version, ylang emit-c FILE.yl, and ylang debug FILE.yl. On macOS, use Homebrew GNU Make (gmake) instead of the system BSD Make.
 
 ## Install
 
-The Bash installer supports **Linux and macOS**. It detects installed editor command-line tools and lets you choose VS Code, VSCodium/Code - OSS, Vim, Neovim, or all detected editors. On Linux it configures existing local users and prepares Vim/Neovim support for new accounts through `/etc/skel`. On macOS it configures the current user.
+The Bash installer supports **Linux and macOS**. It detects installed editor command-line tools and can configure VS Code, VSCodium/Code - OSS, Vim, and Neovim.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
 ```
 
-On Linux, the shared installation uses `/usr/local` and requires sudo. On macOS, the installer uses the Homebrew prefix (for example, `/opt/homebrew` on Apple Silicon) and GNU Make; it only requests elevated permissions if that prefix is not writable. Install the Xcode Command Line Tools, Homebrew, and Node.js/npm first if you want the VS Code extension installed.
+On Linux, the shared installation uses /usr/local and requires sudo. On macOS, it uses the Homebrew prefix and GNU Make. See the [installation guide](docs/INSTALL.md) for prerequisites and custom prefixes.
 
-See the [installation guide](docs/INSTALL.md) for prerequisites, custom prefixes, and platform details.
+**Platform note:** Windows native compiler/runtime checks target 64-bit MSYS2 UCRT64; the Bash installer does not currently provide Windows installation. FreeBSD has tested native compiler/runtime coverage, but that does not imply a packaged installer or full feature parity. See the [platform support guide](docs/online-book/src/platform-support.md) before choosing a target.
 
 ## Tools
 
-- **[YSPM](https://github.com/Yassine-Jemi01/yspm)** — native Linux system package manager. YLang 2.4.0.1 is also published as a Linux x86-64 `.yspkg` package for compatible YSPM systems; see the [packaging guide](docs/YSPM.md).
-- **[YLanglings](tools/ylanglings/README.md)** — compiler-backed exercises for learning YLang. Install with `make install-ylanglings PREFIX="$HOME/.local"`.
-- **[Standard library](stdlib/)** — source modules shipped with the compiler.
-- **[Editor support](editors/)** — integrations and setup instructions for VS Code, Vim, Neovim, and Zed.
+- **[YSPM](https://github.com/Yassine-Jemi01/yspm)** — YLang's native Linux package manager. A Linux x86-64 .yspkg for YLang 2.4.0.1 is available for compatible YSPM systems; see [packaging](docs/YSPM.md).
+- **[YLanglings](tools/ylanglings/README.md)** — compiler-backed exercises for learning and practicing YLang. Install with make install-ylanglings PREFIX="$HOME/.local".
+- **[Standard library](stdlib/)** — modules shipped with the compiler.
+- **[Editor integrations](editors/)** — setup and support for VS Code, Vim, Neovim, and Zed.
 
 ## Documentation
 
 - [Getting started and language book](https://yassine-jemi01.github.io/ylang/learn/)
-- [Language reference](docs/language-spec.md)
+- [Language specification](docs/language-spec.md)
 - [CLI reference](docs/CLI.md)
 - [Platform support](docs/online-book/src/platform-support.md)
 - [Security model](docs/SECURITY.md)
-- [YSPM packaging](docs/YSPM.md)
+- [YSPM packaging guide](docs/YSPM.md)
 
-## Project status
+## Project status and scope
 
-YLang 2.4.0.1 is the latest maintenance release in the stable 2.4 Mango series. The C17 backend with GCC or Clang is the supported code-generation path. CI passes on Linux, macOS, Windows UCRT64, and the tested FreeBSD native compiler/runtime surface; this does not imply complete feature parity or identical packaging on every OS. The release documentation defines the supported feature subsets and platform-specific limitations; experimental or deferred capabilities should not be assumed to work beyond those documented boundaries.
+The supported code-generation path in 2.4 is **C17 → GCC/Clang**. LLVM, a self-hosted compiler, general-purpose generics, traits, a complete borrow checker/lifetime system, async process handles, and broader FFI are not part of this release. Ownership and borrowing checks are useful but deliberately limited; YLang does not claim Rust-level memory safety and is not a security sandbox.
 
-YLang does not claim Rust-level memory safety and is not a security sandbox. Programs run with the permissions of the user who launches them.
+The project targets a practical, portable language with clearly documented feature and platform boundaries. Experimental or deferred work should not be treated as supported until it is documented and covered by the release checks.
 
 ## License
 
