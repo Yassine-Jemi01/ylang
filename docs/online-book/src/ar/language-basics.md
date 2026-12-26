@@ -59,6 +59,9 @@ fn void greet(name: string) {
 
 ## الشروط
 
+لشرح تفصيلي للتعبيرات المنطقية والمقارنات واختيار الفروع، تابع إلى [الشروط والمنطق البولياني](conditions.md).
+
+
 ```ylang
 if (score >= 90) {
     print("Excellent");
