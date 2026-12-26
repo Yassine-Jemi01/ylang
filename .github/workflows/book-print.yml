@@ -28,7 +28,7 @@ jobs:
         run: python3 tools/build_website.py site-dist
       - name: Install Chromium
         run: |
-          npm install --prefix /tmp/book-test playwright
+          npm install --prefix /tmp/book-test playwright pdf-lib
           /tmp/book-test/node_modules/.bin/playwright install --with-deps chromium
       - name: Verify print dialog and PDF output
         env:
