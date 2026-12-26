@@ -95,7 +95,7 @@ Standard-library chapters are being expanded function by function. Each public A
 7. [Fixed-size arrays](fixed-size-arrays.md), [structs](structs.md), and [unit enums](enums.md) — model collections and domain data.
 8. [Functions](functions.md) — define, call, and return values from reusable operations.
 9. [Modules and imports](modules.md) — organize code across source files.
-10. [The standard library](standard-library.md) — explore the shipped APIs.
+10. [The standard library](standard-library.md) and [filesystem operations](filesystem.md) — explore APIs and directory workflows.
 11. Continue to [GUI and Game2D](gui-game2d.md), [platform support](platform-support.md), and the [language reference](reference/language-spec.md).
 
 ## Reference map
