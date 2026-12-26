@@ -72,6 +72,8 @@ In PowerShell, use:
 
 The compiler can validate GUI calls without SDL2 or libcurl, but GUI builds require SDL2 development files and pkg-config. Programs using the documented HTTP namespace additionally require the UCRT64 libcurl package and pkg-config; see [HTTP and API Requests](HTTP.md). The UCRT64 package command above installs both.
 
+The Windows CI job also verifies the YLang 2.4 syntax/mutability surface, portable standard input, native `std.process`, HTTP task/redirect behavior, TUI console restoration, YLanglings lifecycle/curriculum, and optional SDL2 GUI/Voice builds. These are focused UCRT64 smoke tests, not a claim that every POSIX test or optional device path is supported.
+
 The initial GUI runtime supports one active window, event polling, keyboard/mouse state, timing, background clearing, and filled rectangles. Game2D is intended for simple 2D prototypes and examples. Sprites, audio, in-window text rendering, scene management, and a full physics engine are not part of this milestone.
 
 ## Current limitations
