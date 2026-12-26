@@ -311,6 +311,7 @@ def main() -> int:
             if language not in source:
                 fail(f"{page_name} is missing its {language} homepage alternate declaration")
 
+    check_book_print_assets(root)
     nav_source = (root / "learn" / "theme" / "ylang-nav.js").read_text(encoding="utf-8")
     if "const ARABIC_HOME_URL = HOME_URL + 'ar/';" not in nav_source:
         fail("Arabic book home link does not define the Arabic homepage")
@@ -486,3 +487,12 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+# Print regression: viewport reveal must never hide unvisited book content.
+def check_book_print_assets(root: Path) -> None:
+    css = (root / "learn/theme/ylang-book.css").read_text(encoding="utf-8")
+    js = (root / "learn/theme/ylang-nav.js").read_text(encoding="utf-8")
+    if "@media print" not in css or "opacity: 1 !important" not in css or "transform: none !important" not in css:
+        fail("book print CSS must force all scroll-reveal content visible")
+    if "beforeprint" not in js or "print\\.html" not in js:
+        fail("book print script must bypass scroll reveal for print")
