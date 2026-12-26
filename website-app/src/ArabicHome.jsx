@@ -86,10 +86,10 @@ function Header() {
 
 function HeroPreview() {
   const source = [
-    'function main() -> int {',
-    '    let int answer = 40 + 2;',
-    '    print("Hello, YLang");',
-    '    print(answer);',
+    'fn int main() {',
+    '    let start: int = 40;',
+    '    mut answer: int = start + 2;',
+    '    print("Hello from YLang:", answer);',
     '    return 0;',
     '}'
   ].join('\n');
@@ -108,9 +108,9 @@ function HeroPreview() {
         <pre className="preview-code"><code>{source}</code></pre>
         <div className="preview-terminal">
           <div className="preview-terminal-heading"><span><i /> TERMINAL</span><span>EXAMPLE OUTPUT</span></div>
-          <pre><code><span className="preview-prompt">$</span> ylang build hello.yl -o hello{'\n'}<span className="preview-success">✓</span> Compiled to native executable{'\n'}<span className="preview-prompt">$</span> ./hello{'\n'}Hello, YLang{'\n'}42</code></pre>
+          <pre><code><span className="preview-prompt">$</span> ylang build hello.yl -o hello{'\n'}<span className="preview-success">✓</span> Compiled to native executable{'\n'}<span className="preview-prompt">$</span> ./hello{'\n'}Hello from YLang: 42</code></pre>
         </div>
-        <div className="preview-window-foot"><span><i /> C BACKEND</span><span>GCC / CLANG</span><span>NATIVE OUTPUT</span></div>
+        <div className="preview-window-foot"><span><i /> C17 BACKEND</span><span>GCC / CLANG</span><span>NATIVE OUTPUT</span></div>
       </section>
     </div>
   );
@@ -231,27 +231,7 @@ function ArabicHome() {
         </section>
         </ScrollReveal>
 
-        <ScrollReveal>
-        <section className="section preview-section" id="release">
-          <div className="container">
-            <div className="section-heading">
-              <p className="eyebrow"><span className="eyebrow-mark" /> 2.3 / إصدار سابق</p>
-              <h2>ما الذي قدمه الإصدار السابق 2.3.0؟</h2>
-              <p>يضم الإصدار ميزات موثقة، مع توضيح الحدود التجريبية لكل امتداد قبل استخدامه.</p>
-            </div>
-            <div className="feature-grid preview-grid arabic-release-grid">
-              <FeatureCard number="01" icon={<FiLayers />} title="طلبات HTTP وواجهات API" description="إرسال الطلبات مع الترويسات والأجسام ورموز الحالة وحدود واضحة للاستجابات." meta="EXPERIMENTAL · LIBCURL" />
-              <FeatureCard number="02" icon={<FiCode />} title="مهام HTTP غير المتزامنة" description="وضع الطلبات في قائمة انتظار ثم انتظار الاستجابة أو إلغاء المهمة." meta="ASYNC HTTP" />
-              <FeatureCard number="03" icon={<FiTerminal />} title="تصحيح الأخطاء" description="استخدام رموز التصحيح وربط أسطر المصدر مع GDB أو LLDB." meta="GDB · LLDB" />
-            </div>
-            <div className="preview-links">
-              <a className="text-link" href="../learn/reference/HTTP.html">دليل HTTP والمهام غير المتزامنة <FiArrowUpRight aria-hidden="true" /></a>
-              <a className="text-link" href="../learn/reference/JSON.html">دليل JSON <FiArrowUpRight aria-hidden="true" /></a>
-              <a className="text-link" href="../learn/reference/DEBUGGER.html">دليل المصحح <FiArrowUpRight aria-hidden="true" /></a>
-            </div>
-          </div>
-        </section>
-        </ScrollReveal>
+
 
         <ScrollReveal>
         <section className="section install-section" id="install">
@@ -278,6 +258,9 @@ function ArabicHome() {
             <div className="next-grid">
               <a className="next-card" href="../learn/ar/start-here.html">
                 <span className="next-icon"><FiBookOpen /></span><h3>كتاب YLang</h3><p>مسار تعليمي عربي يبدأ من الصفر.</p><span className="next-link">ابدأ القراءة <FiArrowUpRight /></span>
+              </a>
+              <a className="next-card" href="../learn/ylanglings.html">
+                <span className="next-icon"><FiCode /></span><h3>YLanglings</h3><p>تدرّب على اللغة من خلال تمارين برمجية مركّزة.</p><span className="next-link">ابدأ التمارين <FiArrowUpRight /></span>
               </a>
               <a className="next-card" href="../docs-ar.html">
                 <span className="next-icon"><FiLayers /></span><h3>الوثائق العربية</h3><p>الأدلة والمراجع التقنية وملاحظات الإصدار.</p><span className="next-link">افتح الوثائق <FiArrowUpRight /></span>
