@@ -454,7 +454,8 @@ function InstallSection() {
 
 function NextSteps() {
   const items = [
-    { icon: <FiBookOpen />, title: 'The YLang Book', text: 'Tutorials, language reference, and examples.', href: BOOK, label: 'Start learning' },
+    { icon: <FiBookOpen />, title: 'The YLang Book', text: 'A guided path through the language, with deeper explanations and examples.', href: BOOK, label: 'Start learning' },
+    { icon: <FiCode />, title: 'YLanglings', text: 'Practice YLang through focused programming exercises.', href: `${SITE}learn/ylanglings.html`, label: 'Solve exercises' },
     { icon: <FiLayers />, title: 'Documentation', text: 'Compiler, platform, library, and backend notes.', href: DOCS, label: 'Explore docs' },
     { icon: <FiGithub />, title: 'Source code', text: 'Read the compiler, tests, and active development.', href: REPO, label: 'View repository' }
   ];
