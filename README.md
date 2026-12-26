@@ -32,7 +32,10 @@ YLang is a compiled programming language with explicit types, readable syntax, o
 - std.string: zero-based line counting and line extraction for newline-delimited text.
 - std.process: synchronous direct executable launch, stdout capture, and explicitly opt-in shell execution. The initial API accepts no extra arguments; captured output is capped at 64 MiB.
 - input.int(), input.float(), input.string(), and input.bool() for typed terminal input with optional prompts.
-- Existing modules cover strings, JSON, HTTP, binary I/O, terminal/TUI, random values, and other common tasks.
+- std.http: synchronous GET/POST/custom requests, bounded async task handles (`request_async`/`await`), response status/headers/error inspection, and bounded pull-based streaming (including a binary-safe buffer API). The C backend uses libcurl; buffered responses are limited to 8 MiB, and streaming uses fixed-size per-stream buffers.
+- Other modules cover strings, JSON, binary I/O, terminal/TUI, random values, and other common tasks.
+
+HTTP build requirement: install libcurl development files and `pkg-config` only when building a program that calls `http.*`. The compiler and non-HTTP programs do not require libcurl, and `ylang check` can validate HTTP calls without linking the HTTP runtime. See the [HTTP and API Requests guide](docs/HTTP.md) for platform-specific packages, API contracts, timeouts, TLS behavior, and streaming limits.
 
 ### Developer experience
 
@@ -84,7 +87,7 @@ Useful CLI commands include ylang help, ylang version, ylang emit-c FILE.yl, and
 
 ## Install
 
-The Bash installer supports **Linux and macOS**. It detects installed editor command-line tools and can configure VS Code, VSCodium/Code - OSS, Vim, and Neovim.
+The Bash installer supports **Linux and macOS**. It detects installed editor command-line tools and can configure VS Code, VSCodium/Code - OSS, Vim, and Neovim. The `curl` command below is only used to download the installer script; YLang's HTTP standard-library API is a separate feature backed by libcurl.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yassine-Jemi01/ylang/main/install.sh | bash
