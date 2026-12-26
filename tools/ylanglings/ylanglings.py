@@ -134,9 +134,9 @@ def load_manifest():
             optional_count += 1
         else:
             core_count += 1
-    if core_count != 16 or optional_count != 11:
+    if core_count != 16 or optional_count != 12:
         raise SystemExit(
-            f"Invalid 2.4 exercise tracks: expected 16 core and 11 optional, "
+            f"Invalid 2.4 exercise tracks: expected 16 core and 12 optional, "
             f"found {core_count} core and {optional_count} optional."
         )
     return manifest
