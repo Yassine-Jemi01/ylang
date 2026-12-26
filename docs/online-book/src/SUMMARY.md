@@ -14,7 +14,8 @@
 
 - [Program Structure](language-basics.md)
 - [Types and Explicit Conversions](types.md)
-- [Functions and Modules](modules.md)
+- [Functions: Defining, Calling, and Returning Values](functions.md)
+- [Modules and Imports](modules.md)
 - [The Standard Library](standard-library.md)
 - [Terminal Input and Output](terminal-input.md)
 - [Process Execution (std.process)](process.md)
