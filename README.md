@@ -16,7 +16,7 @@ YLang is a statically typed, compiled programming language written in C17. It co
 
 ## YLang 2.4 Mango
 
-**YLang 2.4 Mango (2.4.0) is the latest stable release.** It expands the language and compiler while keeping the C17 backend and GCC/Clang toolchain as the supported native compilation path.
+**YLang 2.4.0.1 is the latest maintenance release in the stable YLang 2.4 Mango line.** It expands the language and compiler while keeping the C17 backend and GCC/Clang toolchain as the supported native compilation path.
 
 The release includes:
 
@@ -31,7 +31,7 @@ The release includes:
 
 Some language and runtime features are deliberately limited subsets. In particular, YLang does not provide a complete borrow checker, general-purpose generics, traits, a complete lifetime system, or full platform parity. Optional runtimes may require platform-specific dependencies.
 
-See the [2.4.0 release notes](https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0), [2.4 roadmap](docs/ROADMAP-2.4.0.md), and [2.4 changelog](docs/CHANGELOG-2.4.0.md) for the exact supported scope and known limitations.
+See the [2.4.0.1 maintenance release notes](https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0.1), [2.4 language roadmap](docs/ROADMAP-2.4.0.md), and [2.4.0 language changelog](docs/CHANGELOG-2.4.0.md) for the exact supported scope and known limitations.
 
 ## Example
 
@@ -87,7 +87,7 @@ See the [installation guide](docs/INSTALL.md) for prerequisites, custom prefixes
 
 ## Tools
 
-- **[YSPM](https://github.com/Yassine-Jemi01/yspm)** — native Linux system package manager. YLang 2.4.0 is also published as a Linux x86-64 `.yspkg` package for compatible YSPM systems; see the [packaging guide](docs/YSPM.md).
+- **[YSPM](https://github.com/Yassine-Jemi01/yspm)** — native Linux system package manager. YLang 2.4.0.1 is also published as a Linux x86-64 `.yspkg` package for compatible YSPM systems; see the [packaging guide](docs/YSPM.md).
 - **[YLanglings](tools/ylanglings/README.md)** — compiler-backed exercises for learning YLang. Install with `make install-ylanglings PREFIX="$HOME/.local"`.
 - **[Standard library](stdlib/)** — source modules shipped with the compiler.
 - **[Editor support](editors/)** — integrations and setup instructions for VS Code, Vim, Neovim, and Zed.
@@ -103,7 +103,7 @@ See the [installation guide](docs/INSTALL.md) for prerequisites, custom prefixes
 
 ## Project status
 
-YLang 2.4.0 is a stable release. The C17 backend with GCC or Clang is the supported code-generation path. The release documentation defines the supported feature subsets and platform-specific limitations; experimental or deferred capabilities should not be assumed to work beyond those documented boundaries.
+YLang 2.4.0.1 is the latest maintenance release in the stable 2.4 Mango series. The C17 backend with GCC or Clang is the supported code-generation path. The release documentation defines the supported feature subsets and platform-specific limitations; experimental or deferred capabilities should not be assumed to work beyond those documented boundaries.
 
 YLang does not claim Rust-level memory safety and is not a security sandbox. Programs run with the permissions of the user who launches them.
 

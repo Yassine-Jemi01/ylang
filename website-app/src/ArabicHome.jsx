@@ -48,7 +48,7 @@ function Header() {
       <div className="container nav-wrap">
         <a className="brand" href="./" aria-label="الصفحة الرئيسية لـ YLang">
           <img className="brand-wordmark" src="../ylang-logo-dark.svg" alt="YLang" width="112" height="37" />
-          <span className="brand-version">2.4.0</span>
+          <span className="brand-version">2.4.0.1</span>
         </a>
 
         <button
@@ -63,7 +63,7 @@ function Header() {
 
         <nav className={menuOpen ? 'site-nav site-nav--open' : 'site-nav'} aria-label="التنقل الرئيسي">
           <a href="#features" onClick={() => setMenuOpen(false)}>اللغة</a>
-          <a href="#release" onClick={() => setMenuOpen(false)}>إصدار 2.4</a>
+          <a href="#release" onClick={() => setMenuOpen(false)}>إصدار 2.4.0.1</a>
           <a href="#install" onClick={() => setMenuOpen(false)}>البدء</a>
           <a href="../docs-ar.html" onClick={() => setMenuOpen(false)}>الوثائق</a>
         </nav>
@@ -166,7 +166,7 @@ function ArabicHome() {
           <div className="container hero-grid">
             <div className="hero-copy">
               <p className="eyebrow"><span className="eyebrow-mark" /> لغة مترجمة ومفتوحة المصدر</p>
-              <div className="release-pill"><span className="release-dot" /> إصدار مستقر <span className="pill-divider" /> v2.4.0</div>
+              <div className="release-pill"><span className="release-dot" /> إصدار صيانة <span className="pill-divider" /> v2.4.0.1</div>
               <h1>اكتب بوضوح.<br /><span>وابنِ برامج أصلية.</span></h1>
               <p className="hero-lede">YLang لغة برمجة مترجمة بأنواع صريحة ورسائل تشخيص مفيدة، مع مترجم يمكنك استكشاف طريقة عمله. اكتب كودًا واضحًا، ثم ابنِ ملفًا تنفيذيًا أصليًا.</p>
               <div className="hero-actions">
@@ -175,9 +175,9 @@ function ArabicHome() {
                 <a className="button button-secondary" href={REPO} target="_blank" rel="noreferrer">المصدر <FiGithub aria-hidden="true" /></a>
               </div>
               <p className="hero-footnote"><FiCode aria-hidden="true" /> نواة صغيرة. مترجم حقيقي. مشروع مفتوح المصدر.</p>
-              <a className="hero-dev-link" href="https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0">
+              <a className="hero-dev-link" href="https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0.1">
                 <span className="hero-dev-dot" aria-hidden="true" />
-                ملاحظات إصدار YLang 2.4.0
+                ملاحظات صيانة YLang 2.4.0.1
                 <FiArrowUpRight aria-hidden="true" />
               </a>
             </div>
@@ -218,9 +218,9 @@ function ArabicHome() {
         <section className="section preview-section" id="release">
           <div className="container">
             <div className="section-heading">
-              <p className="eyebrow"><span className="eyebrow-mark" /> 2.4.0 / إصدار مستقر</p>
-              <h2>YLang 2.4.0 أصبح الإصدار المستقر.</h2>
-              <p>أصبح YLang 2.4.0 الإصدار المستقر الأحدث. يتضمن تحديثات في صياغة اللغة والأنواع الصحيحة ثابتة العرض وswitch وtuples والمصفوفات المحدودة، وتحسينات الملكية والمؤشرات وC ABI والمكتبة القياسية وأدوات التطوير. راجع ملاحظات الإصدار لمعرفة الحدود الدقيقة والميزات المؤجلة.</p>
+              <p className="eyebrow"><span className="eyebrow-mark" /> 2.4.0.1 / إصدار صيانة</p>
+              <h2>YLang 2.4.0.1 — تحديث صيانة لسلسلة Mango.</h2>
+              <p>YLang 2.4.0.1 هو أحدث تحديث صيانة ضمن سلسلة 2.4 Mango. يضيف واجهات الملفات والعمليات، ودوال الإدخال المعرّفة الأنواع، ويحسّن رسائل الأخطاء والتصحيح وأداة YLanglings، مع الحفاظ على نموذج اللغة 2.4.</p>
               <div className="preview-links">
                 <a className="text-link" href="../learn/reference/ROADMAP-2.4.0.html">نطاق إصدار 2.4.0 <FiArrowUpRight aria-hidden="true" /></a>
                 <a className="text-link" href="../learn/reference/YSPM.html">دليل YSPM <FiArrowUpRight aria-hidden="true" /></a>
@@ -301,7 +301,7 @@ function ArabicHome() {
             <a href={REPO} target="_blank" rel="noreferrer">GitHub <FiArrowUpRight /></a>
           </nav>
         </div>
-        <div className="container footer-bottom"><span>YLang 2.4.0</span><span>المصدر المفتوح، بوضوح.</span></div>
+        <div className="container footer-bottom"><span>YLang 2.4.0.1</span><span>المصدر المفتوح، بوضوح.</span></div>
       </footer>
       </ScrollReveal>
     </>
