@@ -86,10 +86,10 @@ function Header() {
 
 function HeroPreview() {
   const source = [
-    'function main() -> int {',
-    '    let int answer = 40 + 2;',
-    '    print("Hello, YLang");',
-    '    print(answer);',
+    'fn int main() {',
+    '    let start: int = 40;',
+    '    mut answer: int = start + 2;',
+    '    print("Hello from YLang:", answer);',
     '    return 0;',
     '}'
   ].join('\n');
