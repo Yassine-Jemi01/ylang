@@ -17,6 +17,8 @@
 - [Loops: Repeating Work](loops.md)
 - [Choosing Between Cases: switch and match](switch-and-match.md)
 - [Fixed-Size Arrays: Working with Groups of Values](fixed-size-arrays.md)
+- [Structs: Grouping Related Data](structs.md)
+- [Unit Enums: Representing a Fixed Set of Choices](enums.md)
 - [Types and Explicit Conversions](types.md)
 - [Functions: Defining, Calling, and Returning Values](functions.md)
 - [Modules and Imports](modules.md)
