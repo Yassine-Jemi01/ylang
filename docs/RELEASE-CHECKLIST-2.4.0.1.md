@@ -26,7 +26,7 @@ YLang 2.4.0.1 Mango is published. Candidate validation and post-merge main-branc
 - [x] Direct process execution, output capture, shell opt-in, and documented failure/exit-code behavior pass on each supported platform.
 - [x] Windows `process.run` preserves redirected stdin/stdout/stderr; `process.output` captures stdout and inherits stderr; both APIs pass the unrelated-parent-handle sentinel probe.
 - [x] I/O failure and atomic-write tests pass.
-- [x] YLanglings unit, install, verify, and uninstall tests pass.
+- [ ] Post-release YLanglings curriculum extension: 16 core + 12 optional exercises (28 total), including the filesystem directory workflow; verify all reference solutions and CLI/install contracts on the merged maintenance update.
 - [x] YSPM package build, archive inspection, install, and lifecycle smoke pass.
 - [x] VS Code, Neovim, Vim, and Zed diagnostics/grammar checks pass.
 - [x] English and Arabic documentation builds and integrity checks pass.
