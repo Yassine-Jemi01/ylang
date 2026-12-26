@@ -23,6 +23,7 @@ REPOSITORY_URL = "https://github.com/Yassine-Jemi01/ylang"
 REFERENCE_DOCS = (
     "language-spec.md",
     "architecture.md",
+    "ANSI.md",
     "error-codes.md",
     "MODULE-SYSTEM-SPEC.md",
     "STRUCTS.md",
@@ -37,6 +38,7 @@ REFERENCE_DOCS = (
     "CHANGELOG-2.0.0.md",
     "MEMORY-MODEL.md",
     "OWNERSHIP-AND-BORROWING.md",
+    "POINTERS-AND-COMPOSITION.md",
     "CHANGELOG-2.1.0.md",
     "CHANGELOG-2.2.0.md",
     "ACCEPTANCE-2.2.0.md",
@@ -110,6 +112,10 @@ def prepare_arabic_build_source() -> int:
         shutil.rmtree(ARABIC_BUILD_SRC)
     ARABIC_BUILD_SRC.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(arabic_source, ARABIC_BUILD_SRC)
+    # Keep English technical references as local chapters in the Arabic build.
+    # mdBook print.html only includes chapters in its local book tree; external
+    # web links in SUMMARY.md are not valid chapter sources.
+    shutil.copytree(REFERENCE_DIR, ARABIC_BUILD_SRC / "reference", dirs_exist_ok=True)
 
     base = "https://yassine-jemi01.github.io/ylang/learn"
     replacements = {
@@ -124,7 +130,7 @@ def prepare_arabic_build_source() -> int:
             content = content.replace(old, new)
         content = re.sub(
             r"\]\(\.\./reference/([^)]+)\.md(#[^)]*)?\)",
-            lambda match: f"]({base}/reference/{match.group(1)}.html{match.group(2) or ''})",
+            lambda match: f"](reference/{match.group(1)}.md{match.group(2) or ''})",
             content,
         )
         if content != original:
