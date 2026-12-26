@@ -162,11 +162,18 @@ fn int multiply(left: int, right: int) {
 This call supplies an integer and a string, so it violates the declared parameter types:
 
 ```ylang
-// Intentionally invalid: the second argument is a string.
-let result: int = multiply(6, "seven");
+fn int multiply(left: int, right: int) {
+    return left * right;
+}
+
+fn int main() {
+    // Intentionally invalid: the second argument is a string.
+    let result: int = multiply(6, "seven");
+    return 0;
+}
 ```
 
-The compiler should reject the call. Do not solve this by assuming that YLang silently converts text to a number. Read the diagnostic, then explicitly parse or convert the value using the appropriate documented API. See [Types and Explicit Conversions](types.md).
+The compiler rejects this call as an argument type mismatch, using diagnostic `E2042`. Do not assume that YLang silently converts text to a number. Read the diagnostic, then explicitly parse or convert the value using the appropriate documented API. See [Types and Explicit Conversions](types.md) and the [error-code reference](reference/error-codes.md).
 
 ## Return types: what comes back?
 
@@ -192,23 +199,29 @@ These declarations make three different promises:
 - `get_ratio` returns a `float`.
 - `is_ready` returns a `bool`.
 
-The value provided to `return` must agree with the declared return type. For example, returning a string from a function declared to return `int` is a type error:
+The value provided to `return` must agree with the declared return type. A mismatch uses diagnostic `E2055` (function return type mismatch). For example:
 
 ```ylang
-// Intentionally invalid: the returned value is not an int.
 fn int invalid_result() {
     return "twelve";
 }
+
+fn int main() {
+    return invalid_result();
+}
 ```
 
-A non-`void` function must return a value on every supported control-flow path. This function is incomplete because the condition can be false, leaving the function without an integer result:
+A non-`void` function must return a value on every supported control-flow path. This function is incomplete because the condition can be false, leaving the function without an integer result. The compiler reports diagnostic `E2062` for this missing return path:
 
 ```ylang
-// Intentionally invalid: not every path returns an int.
 fn int classify(score: int) {
     if (score >= 50) {
         return 1;
     }
+}
+
+fn int main() {
+    return classify(60);
 }
 ```
 
@@ -309,6 +322,14 @@ Follow the calls:
 6. Control returns to `main`, which then finishes.
 
 Notice that `passed` answers a question, while `print_result` performs an output action. Splitting those responsibilities makes each function easier to understand and reuse.
+
+Expected output:
+
+```text
+Mina passed with 73
+```
+
+`print` separates values with one space and appends a newline, so the name, message, and score appear on one line.
 
 ## The special entry point: `main`
 
