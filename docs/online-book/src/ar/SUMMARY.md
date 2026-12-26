@@ -38,6 +38,7 @@
 
 تتوفر المراجع التالية بالنص الإنجليزي الأصلي حتى تكتمل ترجمتها. لا يُقدَّم النص الإنجليزي على أنه ترجمة عربية.
 
+- [Random module reference — English](../reference/random.md)
 - [HTTP and API Requests — English](../reference/HTTP.md)
 - [HTTP Streaming — English](../reference/HTTP-STREAMING.md)
 - [JSON — English](../reference/JSON.md)
