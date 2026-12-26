@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
-Work for the 2.4.0.1 maintenance release is tracked in [the candidate roadmap](docs/ROADMAP-2.4.0.1.md) and [release checklist](docs/RELEASE-CHECKLIST-2.4.0.1.md). Only verified changes will be listed in the versioned changelog.
+No unreleased changes are currently recorded.
 
-## [2.4.0.1] — Maintenance release preparation
+## [2.4.0.1] — 2026-12-26
+
+YLang 2.4.0.1 Mango was published after the release workflow passed. See the [final release checklist](docs/RELEASE-CHECKLIST-2.4.0.1.md) and [maintenance scope](docs/ROADMAP-2.4.0.1.md) for the validation record.
 
 - Fix the Windows UCRT64 regular-file check ABI and cover CRLF-preserving line extraction.
 - Update YLanglings documentation with a filesystem and line-iteration practice example.
