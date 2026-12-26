@@ -310,3 +310,19 @@ html.ylang-scroll-ready .content main > .ylang-scroll-reveal.is-visible {
   .content main { display: block !important; overflow: visible !important; height: auto !important; max-height: none !important; }
   .content main pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
+
+/* A visible retry for browsers that suppress automatic print dialogs. */
+.ylang-print-action {
+  display: block;
+  margin: 1rem auto;
+  padding: .65rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+@media print {
+  .ylang-print-action { display: none !important; }
+}
