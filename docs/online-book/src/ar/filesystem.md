@@ -140,7 +140,18 @@ fn int main() {
 }
 ~~~
 
-استخدم rename عندما تصف العملية إعادة تسمية ضمن المكان نفسه، واستخدم move_path عندما يكون المقصود نقل عنصر. السلوك الموثق للدالتين واحد.
+~~~ylang
+import std.fs;
+import std.string;
+
+fn int main() {
+    let bool renamed = fs.rename("draft.txt", "final.txt");
+    print(renamed);
+    return 0;
+}
+~~~
+
+يفترض المثال وجود draft.txt وعدم وجود final.txt؛ وتوضح القيمة المنطقية المطبوعة ما إذا نجحت إعادة التسمية.
 
 ## 6. احذف ملفاً أو مجلداً فارغاً
 
