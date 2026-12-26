@@ -27,7 +27,7 @@ The release includes:
 - Standard-library modules for strings, files, JSON, HTTP, binary I/O, terminal UI, random values, and more.
 - Optional SDL2-based GUI, Game2D, and Voice runtimes.
 - VS Code, Vim, Neovim, and Zed editor integrations, plus YLanglings learning exercises.
-- Native build and test workflows for Linux, macOS, and Windows, with platform-specific limitations documented.
+- Native build and test workflows for Linux, macOS, Windows UCRT64, and the tested FreeBSD compiler/runtime surface, with platform-specific limitations documented.
 
 Some language and runtime features are deliberately limited subsets. In particular, YLang does not provide a complete borrow checker, general-purpose generics, traits, a complete lifetime system, or full platform parity. Optional runtimes may require platform-specific dependencies.
 
@@ -103,7 +103,7 @@ See the [installation guide](docs/INSTALL.md) for prerequisites, custom prefixes
 
 ## Project status
 
-YLang 2.4.0.1 is the latest maintenance release in the stable 2.4 Mango series. The C17 backend with GCC or Clang is the supported code-generation path. The release documentation defines the supported feature subsets and platform-specific limitations; experimental or deferred capabilities should not be assumed to work beyond those documented boundaries.
+YLang 2.4.0.1 is the latest maintenance release in the stable 2.4 Mango series. The C17 backend with GCC or Clang is the supported code-generation path. CI passes on Linux, macOS, Windows UCRT64, and the tested FreeBSD native compiler/runtime surface; this does not imply complete feature parity or identical packaging on every OS. The release documentation defines the supported feature subsets and platform-specific limitations; experimental or deferred capabilities should not be assumed to work beyond those documented boundaries.
 
 YLang does not claim Rust-level memory safety and is not a security sandbox. Programs run with the permissions of the user who launches them.
 
