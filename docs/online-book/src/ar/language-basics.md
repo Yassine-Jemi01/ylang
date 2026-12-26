@@ -135,6 +135,7 @@ print(scores[0], samples[1]);
 ## تابع التعلّم
 
 - [أنواع البيانات والتحويلات الصريحة](types.md)
-- [الدوال والوحدات](modules.md)
+- [الدوال](functions.md)
+- [الوحدات والاستيراد](modules.md)
 - [الإدخال والإخراج من الطرفية](terminal-input.md)
 - [مواصفات اللغة الكاملة](../reference/language-spec.md)
