@@ -2,7 +2,7 @@
 
 **YLang 2.4.0.1** is the latest maintenance release in the stable **YLang 2.4 Mango** line documented by this book.
 
-Welcome to the official learning guide and technical reference. This book covers the language syntax, compiler workflow, standard-library modules, developer tools, and the exact boundaries of the features shipped in 2.4.0.
+Welcome to the official learning guide and technical reference. This book covers the language syntax, compiler workflow, standard-library modules, developer tools, and the exact boundaries of the features shipped in 2.4.0. The 2.4.0.1 release and its post-merge documentation checks are complete.
 
 - **New to YLang?** Start with the [Introduction](introduction.md), [install the compiler](getting-started.md), and build [your first program](hello-world.md).
 - **Already using YLang?** Jump to the [complete language specification](reference/language-spec.md), [standard library](standard-library.md), or [2.4.0.1 maintenance release notes](reference/CHANGELOG-2.4.0.1.md).
@@ -58,6 +58,10 @@ Legacy 2.3 declaration spellings remain accepted for migration. New code and exa
 - Optional SDL2-based GUI and Game2D helpers, plus optional SDL2_mixer Voice/audio functionality.
 - Partial import-only C ABI FFI, with explicit native linker options.
 - Compiler diagnostics, a GDB/LLDB debugger wrapper, editor integrations, YLanglings exercises, and Linux YSPM packaging.
+
+## Platform validation
+
+The current CI matrix passes for Linux (GCC and Clang), macOS (Clang), Windows 64-bit MSYS2 UCRT64/MinGW-w64, and the tested FreeBSD native compiler/runtime surface. FreeBSD CI coverage is not a claim of complete platform parity, a supported installer, or a YSPM package. Windows remains scoped to UCRT64; MSVC is not supported.
 
 ## Important limits
 
