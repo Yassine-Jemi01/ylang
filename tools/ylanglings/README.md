@@ -56,7 +56,7 @@ ylanglings --compiler ./build/ylang verify 01
 
 Other commands:
 
-- `verify-all` — maintainer-only command available from a YLanglings source checkout. It checks/builds/runs all 27 reference solutions, collecting failures instead of stopping at the first one. It never writes learner progress. It is not included in the user installation because reference solutions are deliberately kept out of the learner package.
+- `verify-all` — maintainer-only command available from a YLanglings source checkout. It checks/builds/runs all 28 reference solutions, collecting failures instead of stopping at the first one. It never writes learner progress. It is not included in the user installation because reference solutions are deliberately kept out of the learner package.
 - `hint NUMBER` — show a hint without revealing the solution.
 - `reset NUMBER` — restore the original broken starter.
 - `list` — show core and optional exercise progress.
@@ -78,7 +78,7 @@ is sent and no network access is required.
 
 ## YLang 2.4.0.1: filesystem practice
 
-The maintenance release adds directory inspection and line iteration. Try combining `fs.list_dir(path)` with `string.line_count` and zero-based `string.line_at` to process entries without generic string arrays. `line_at` returns an owned string; CR characters in CRLF input are preserved. Directory listing order is platform-dependent, and filenames containing newlines cannot be distinguished in the listing format. The existing 27 exercises remain unchanged; this example is an extra practice idea, not a verified exercise.
+The maintenance release adds directory inspection and line iteration. Try combining `fs.list_dir(path)` with `string.line_count` and zero-based `string.line_at` to process entries without generic string arrays. `line_at` returns an owned string; CR characters in CRLF input are preserved. Directory listing order is platform-dependent, and filenames containing newlines cannot be distinguished in the listing format. The optional track now includes a verified filesystem workflow that combines directory creation, file writing, listing, line counting, file inspection, and ordered cleanup.
 
 ## Exercise tracks
 
@@ -86,9 +86,9 @@ The core track contains 16 exercises covering syntax, values and types,
 mutability, conditions, loops, functions, arrays, structs, enums, strings,
 modules, conversions, loop control, and file I/O.
 
-The optional track contains 11 challenges for nested loops, enum logic,
+The optional track contains 12 challenges for nested loops, enum logic,
 struct functions, JSON, Binary I/O, HTTP streaming, TUI, Voice, JSON builders,
-owned strings, and raw pointers with unsafe. Optional challenges are separate from core completion.
+owned strings, raw pointers with unsafe, and filesystem directory workflows. Optional challenges are separate from core completion.
 
 ## Verification model
 
@@ -113,7 +113,7 @@ Add a broken starter under `exercises/` and a manifest entry containing:
 - `optional: true` for challenges outside the core track
 
 Keep starter files small and focused on one learning objective. The 2.4
-manifest validator intentionally pins the curriculum at 16 core and 11 optional
+manifest validator intentionally pins the curriculum at 16 core and 12 optional
 exercises; changing those counts requires updating the validator, contract tests,
 and release acceptance checklist in the same change. The YLanglings manifest
 and CLI contract are checked in CI.
