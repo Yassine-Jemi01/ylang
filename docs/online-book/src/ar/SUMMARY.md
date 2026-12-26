@@ -25,6 +25,11 @@
 - [دليل JSON](json.md)
 - [دليل HTTP](http.md)
 
+# سجل الإصدارات والمراجع
+- [ملاحظات إصدار YLang 2.4.0.1](../reference/CHANGELOG-2.4.0.1.md)
+- [نطاق صيانة YLang 2.4.0.1](../reference/ROADMAP-2.4.0.1.md)
+- [قائمة التحقق النهائية لإصدار YLang 2.4.0.1](../reference/RELEASE-CHECKLIST-2.4.0.1.md)
+
 # المنصات والتشخيص
 - [دعم الأنظمة والمنصات](platform-support.md)
 - [إعداد Windows](windows.md)
