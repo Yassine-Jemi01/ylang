@@ -170,6 +170,13 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!('IntersectionObserver' in window)) return;
 
+    if (window.matchMedia('print').matches || /(?:^|\/)print\.html$/.test(window.location.pathname)) return;
+    window.addEventListener('beforeprint', () => {
+      document.documentElement.classList.remove('ylang-scroll-ready');
+      document.querySelectorAll('.ylang-scroll-reveal').forEach((block) => {
+        block.classList.add('is-visible');
+      });
+    });
     const main = document.querySelector('.content main');
     if (!main) return;
     const blocks = Array.from(main.children);
