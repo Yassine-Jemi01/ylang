@@ -485,9 +485,6 @@ def main() -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
 # Print regression: viewport reveal must never hide unvisited book content.
 def check_book_print_assets(root: Path) -> None:
     css = (root / "learn/theme/ylang-book.css").read_text(encoding="utf-8")
@@ -496,3 +493,6 @@ def check_book_print_assets(root: Path) -> None:
         fail("book print CSS must force all scroll-reveal content visible")
     if "beforeprint" not in js or "print\\.html" not in js:
         fail("book print script must bypass scroll reveal for print")
+
+if __name__ == "__main__":
+    raise SystemExit(main())
