@@ -36,7 +36,7 @@ class ManifestTests(unittest.TestCase):
         core = [item for item in self.manifest if not item.get("optional", False)]
         optional = [item for item in self.manifest if item.get("optional", False)]
         self.assertEqual(len(core), 16)
-        self.assertEqual(len(optional), 11)
+        self.assertEqual(len(optional), 12)
 
     def test_entries_have_unique_existing_files_and_valid_metadata(self):
         files = set()
@@ -342,7 +342,7 @@ class CliStateTests(unittest.TestCase):
         rendered = output.getvalue()
         self.assertIn("01", rendered)
         self.assertIn("Optional: nested loops", rendered)
-        self.assertIn("2/27 completed", rendered)
+        self.assertIn("2/28 completed", rendered)
 
     def test_verify_all_continues_and_reports_every_failure(self):
         manifest = ylanglings.load_manifest()
@@ -353,11 +353,11 @@ class CliStateTests(unittest.TestCase):
         with mock.patch.object(ylanglings, "command_verify", side_effect=results) as verify, contextlib.redirect_stdout(output):
             status = ylanglings.command_verify_all(manifest, "ylang")
         self.assertEqual(status, 1)
-        self.assertEqual(verify.call_count, 27)
+        self.assertEqual(verify.call_count, 28)
         self.assertTrue(all(call.kwargs.get("persist_progress") is False for call in verify.call_args_list))
         self.assertIn("02", output.getvalue())
         self.assertIn("YLanglings verification failed", output.getvalue())
-        self.assertNotIn("All 27", output.getvalue())
+        self.assertNotIn("All 28", output.getvalue())
         self.assertEqual(ylanglings.CONFIG, original_config)
         self.assertEqual(ylanglings.PROGRESS, original_progress)
 
@@ -367,14 +367,14 @@ class CliStateTests(unittest.TestCase):
         with mock.patch.object(ylanglings, "command_verify", return_value=0) as verify, contextlib.redirect_stdout(output):
             status = ylanglings.command_verify_all(manifest, "ylang")
         self.assertEqual(status, 0)
-        self.assertEqual(verify.call_count, 27)
+        self.assertEqual(verify.call_count, 28)
         self.assertTrue(all(call.kwargs.get("persist_progress") is False for call in verify.call_args_list))
         expected_sources = [str(ylanglings.solution_path(item)) for item in manifest]
         self.assertEqual(
             [call.kwargs.get("source_override") for call in verify.call_args_list],
             expected_sources,
         )
-        self.assertIn("All 27 YLanglings reference solutions passed.", output.getvalue())
+        self.assertIn("All 28 YLanglings reference solutions passed.", output.getvalue())
 
     def test_compiler_timeout_is_reported_without_hanging(self):
         output = io.StringIO()
@@ -471,7 +471,7 @@ class CliStateTests(unittest.TestCase):
                 command, check=True, capture_output=True,
                 text=True, encoding="utf-8", env=environment,
             )
-            self.assertIn("27", listing.stdout)
+            self.assertIn("28", listing.stdout)
             subprocess.run(
                 [MAKE, "-C", str(TOOL_DIR.parents[1]), "uninstall-ylanglings", f"PREFIX={prefix}"],
                 check=True, stdout=subprocess.PIPE,

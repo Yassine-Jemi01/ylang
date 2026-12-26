@@ -282,5 +282,17 @@
     "optional": true,
     "solution": "optional-11-raw-pointers.yl",
     "expected_output": "42\n"
+  },
+  {
+    "title": "Optional: filesystem directory workflow",
+    "category": "optional · filesystem",
+    "file": "optional-12-filesystem.yl",
+    "starter": "starter/optional-12-filesystem.yl",
+    "description": "Create a directory, write and list a file, count entries, verify the file, and clean up in the correct order.",
+    "hint": "string.line_count returns int; remove the file before removing its now-empty parent directory.",
+    "expected_output": "entries: 1\nnote.txt\n",
+    "mode": "run",
+    "optional": true,
+    "solution": "optional-12-filesystem.yl"
   }
 ]

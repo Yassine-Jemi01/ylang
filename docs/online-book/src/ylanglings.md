@@ -60,9 +60,9 @@ variables and types, and mutability, then moves through conditions (including
 Unicode scalar characters (`chr`), modules, f-string interpolation, explicit
 conversions, loop control, and text file I/O.
 
-The optional track contains 11 challenges for nested loops, enum logic,
+The optional track contains 12 challenges for nested loops, enum logic,
 struct functions, JSON parsing, Binary I/O, HTTP Streaming, terminal UI,
-Voice, JSON builders, owned strings, and raw pointers with unsafe. Optional challenges are separate from core
+Voice, JSON builders, owned strings, raw pointers with unsafe, and a filesystem directory workflow. Optional challenges are separate from core
 completion and are never required to finish the core track.
 
 ## How verification works
@@ -80,7 +80,7 @@ that the compiler accepts the documented API signatures; they do not pretend
 to exercise a native audio, GUI, or terminal device. Runtime behavior for
 those integrations belongs to the compiler's dedicated integration tests.
 
-`ylanglings verify-all` is a maintainer-only command available from the source checkout, where the private `solutions/` directory is present. It checks all 27 reference solutions, collects failures, and never writes learner progress. The repository's `make test` target runs both the CLI contract tests and this full curriculum verification. The normal user installation deliberately omits reference solutions.
+`ylanglings verify-all` is a maintainer-only command available from the source checkout, where the private `solutions/` directory is present. It checks all 28 reference solutions, collects failures, and never writes learner progress. The repository's `make test` target runs both the CLI contract tests and this full curriculum verification. The normal user installation deliberately omits reference solutions.
 
 YLanglings is a learning aid, not a replacement for the compiler regression
 suite, security review, or sanitizer tests. It verifies only the behavior
