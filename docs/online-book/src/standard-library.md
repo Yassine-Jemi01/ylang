@@ -129,10 +129,10 @@ The shipped source modules are resolved through `std.<module>` imports. The modu
 | --- | --- |
 | `std.math` | `sqrt`, trigonometry, exponentials/logarithms, rounding, `pow`, `atan2`, `min`, `max`, `hypot`, `clamp` |
 | `std.random` | `integer`, `decimal`, `boolean`, `seed` |
-| `std.string` | `length`, `own`, `contains`, prefix/suffix checks, `concat`, `replace`, case conversion, `parse_int`, `is_int` |
+| `std.string` | `length`, `own`, `contains`, prefix/suffix checks, `concat`, `replace`, case conversion, `parse_int`, `is_int`, `line_count`, `line_at` |
 | `std.io` | line/file reads, owned reads, try-read, writes, atomic writes, existence and last-error access |
 | `std.path` | `exists`, `basename`, `extension` |
-| `std.fs` | text-file convenience functions, owned reads, atomic writes |
+| `std.fs` | text-file helpers, owned reads, atomic writes, directory listing/creation, move/rename, removal, file/directory inspection |
 | `std.json` | parse/validate/stringify/pretty, immutable object/array builders, set/remove/push, typed getters and array access |
 | `std.http` | GET/POST/request helpers, async task request, status, response headers, error access; see the HTTP references for task/stream APIs |
 | `std.env` | `get` |
