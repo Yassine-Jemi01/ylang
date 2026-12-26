@@ -367,7 +367,7 @@ class CliStateTests(unittest.TestCase):
         with mock.patch.object(ylanglings, "command_verify", return_value=0) as verify, contextlib.redirect_stdout(output):
             status = ylanglings.command_verify_all(manifest, "ylang")
         self.assertEqual(status, 0)
-        self.assertEqual(verify.call_count, 27)
+        self.assertEqual(verify.call_count, 28)
         self.assertTrue(all(call.kwargs.get("persist_progress") is False for call in verify.call_args_list))
         expected_sources = [str(ylanglings.solution_path(item)) for item in manifest]
         self.assertEqual(
