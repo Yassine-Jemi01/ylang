@@ -117,7 +117,7 @@ def prepare_arabic_build_source() -> int:
         "../ylanglings.md": f"{base}/ylanglings.html",
     }
     changed = 0
-    for chapter in ARABIC_BUILD_SRC.glob("*.md"):
+    for chapter in ARABIC_BUILD_SRC.rglob("*.md"):
         original = chapter.read_text(encoding="utf-8")
         content = original
         for old, new in replacements.items():
@@ -127,6 +127,9 @@ def prepare_arabic_build_source() -> int:
             lambda match: f"]({base}/reference/{match.group(1)}.html{match.group(2) or ''})",
             content,
         )
+        if chapter.name == "SUMMARY.md":
+            content = re.sub(r"\\]\\(\\.\\./reference/([^)]+)\\.md\\)",
+                lambda match: f"]({base}/reference/{match.group(1)}.html)", content)
         if content != original:
             chapter.write_text(content, encoding="utf-8")
             changed += 1
