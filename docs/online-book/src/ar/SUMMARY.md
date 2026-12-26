@@ -3,9 +3,6 @@
 [الوثائق العربية](README.md)
 [ابدأ من هنا](start-here.md)
 
-# ابدأ بالتعلّم
-- [YLanglings: التمارين العملية — باللغة الإنجليزية](../ylanglings.md)
-
 # الأساسيات
 - [مقدمة إلى YLang](introduction.md)
 - [تثبيت YLang](getting-started.md)
