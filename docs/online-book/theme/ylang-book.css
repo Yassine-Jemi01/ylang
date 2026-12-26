@@ -297,3 +297,16 @@ html.ylang-scroll-ready .content main > .ylang-scroll-reveal.is-visible {
     transition: none;
   }
 }
+
+/* Print must never depend on viewport-triggered animations. */
+@media print {
+  html.ylang-scroll-ready .content main > .ylang-scroll-reveal,
+  html.ylang-scroll-ready .content main > .ylang-scroll-reveal.is-visible {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .content main { display: block !important; overflow: visible !important; height: auto !important; max-height: none !important; }
+  .content main pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
