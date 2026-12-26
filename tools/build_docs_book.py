@@ -123,7 +123,7 @@ def prepare_arabic_build_source() -> int:
         "../ylanglings.md": f"{base}/ylanglings.html",
     }
     changed = 0
-    for chapter in ARABIC_BUILD_SRC.rglob("*.md"):
+    for chapter in ARABIC_BUILD_SRC.glob("*.md"):
         original = chapter.read_text(encoding="utf-8")
         content = original
         for old, new in replacements.items():
