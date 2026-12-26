@@ -1,6 +1,6 @@
 # بناء YLang على Windows
 
-دعم Windows الأصلي في YLang تجريبي ويستهدف Windows 64-bit باستخدام MinGW-w64. لا يعني نجاح Smoke Tests أن كل ميزات اللغة لها تطابق كامل مع Linux أو macOS.
+يوفر YLang 2.4 دعمًا أصليًا محدد النطاق على Windows 64-bit باستخدام MinGW-w64 من بيئة MSYS2 UCRT64. يغطي CI بناء المترجم والبرامج الأصلية والاستيراد والإدخال و`std.process` وHTTP وTUI وYLanglings وبناء تكاملات SDL2 الاختيارية. لا يعني ذلك تطابق جميع الميزات مع Linux أو macOS، كما أن MSVC غير مدعوم.
 
 ## 1. تثبيت MSYS2
 

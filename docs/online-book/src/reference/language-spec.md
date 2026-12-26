@@ -596,3 +596,6 @@ fn int main() {
 ```
 
 This prints the character 😀 and then `128512`. `chr` is not implicitly interchangeable with `char`, `byte`, or integer types; use the conversion functions explicitly.
+
+
+The same typed readers are also available through the shorter built-in `input.*` namespace: `input.int()`, `input.float()`, `input.string()`, and `input.bool()`. Each accepts zero arguments or one optional prompt. Existing `terminal.read_*` calls remain compatible.

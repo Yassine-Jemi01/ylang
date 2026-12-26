@@ -11,3 +11,5 @@ fn string upper(value: string) { return string.upper(value); }
 fn string lower(value: string) { return string.lower(value); }
 fn int parse_int(value: string) { return string.parse_int(value); }
 fn bool is_int(value: string) { return string.is_int(value); }
+fn int line_count(value: string) { return string.line_count(value); }
+fn owned_string line_at(value: string, index: int) { return string.line_at(value, index); }

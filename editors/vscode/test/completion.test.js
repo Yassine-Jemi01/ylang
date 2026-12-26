@@ -112,6 +112,22 @@ assert.equal(
   "terminal completions should filter by the typed prefix"
 );
 
+const inputCompletions = extension._provideIoCompletions(
+  documentWithLine("input."),
+  { line: 0, character: 6 }
+);
+assert.deepEqual(
+  inputCompletions.map((item) => item.label),
+  ["input.int(prompt?)", "input.float(prompt?)", "input.string(prompt?)", "input.bool(prompt?)"],
+  "the input namespace should expose all four typed readers"
+);
+const inputReadHelp = extension._provideIoSignatureHelp(
+  documentWithLine('input.int("Age: "'),
+  { line: 0, character: 21 }
+);
+assert.equal(inputReadHelp.signatures[0].label, "input.int(prompt?) → int");
+assert.equal(inputReadHelp.signatures[0].parameters[0].label, "prompt?");
+
 const terminalReadHelp = extension._provideIoSignatureHelp(
   documentWithLine('terminal.read_int("Age: "'),
   { line: 0, character: 27 }
@@ -149,4 +165,40 @@ const errorHelp = extension._provideIoSignatureHelp(
 );
 assert.equal(errorHelp.signatures[0].parameters.length, 0);
 
-console.log("VS Code I/O autocomplete and signature help tests passed");
+
+const fsCompletions = extension._provideIoCompletions(
+  documentWithLine("fs."),
+  { line: 0, character: 3 }
+);
+assert.deepEqual(
+  fsCompletions.map((item) => item.label),
+  [
+    "fs.list_dir(path)",
+    "fs.create_dir(path)",
+    "fs.move_path(source, destination)",
+    "fs.rename(source, destination)",
+    "fs.remove(path)",
+    "fs.is_file(path)",
+    "fs.is_dir(path)"
+  ],
+  "the filesystem namespace should expose all documented filesystem helpers"
+);
+assert.ok(fsCompletions[0].documentation.value.includes("owned_string"));
+assert.equal(fsCompletions[2].insertText.value, "fs.move_path(\${1:source}, \${2:destination})");
+
+const fsFiltered = extension._provideIoCompletions(
+  documentWithLine("fs.move"),
+  { line: 0, character: 7 }
+);
+assert.deepEqual(fsFiltered.map((item) => item.label), [
+  "fs.move_path(source, destination)"
+]);
+
+const fsSignature = extension._provideIoSignatureHelp(
+  documentWithLine("fs.move_path(source, "),
+  { line: 0, character: 22 }
+);
+assert.equal(fsSignature.signatures[0].label, "fs.move_path(source, destination) → bool");
+assert.equal(fsSignature.activeParameter, 1);
+
+console.log("VS Code I/O, filesystem, and terminal autocomplete/signature help tests passed");

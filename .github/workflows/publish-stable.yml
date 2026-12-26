@@ -11,9 +11,8 @@ on:
   workflow_dispatch:
     inputs:
       confirm_version:
-        description: Type the exact stable version to confirm publication
+        description: Type the exact release version to confirm publication
         required: true
-        default: "2.4.0"
         type: string
 
 permissions:
@@ -51,7 +50,7 @@ jobs:
             echo "Requested version does not match $EXPECTED_VERSION." >&2
             exit 1
           fi
-          if [[ ! "$EXPECTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$EXPECTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
             echo "Refusing to publish a prerelease or invalid stable version: $EXPECTED_VERSION" >&2
             exit 1
           fi
@@ -459,8 +458,9 @@ jobs:
           EXPECTED_VERSION="$(tr -d '\r\n' < .github/PUBLISH_STABLE)"
           RELEASE_NOTES="docs/CHANGELOG-${EXPECTED_VERSION}.md"
           test -s "$RELEASE_NOTES"
-          if ! grep -Fq "# YLang ${EXPECTED_VERSION} — Stable Release" "$RELEASE_NOTES"; then
-            echo "Release blocked: $RELEASE_NOTES does not have the stable-release heading." >&2
+          if ! grep -Fq "# YLang ${EXPECTED_VERSION} — Stable Release" "$RELEASE_NOTES" &&
+             ! grep -Fq "# YLang ${EXPECTED_VERSION} — Maintenance Release" "$RELEASE_NOTES"; then
+            echo "Release blocked: $RELEASE_NOTES must have a stable-release or maintenance-release heading." >&2
             exit 1
           fi
           if grep -Eiq 'unreleased development|not released|under active development' "$RELEASE_NOTES"; then

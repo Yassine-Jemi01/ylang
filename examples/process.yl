@@ -1,0 +1,14 @@
+import std.process;
+
+fn int main() {
+    let int git_status = process.run("git");
+    print(git_status);
+
+    let owned_string captured = process.output("git");
+    print(captured);
+
+    // Use shell only when shell syntax is explicitly required.
+    let int shell_status = process.shell("echo hello");
+    print(shell_status);
+    return 0;
+}

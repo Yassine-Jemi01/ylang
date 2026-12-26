@@ -59,6 +59,8 @@ jobs:
         run: bash -n install.sh
       - name: Verify generated C runtime template
         run: make check-runtime-template
+      - name: Verify stable and maintenance release workflow gates
+        run: python3 tests/check_release_workflow.py
       - name: Build compiler
         run: ${{ steps.compiler.outputs.make }} clean all CC="${{ steps.compiler.outputs.cc }}"
       - name: Build optional GUI runtime
@@ -120,6 +122,8 @@ jobs:
         run: make clean all CC=gcc PYTHON=python
       - name: Verify compiler diagnostics remain English
         run: python tests/check_english_diagnostics.py
+      - name: Verify every emitted diagnostic code is documented
+        run: python tests/check_error_code_catalog.py
       - name: Verify unused optional runtime sections are excluded
         run: python tests/check_runtime_feature_gates.py --cc gcc
       - name: Build optional SDL2 GUI runtime
@@ -211,6 +215,89 @@ jobs:
           ./build/ylang.exe build build/windows-smoke/input.yl -o build/windows-smoke/input.exe
           output="$(printf 'native Windows input\n' | ./build/windows-smoke/input.exe)"
           test "$output" = "native Windows input"
+      - name: Test native Windows std.process execution and output capture
+        run: |
+          cat > build/windows-smoke/process-child.c <<'EOF'
+          #include <stdio.h>
+          int main(void) { fputs("child-output\\n", stdout); fputs("child-error\\n", stderr); return 23; }
+          EOF
+          cat > build/windows-smoke/process-large-output.c <<'EOF'
+          #include <stdio.h>
+          #include <string.h>
+          int main(void) {
+              char block[65536];
+              memset(block, 'x', sizeof(block));
+              for (int i = 0; i < 1025; i++) {
+                  if (fwrite(block, 1U, sizeof(block), stdout) != sizeof(block) ||
+                      fflush(stdout) != 0) return 2;
+              }
+              FILE *marker = fopen("build/windows-smoke/process-large-output.completed", "wb");
+              if (!marker) return 3;
+              if (fputs("completed\\n", marker) < 0) {
+                  fclose(marker);
+                  return 4;
+              }
+              return fclose(marker) == 0 ? 0 : 5;
+          }
+          EOF
+          gcc -std=c17 -Wall -Wextra -Wpedantic build/windows-smoke/process-child.c -o build/windows-smoke/process-child.exe
+          gcc -std=c17 -Wall -Wextra -Wpedantic build/windows-smoke/process-large-output.c -o build/windows-smoke/process-large-output.exe
+          cat > build/windows-smoke/process.yl <<'EOF'
+          import std.process;
+          fn int main() {
+              let int shell_status = process.shell("exit /b 7");
+              if (shell_status != 7) { return 1; }
+              let int missing = process.run("ylang-process-missing-command");
+              if (missing != -1) { return 2; }
+              let int status = process.run("build/windows-smoke/process-child.exe");
+              if (status != 23) { return 3; }
+              let owned_string captured = process.output("build/windows-smoke/process-child.exe");
+              if (!string.contains(captured, "child-output")) { return 4; }
+              let owned_string missing_output = process.output("ylang-process-missing-command");
+              if (string.length(missing_output) != 0) { return 5; }
+              let owned_string oversized = process.output("build/windows-smoke/process-large-output.exe");
+              if (string.length(oversized) != 0) { return 6; }
+              return 0;
+          }
+          EOF
+          rm -f build/windows-smoke/process-large-output.completed
+          export YLANG_PATH=stdlib
+          ./build/ylang.exe check build/windows-smoke/process.yl
+          ./build/ylang.exe build build/windows-smoke/process.yl -o build/windows-smoke/process.exe
+          ./build/windows-smoke/process.exe 2> build/windows-smoke/process-output.stderr
+          test -s build/windows-smoke/process-large-output.completed
+          grep -q 'child-error' build/windows-smoke/process-output.stderr
+          gcc -std=c17 -Wall -Wextra -Wpedantic tests/process_windows_stdio_child.c -o build/windows-smoke/process-stdio-child.exe
+          cat > build/windows-smoke/process-run-stdio.yl <<'EOF'
+          import std.process;
+          fn int main() {
+              let int status = process.run("build/windows-smoke/process-stdio-child.exe");
+              if (status != 23) { return 1; }
+              return 0;
+          }
+          EOF
+          ./build/ylang.exe check build/windows-smoke/process-run-stdio.yl
+          ./build/ylang.exe build build/windows-smoke/process-run-stdio.yl -o build/windows-smoke/process-run-stdio.exe
+          printf 'process-run-input\n' > build/windows-smoke/process-run.stdin
+          ./build/windows-smoke/process-run-stdio.exe < build/windows-smoke/process-run.stdin > build/windows-smoke/process-run.stdout 2> build/windows-smoke/process-run.stderr
+          grep -q 'process-run-input' build/windows-smoke/process-run.stdout
+          grep -q 'child-error' build/windows-smoke/process-run.stderr
+          gcc -std=c17 -Wall -Wextra -Wpedantic tests/process_windows_handle_probe.c -o build/windows-smoke/process-handle-probe.exe
+          gcc -std=c17 -Wall -Wextra -Wpedantic tests/process_windows_handle_launcher.c -o build/windows-smoke/process-handle-launcher.exe
+          cat > build/windows-smoke/process-handle-test.yl <<'EOF'
+          import std.process;
+          fn int main() {
+              let owned_string result = process.output("build/windows-smoke/process-handle-probe.exe");
+              if (string.contains(result, "HANDLE_LEAKED")) { return 8; }
+              if (!string.contains(result, "HANDLE_ISOLATED")) { return 9; }
+              let int run_probe = process.run("build/windows-smoke/process-handle-probe.exe");
+              if (run_probe != 0) { return 10; }
+              return 0;
+          }
+          EOF
+          ./build/ylang.exe check build/windows-smoke/process-handle-test.yl
+          ./build/ylang.exe build build/windows-smoke/process-handle-test.yl -o build/windows-smoke/process-handle-test.exe
+          ./build/windows-smoke/process-handle-launcher.exe ./build/windows-smoke/process-handle-test.exe
       - name: Test native Windows HTTP, async tasks, and redirect safety
         run: |
           export YLANG_TEST_API_KEY=test-token
@@ -292,7 +379,8 @@ jobs:
             "root/usr/share/doc/ylang/CHANGELOG-2.1.0.md" \
             "root/usr/share/doc/ylang/CHANGELOG-2.2.0.md" \
             "root/usr/share/doc/ylang/CHANGELOG-2.3.0.md" \
-            "root/usr/share/doc/ylang/ROADMAP-2.4.0.md" \
+            "root/usr/share/doc/ylang/CHANGELOG-$version.md" \
+            "root/usr/share/doc/ylang/ROADMAP-$version.md" \
             "root/usr/share/doc/ylang/RELEASE-CHECKLIST-2.3.0.md" \
             "root/usr/share/doc/ylang/POST-RELEASE-CHECKLIST-2.3.0.md" \
             "root/usr/share/doc/ylang/RELEASE-CHECKLIST-$version.md" \

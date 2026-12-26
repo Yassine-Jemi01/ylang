@@ -6,6 +6,7 @@ YLang diagnostics include stable codes to help users search documentation and re
 
 | Code | Meaning | What to do |
 |---|---|---|
+| E1001 | The lexer encountered an invalid token or character. | Check the reported character and nearby syntax; use a token supported by the language. |
 | E1003 | An expression was expected but the current token cannot start one. | Check the preceding operator and use a supported expression. |
 | E1015 | `print()` has no arguments. | Pass at least one value, such as `print("");`. |
 | E1016 | Unknown standard-library namespace. | Use a documented namespace such as `math`, `string`, `io`, `path`, or `image`. |
@@ -114,3 +115,94 @@ YLang diagnostics include stable codes to help users search documentation and re
 | E2185 | A `switch` case value is duplicated. | Give each case a distinct constant value. |
 
 Runtime arithmetic and bounds failures currently use descriptive text rather than compiler error codes. Runtime source line and function attribution are not yet implemented.
+
+
+## Additional diagnostics emitted by the 2.4 compiler
+
+The compiler currently emits the following additional stable codes. Some codes intentionally cover several closely related checks; the exact diagnostic text distinguishes the failing case. These entries document existing codes only: no code is renumbered or reassigned.
+
+| Code | Diagnostic meaning(s) | What to do |
+|---|---|---|
+| E1002 | Expected 'case' or 'default' in switch body. | Use a selector-compatible constant case label or a variant from the matched enum. |
+| E1004 | The left side of an assignment must be a variable, field, array element, or dereferenced mutable reference. | Assign to a mutable variable, struct field, indexed array element, or mutable-reference dereference. |
+| E1005 | Only imports, global declarations, and function definitions are allowed at file scope. | Move executable statements into a function; keep imports, globals, and function definitions at file scope. |
+| E1006 | A required syntax token is missing or unexpected. | Follow the expected-token message and complete the current declaration, statement, or expression. |
+| E1010 | Invalid f-string. | Use balanced braces and a non-empty interpolation containing a supported expression. |
+| E1011 | Unmatched '}' in f-string. | Escape a literal closing brace as `}}` or `\\}`. |
+| E1012 | Unclosed interpolation in f-string. | Close the interpolation with `}`, for example `f\"value: {count}\"`. |
+| E1013 | Empty f-string interpolation. | Put a variable or expression between the braces. |
+| E1014 | Unexpected token in f-string expression. | Use one valid YLang expression inside each interpolation. |
+| E2003 | A standard-library namespace member must be called.; An immutable binding must be initialized at declaration. | Call namespace members with parentheses; initialize immutable bindings where they are declared. |
+| E2013 | A void expression cannot be inserted into an f-string.; This aggregate value cannot be inserted into an f-string. | Interpolate a value-producing scalar, string, or raw pointer expression instead. |
+| E2016 | Invalid Unicode escape sequence in f-string.; Array length must be a positive compile-time integer literal.; An array declaration cannot specify its length twice. | Use valid 4- or 8-digit Unicode hex escapes; give arrays one positive compile-time length in the type. |
+| E2017 | Immutable arrays are not supported yet. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2018 | An array declaration requires an initializer in this release. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2019 | An array literal requires an array declaration. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2024 | An array literal must contain at least one element. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2025 | All array elements must have the same type. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2026 | Only named fixed-size arrays can be indexed. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2028 | Array indices must have type int. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2033 | Fixed-width modulo operands require the same integer type.; The '%' operator requires two int operands. | Use matching fixed-width integer types for modulo, or two `int` operands for `%`. |
+| E2037 | Whole-array assignment is not supported. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2038 | Array declarations require an array literal initializer. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2039 | Fixed-size array length does not match its initializer. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2100 | Incorrect number of random function arguments. | Pass the exact number of arguments required by the documented function signature. |
+| E2101 | This random function requires integer arguments. | Check the namespace API signature, argument count, and required argument types. |
+| E2110 | This value was already moved and cannot be used again. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2111 | move() expects exactly one owned value variable. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2112 | move() currently requires a named owned value.; move() requires a supported owned string, owning struct, or Array<int> variable. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2113 | move() cannot transfer a global or a borrowed string parameter. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2114 | A binding cannot be moved into itself. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2115 | Struct field initialization would copy ownership.; Assigning an owned_string variable would copy ownership.; Passing an owned_string variable copies ownership.; Passing an owning struct variable copies ownership.; Initializing an owned array element from another variable copies ownership.; Initializing an owned_string from another variable copies ownership.; Initializing an owning struct from another variable copies ownership. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2116 | Returning an owned_string variable copies ownership.; Returning an owning struct variable copies ownership. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2118 | Whole owning structs cannot be reassigned in this stage.; Owning array elements cannot be replaced in this ownership stage.; Fixed-size arrays of owning structs are not supported yet.; Global bindings cannot own heap-managed values yet.; Global owned_string values are not supported yet.; Arrays of owned_string parameters are not supported yet.; Arrays of owning struct parameters are not supported yet. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2119 | This owned_string temporary would lose its owner. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2120 | borrowed_string can only be used as a function parameter type.; A borrowed_string cannot be returned.; Arrays of borrowed_string parameters are not supported. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2123 | await requires an http_task handle. | Check the namespace API signature, argument count, and required argument types. |
+| E2124 | http.cancel expects exactly one task handle. | Check the namespace API signature, argument count, and required argument types. |
+| E2125 | http.cancel requires an http_task handle. | Check the namespace API signature, argument count, and required argument types. |
+| E2150 | Unknown HTTP streaming function.; Incorrect number of JSON arguments. | Pass the exact number of arguments required by the documented function signature. |
+| E2151 | Invalid argument type for HTTP streaming function.; JSON argument type mismatch. | Pass a value of the required type; use an explicit conversion when the language supports one. |
+| E2152 | Unknown TUI function. | Check the spelling and use a function or operation documented by that namespace. |
+| E2153 | Incorrect number of TUI arguments. | Pass the exact number of arguments required by the documented function signature. |
+| E2154 | TUI argument type mismatch. | Pass a value of the required type; use an explicit conversion when the language supports one. |
+| E2160 | Only the C calling convention is supported by FFI. | Keep the declaration within the supported C calling convention and ABI types. |
+| E2161 | Unsupported C ABI return type. | Keep the declaration within the supported C calling convention and ABI types. |
+| E2162 | Unsupported C ABI parameter type. | Keep the declaration within the supported C calling convention and ABI types. |
+| E2163 | A raw pointer cannot target void, null, owned values, or types containing owned storage. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2164 | Pointer address creation expects exactly one addressable place.; Raw pointers require a named variable or field with a non-owning storable type. | Use a matching raw-pointer type; keep dereferences and writes inside unsafe where required. |
+| E2165 | A mutable raw pointer requires a mutable source place. | Use a matching raw-pointer type; keep dereferences and writes inside unsafe where required. |
+| E2166 | ptr.deref expects exactly one raw pointer.; ptr.deref requires a raw pointer. | Use a matching raw-pointer type; keep dereferences and writes inside unsafe where required. |
+| E2167 | Raw pointer dereference is only allowed inside unsafe.; Raw pointer writes are only allowed inside unsafe. | Use a matching raw-pointer type; keep dereferences and writes inside unsafe where required. |
+| E2168 | ptr.write expects a mutable pointer and a matching value.; ptr.write requires a mutable raw pointer.; ptr.write value type must exactly match the pointer's pointee type. | Use a matching raw-pointer type; keep dereferences and writes inside unsafe where required. |
+| E2169 | ptr.offset expects a raw pointer and an int offset.; ptr.offset requires a raw pointer and an int offset. | Use a matching raw-pointer type; keep dereferences and writes inside unsafe where required. |
+| E2171 | A tuple type must contain at least two element types.; This type cannot currently be stored in a tuple.; A tuple type cannot contain more than 64 element types. | Use a supported tuple type and a valid zero-based numeric element index. |
+| E2172 | Tuple element access requires a non-negative decimal index.; Tuple element index is too large.; Tuple element index is out of range.; A tuple literal must contain at least two values.; This tuple has too many elements.; A null literal needs an explicit raw-pointer type context and cannot be inferred inside a tuple.; A void expression cannot be stored in a tuple.; This owning or borrowed value cannot currently be stored in a tuple. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2173 | Tuple elements are accessed by numeric index.; Tuple element index is out of range. | Use a supported tuple type and a valid zero-based numeric element index. |
+| E2174 | Type nesting exceeds the maximum supported depth of 64. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2175 | Array<T> currently supports int elements only. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2176 | Unknown dynamic array operation.; Incorrect number of dynamic array arguments.; array.new expects an int initial capacity.; This array operation requires a named Array<int> owner.; Array indices, lengths, and Array<int> values must have type int. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2177 | Assigning an Array<int> variable copies ownership.; Function parameter expects Array<int>.; Passing an Array<int> variable copies ownership.; Initializing Array<int> from another variable copies ownership.; Returning an Array<int> variable copies ownership. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2178 | Array<int> bindings cannot be reassigned.; Global Array<int> owners are not supported.; Array<int> struct fields are not supported yet. | Transfer owned values explicitly with move() and avoid copying or losing the owner. |
+| E2179 | Mutating an Array<int> requires a mutable binding. | Follow the supported array declaration, element-type, initializer, and indexing rules. |
+| E2190 | A reference must point to a concrete value type. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2192 | Cannot access an owner while it is mutably borrowed. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2193 | A borrow expression requires a local reference initializer or synchronous call argument. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2194 | Borrowing requires a named variable, field, or indexed element.; Borrowing requires an initialized local variable. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2195 | Cannot mutably borrow an immutable binding. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2196 | Mutable borrow conflicts with an existing borrow. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2197 | Shared borrow conflicts with an active mutable borrow. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2198 | Safe dereference requires a YLang reference. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2199 | Cannot move a value while it is borrowed. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2200 | Cannot assign to a value while it is borrowed. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2201 | Cannot write through a shared reference. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2202 | References cannot be stored in global bindings. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2203 | Functions cannot return safe references in this stage. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2204 | Reference bindings cannot be reassigned in this stage. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2206 | A function call cannot receive overlapping exclusive references. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2207 | Cannot mutate or free an Array<int> while it is borrowed. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2208 | Cannot replace this owning storage through a reference yet. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2209 | Nested reference storage is not supported.; Nested reference parameters are not supported. | Adjust the declaration or expression to satisfy the specific constraint in the compiler message. |
+| E2210 | Cannot initialize an owning struct field from borrowed storage.; Cannot assign borrowed storage into an owning binding.; Cannot pass a borrowed reference value to an owning parameter.; Cannot initialize an owner from a borrowed reference value.; Cannot initialize an owning array element from a borrowed value.; Cannot return an owning value borrowed through a reference. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2211 | Mutable element borrows are not supported for owning arrays yet. | End or narrow the conflicting borrow before accessing or mutating the owner. |
+| E2212 | Cannot use a mutable reference while it is reborrowed as shared. | End or narrow the conflicting borrow before accessing or mutating the owner. |

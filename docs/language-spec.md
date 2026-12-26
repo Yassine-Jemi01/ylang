@@ -380,6 +380,8 @@ For prompted command-line input, prefer the typed `terminal.read_line`, `termina
 ```
 
 - `string.length(value)` returns the number of bytes, not Unicode characters.
+- `string.line_count(value)` counts newline-delimited lines. An empty string has zero lines; a trailing newline does not add an extra final empty line.
+- `string.line_at(value, index)` returns an `owned_string` for the zero-based line index, preserves any carriage return before LF, so CRLF input retains the CR byte, and returns an empty owned string for an out-of-range index. Use `line_count` to validate the index; a valid blank line is also an empty string.
 - `string.contains(value, needle)`, `string.starts_with(value, prefix)`, and `string.ends_with(value, suffix)` return `bool`.
 - `string.concat(left, right)` returns a new string.
 - `string.replace(value, needle, replacement)` returns a new string with every non-overlapping occurrence of `needle` replaced. An empty `needle` leaves the original string unchanged.
@@ -387,11 +389,16 @@ For prompted command-line input, prefer the typed `terminal.read_line`, `termina
 - Strings support lexicographic ordering with `<`, `<=`, `>`, and `>=`, using bytewise C-string ordering. Equality remains case-sensitive.
 - The generated runtime tracks allocated strings until process exit, so repeated concatenation or case conversion in a long-running loop can increase memory use.
 - `io.read_line()` reads one line from standard input and removes its trailing newline. At end-of-file it returns an empty string.
-- `io.read_file(path)` reads an entire UTF-8/ASCII-compatible text file into a string. A file-open/read failure or embedded NUL byte terminates the program with a runtime error; binary files are not supported by the string API.
-- `io.try_read_file(path)` returns an `owned_string`. On success it contains the complete text (including an empty string for an empty file) and clears `io.last_error()`. On failure it returns an empty owned string and records the cause in `io.last_error()`; check the error accessor to distinguish a failed read from a successfully read empty file. Embedded NUL bytes are rejected.
+- `io.read_file(path)` reads an entire UTF-8/ASCII-compatible text file into a string. Only regular files are accepted; directories and other non-regular paths terminate the program with a runtime error. A file-open/read failure or embedded NUL byte also terminates the program; binary files are not supported by the string API.
+- `io.try_read_file(path)` returns an `owned_string`. On success it contains the complete text (including an empty string for an empty file) and clears `io.last_error()`. On failure, including a directory or other non-regular path, it returns an empty owned string and records the cause in `io.last_error()`; check the error accessor to distinguish a failed read from a successfully read empty file. Embedded NUL bytes are rejected.
 - `io.write_file_atomic(path, content)` writes to a uniquely created temporary file in the target directory, flushes it, then atomically replaces the target. It returns `true` on success or `false` on failure; a failure before replacement leaves the existing target untouched. It does not create missing parent directories.
 - `io.last_error()` returns the latest text-I/O diagnostic, or `"No error"` after a successful operation. A later successful `try_read_file` or `write_file_atomic` clears the previous diagnostic.
 - `io.write_file(path, content)` overwrites or creates a text file and returns `true` on success or `false` if it cannot open/write the file. It does not create missing parent directories.
+- `fs.list_dir(path)` returns an `owned_string` with one entry name per line, excluding `.` and `..`. It is non-recursive and uses platform-dependent ordering. Newline-containing names are ambiguous; invalid/unreadable directories return an empty string.
+- `fs.create_dir(path)` creates exactly one directory level and returns false if the target already exists, its parent is missing, or creation fails.
+- `fs.move_path(source, destination)` and `fs.rename(source, destination)` move/rename files or directories and refuse destinations that already exist when checked. Cross-volume moves may fail; the pre-check is not an atomic no-replace guarantee against concurrent processes.
+- `fs.remove(path)` removes a file or an empty directory; it is not recursive.
+- `fs.is_file(path)` and `fs.is_dir(path)` identify regular files and directories, following symbolic links where supported.
 - File paths are interpreted relative to the process working directory. File I/O is synchronous and currently has no structured error/exception type.
 - `path.exists(path)` returns whether a path can be inspected with `stat`; it may return true for files, directories, or other filesystem objects.
 - `path.basename(path)` returns the final path component, and `path.extension(path)` returns the suffix after the final dot (without the dot); a leading dot alone is not treated as an extension. These helpers use POSIX path separators.
@@ -596,3 +603,6 @@ fn int main() {
 ```
 
 This prints the character 😀 and then `128512`. `chr` is not implicitly interchangeable with `char`, `byte`, or integer types; use the conversion functions explicitly.
+
+
+The same typed readers are also available through the shorter built-in `input.*` namespace: `input.int()`, `input.float()`, `input.string()`, and `input.bool()`. Each accepts zero arguments or one optional prompt. Existing `terminal.read_*` calls remain compatible.

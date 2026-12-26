@@ -13,6 +13,8 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
+__version__ = "2.4.0.1"
+
 ROOT = Path(__file__).resolve().parent
 MAX_MANIFEST_BYTES = 1024 * 1024
 MAX_PROGRESS_BYTES = 1024 * 1024
@@ -503,6 +505,7 @@ def main():
         description="Offline, compiler-backed YLang exercises."
     )
     parser.add_argument("--compiler", default="ylang", help="YLang compiler executable")
+    parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("list", help="List all exercises")
     run = sub.add_parser("run", help="Show an exercise and its source path")

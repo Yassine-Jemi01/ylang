@@ -1,0 +1,6 @@
+function main() -> int {
+    let string text = "first\nsecond";
+    let owned_string invalid = string.line_at(text, "one");
+    print(invalid);
+    return 0;
+}

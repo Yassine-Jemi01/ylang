@@ -10,6 +10,15 @@ companion tool rather than a compiler dependency.
 
 ## Start locally
 
+Check the installed YLanglings tool version at any time with:
+
+```sh
+ylanglings -v
+# or
+ylanglings --version
+```
+
+
 From the YLang repository root, install the local command:
 
 ```sh

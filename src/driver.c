@@ -184,16 +184,21 @@ static char *read_source_file(const char *path, size_t *length)
         errno = error;
         return NULL;
     }
+    errno = 0;
     size_t got = fread(data, 1, (size_t)size, file);
-    if (got != (size_t)size || ferror(file)) {
-        int error = errno ? errno : EIO;
+    bool failed = got != (size_t)size || ferror(file) != 0;
+    int error = failed ? (errno ? errno : EIO) : 0;
+    errno = 0;
+    if (fclose(file) != 0 && !failed) {
+        failed = true;
+        error = errno ? errno : EIO;
+    }
+    if (failed) {
         free(data);
-        fclose(file);
         errno = error;
         return NULL;
     }
     data[got] = '\0';
-    fclose(file);
     *length = got;
     return data;
 }
@@ -645,7 +650,7 @@ static int run_native_compiler(const char *cc, const char *c_path,
     }
     args_capacity += http_flag_count;
     if (args_capacity == SIZE_MAX) {
-        fputs("ylang: native compiler argument list is too large.\\n", stderr);
+        fputs("ylang: native compiler argument list is too large.\n", stderr);
         return 1;
     }
     args_capacity++;
@@ -896,6 +901,27 @@ int ylang_run(const char *command, const char *input_path,
         return 1;
     }
 
+#ifndef _WIN32
+    if (strcmp(command, "debug") == 0) {
+#if defined(__APPLE__)
+        if (!executable_in_path("lldb")) {
+            fputs("ylang: LLDB was not found in PATH; install Xcode Command Line Tools before using 'ylang debug'. No debug executable was built.\n", stderr);
+            arena_destroy(&compiler.arena);
+            free(source);
+            return 127;
+        }
+#else
+        if (!executable_in_path("gdb") && !executable_in_path("lldb")) {
+            fputs("ylang: neither GDB nor LLDB was found in PATH. Install one before using 'ylang debug'; no debug executable was built.\n", stderr);
+            arena_destroy(&compiler.arena);
+            free(source);
+            return 127;
+        }
+#endif
+    }
+#endif
+
+
     if (strcmp(command, "check") == 0) {
         printf("YLang check: no errors found (%s).\n", input_path);
         arena_destroy(&compiler.arena);
@@ -1012,7 +1038,7 @@ int ylang_run(const char *command, const char *input_path,
 #endif
         }
         if (result == 0) {
-            printf("Build succeeded: %s\n", target);
+            printf("%s: %s\n", debug_mode ? "Debug build succeeded" : "Build succeeded", target);
             if (debug_mode) {
 #ifdef _WIN32
                 fputs("ylang: the interactive debug command is not yet supported on Windows; use a Linux GDB or macOS LLDB build.\n", stderr);

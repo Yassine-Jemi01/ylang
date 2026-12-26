@@ -108,7 +108,7 @@ static Token consume(Parser *p, TokenType type, const char *expectation,
         advance_parser(p);
         return result;
     }
-    diagnostic(p->compiler, p->current, "error", "E1002", expectation, suggestion);
+    diagnostic(p->compiler, p->current, "error", "E1006", expectation, suggestion);
     return synthetic_token(type, p->current);
 }
 
@@ -723,13 +723,13 @@ static Expr *parse_primary(Parser *p)
             }
             Token member = consume(p, TOKEN_IDENTIFIER,
                 "Expected a member name after '.'.",
-                "For example: math.sqrt(value), string.length(value), or io.read_line().");
+                "For example: math.sqrt(value), string.length(value), io.read_line(), or fs.list_dir(path).");
             if (token_is(&token, "math") || token_is(&token, "string") ||
                 token_is(&token, "owned_string") || token_is(&token, "io") ||
-                token_is(&token, "path") || token_is(&token, "image") ||
+                token_is(&token, "path") || token_is(&token, "fs") || token_is(&token, "process") || token_is(&token, "image") ||
                 token_is(&token, "gui") || token_is(&token, "http") ||
                 token_is(&token, "env") || token_is(&token, "json") ||
-                token_is(&token, "tui") || token_is(&token, "terminal") ||
+                token_is(&token, "tui") || token_is(&token, "terminal") || token_is(&token, "input") ||
                 token_is(&token, "voice") || token_is(&token, "ptr") ||
                 token_is(&token, "array") || token_is(&token, "random")) {
                 StringBuilder qualified;

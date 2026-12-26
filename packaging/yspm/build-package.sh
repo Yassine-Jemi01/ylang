@@ -61,6 +61,7 @@ doc_files=(
     docs/SECURITY.md
     docs/DEBUGGER.md
     docs/DEBUGGER-SPEC.md
+    docs/PROCESS-MODULE.md
     docs/ROADMAP-2.2.0.md
     docs/NIX.md
     docs/WINDOWS.md

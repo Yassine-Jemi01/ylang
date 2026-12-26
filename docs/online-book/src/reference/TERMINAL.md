@@ -43,3 +43,6 @@ Use `read_line` when the answer is text. Use a typed reader when the answer must
 `terminal.*` is line-oriented. It does not read individual key presses, switch the terminal to raw mode, or provide password-masked input. Use [std.ansi](ANSI.md) to compose ANSI sequences, or the separate [std.tui runtime](https://github.com/Yassine-Jemi01/ylang/blob/main/stdlib/tui/README.md) for raw-key input, terminal dimensions, and interactive screen control.
 
 The C backend is supported. No external YLang package is required for these terminal functions.
+
+
+The shorter built-in `input.*` namespace exposes the same readers as `input.int()`, `input.float()`, `input.string()`, and `input.bool()`, each with an optional prompt. Existing `terminal.read_*` calls remain supported.
