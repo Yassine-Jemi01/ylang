@@ -197,6 +197,39 @@
     });
   }
 
+  function setupBookPrint() {
+    const printPage = /(?:^|\/)print\.html$/.test(window.location.pathname);
+    if (!printPage) {
+      const link = document.querySelector('#print-button, a[href$="print.html"]');
+      if (link) {
+        const target = new URL(link.getAttribute('href'), window.location.href);
+        target.searchParams.set('ylang-print', '1');
+        link.href = target.href;
+      }
+      return;
+    }
+    const main = document.querySelector('.content main');
+    if (!main) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ylang-print-action';
+    button.textContent = relativeBookPath().startsWith('ar/') ? 'طباعة / حفظ PDF' : 'Print / Save PDF';
+    button.addEventListener('click', () => window.print());
+    main.before(button);
+    if (new URLSearchParams(window.location.search).has('ylang-print')) {
+      const ready = document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+      ready.then(() => {
+        const images = Array.from(main.querySelectorAll('img'));
+        return Promise.all(images.map((img) => img.complete ? Promise.resolve() : new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        })));
+      }).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.print();
+      })));
+    }
+  }
+
   function initialize() {
     addSharedTheme();
     setBookLanguage();
@@ -204,6 +237,7 @@
     addHomeLink();
     addLanguageSwitcher();
     setupBookScrollReveal();
+    setupBookPrint();
   }
 
   if (document.readyState === 'loading') {
