@@ -31,11 +31,11 @@ The package builder defaults to ABI `yspm-abi-1` and architecture `x86_64`. Over
 
 ## Install a published package
 
-For the current stable release, download [YLang 2.4.0 for Linux x86-64](https://github.com/Yassine-Jemi01/ylang/releases/download/v2.4.0/ylang-2.4.0-x86_64.yspkg), then install it with YSPM:
+For the current stable release, download [YLang 2.4.0.1 for Linux x86-64](https://github.com/Yassine-Jemi01/ylang/releases/download/v2.4.0.1/ylang-2.4.0.1-x86_64.yspkg), then install it with YSPM:
 
-    sudo yspm install ./ylang-2.4.0-x86_64.yspkg
+    sudo yspm install ./ylang-2.4.0.1-x86_64.yspkg
 
-The 2.4.0 package is attached to the [YLang 2.4.0 GitHub Release](https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0). The package can also be built locally using the command above.
+The 2.4.0.1 package is attached to the [YLang 2.4.0.1 GitHub Release](https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0.1). The package can also be built locally using the command above.
 
 The system package installs the `ylang` executable in `/usr/bin`, source modules in `/usr/share/ylang/stdlib`, the optional GUI runtime source, the GUI public header, and documentation under `/usr/share/doc/ylang`.
 
