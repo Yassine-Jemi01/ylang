@@ -11,7 +11,6 @@
 - [الأنواع والتحويلات](types.md)
 - [الدوال والوحدات](modules.md)
 - [مسار عمل المترجم](compiler-workflow.md)
-- [التدرب باستخدام YLanglings](ylanglings.md)
 
 # المكتبة والأدوات
 - [المكتبة القياسية](standard-library.md)
