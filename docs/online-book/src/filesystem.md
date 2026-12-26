@@ -27,7 +27,7 @@ fn int main() {
 
 Both functions follow symbolic links where the platform supports them. A false result does not explain whether the path is missing, inaccessible, or a different kind of filesystem object. Use path.exists when you only need to know whether a path can be inspected, not whether it is a file or directory.
 
-Relative paths are interpreted from the process working directory. Do not assume they are relative to the source file.
+Relative paths are interpreted from the process working directory. Do not assume they are relative to the source file. On Windows, these APIs currently use single-byte paths, so support for non-Latin filenames can depend on the active system code page.
 
 ## 2. Create one directory level
 
