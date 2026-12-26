@@ -10,6 +10,7 @@
 - [أساسيات اللغة](language-basics.md)
 - [الشروط والمنطق البولياني](conditions.md)
 - [الحلقات: تكرار التعليمات](loops.md)
+- [الاختيار بين الحالات: switch وmatch](switch-and-match.md)
 - [الأنواع والتحويلات](types.md)
 - [الدوال: التعريف والاستدعاء وإرجاع القيم](functions.md)
 - [الوحدات والاستيراد](modules.md)
@@ -28,7 +29,6 @@
 - [أوامر المترجم](cli.md)
 - [دليل JSON](json.md)
 - [دليل HTTP](http.md)
-
 
 # المنصات والتشخيص
 - [دعم الأنظمة والمنصات](platform-support.md)
