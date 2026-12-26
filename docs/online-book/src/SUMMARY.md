@@ -19,7 +19,7 @@
 - [The Standard Library](standard-library.md)
 - [Terminal Input and Output](terminal-input.md)
 - [Process Execution (std.process)](process.md)
-- [Random Module](reference/random.md)
+- [Random Values: Understanding std.random](random.md)
 - [HTTP and API Requests](reference/HTTP.md)
 - [HTTP Streaming](reference/HTTP-STREAMING.md)
 - [JSON](reference/JSON.md)
@@ -36,6 +36,7 @@
 
 # Part IV — Language Reference
 
+- [Random API Reference](reference/random.md)
 - [Complete Language Specification](reference/language-spec.md)
 - [Module System](reference/MODULE-SYSTEM-SPEC.md)
 - [Structs](reference/STRUCTS.md)
