@@ -210,7 +210,7 @@ function HeroPreview() {
 Hello, YLang
 42</code></pre>
         </div>
-        <div className="preview-window-foot"><span><i /> C BACKEND</span><span>GCC / CLANG</span><span>NATIVE OUTPUT</span></div>
+        <div className="preview-window-foot"><span><i /> C17 BACKEND</span><span>GCC / CLANG</span><span>NATIVE OUTPUT</span></div>
       </section>
     </div>
   );
