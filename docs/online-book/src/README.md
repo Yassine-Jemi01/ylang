@@ -78,15 +78,22 @@ The feature set is intentionally bounded:
 
 Read the [2.4.0.1 maintenance release notes](reference/CHANGELOG-2.4.0.1.md), [2.4.0 language release notes](reference/CHANGELOG-2.4.0.md), and [release scope](reference/ROADMAP-2.4.0.md) for the shipped feature record. A design draft or aspirational roadmap is not proof that a feature is implemented.
 
+## How the learning chapters teach a subject
+
+The learning book is organized around one main concept at a time. A deep-dive chapter motivates the feature, explains its syntax and mental model, walks through complete examples, examines verified compiler errors and edge cases, and ends with one integrated exercise. Reference pages remain available for exact contracts and quick lookup.
+
+Standard-library chapters are being expanded function by function. Each public API entry should explain its purpose, exact signature, each parameter, return value, behavior, failure conditions, side effects, resource ownership, platform requirements, and a working example wherever those details apply.
+
 ## Recommended learning path
 
 1. [Introduction](introduction.md) — what YLang is and how compilation works.
 2. [Install YLang](getting-started.md) — set up Git, Make, and a C17 compiler.
 3. [Your first program](hello-world.md) — compile and run a small `.yl` file.
 4. [Program structure](language-basics.md) and [types](types.md) — declarations, control flow, arrays, and conversions.
-5. [Functions and modules](modules.md) — organize code and import modules.
-6. [The standard library](standard-library.md) — explore the shipped APIs.
-7. Continue to [GUI and Game2D](gui-game2d.md), [platform support](platform-support.md), and the [language reference](reference/language-spec.md).
+5. [Functions](functions.md) — define, call, and return values from reusable operations.
+6. [Modules and imports](modules.md) — organize code across source files.
+7. [The standard library](standard-library.md) — explore the shipped APIs.
+8. Continue to [GUI and Game2D](gui-game2d.md), [platform support](platform-support.md), and the [language reference](reference/language-spec.md).
 
 ## Reference map
 
