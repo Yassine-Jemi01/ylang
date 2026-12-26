@@ -22,6 +22,7 @@ REPOSITORY_URL = "https://github.com/Yassine-Jemi01/ylang"
 
 REFERENCE_DOCS = (
     "language-spec.md",
+    "random.md",
     "architecture.md",
     "ANSI.md",
     "error-codes.md",
