@@ -89,11 +89,14 @@ Standard-library chapters are being expanded function by function. Each public A
 1. [Introduction](introduction.md) — what YLang is and how compilation works.
 2. [Install YLang](getting-started.md) — set up Git, Make, and a C17 compiler.
 3. [Your first program](hello-world.md) — compile and run a small `.yl` file.
-4. [Program structure](language-basics.md) and [types](types.md) — declarations, control flow, arrays, and conversions.
-5. [Functions](functions.md) — define, call, and return values from reusable operations.
-6. [Modules and imports](modules.md) — organize code across source files.
-7. [The standard library](standard-library.md) — explore the shipped APIs.
-8. Continue to [GUI and Game2D](gui-game2d.md), [platform support](platform-support.md), and the [language reference](reference/language-spec.md).
+4. [Program structure](language-basics.md) and [types](types.md) — declarations, values, and conversions.
+5. [Conditions](conditions.md) and [loops](loops.md) — make decisions and repeat work.
+6. [switch and match](switch-and-match.md) — select cases and exhaustively handle enum variants.
+7. [Fixed-size arrays](fixed-size-arrays.md), [structs](structs.md), and [unit enums](enums.md) — model collections and domain data.
+8. [Functions](functions.md) — define, call, and return values from reusable operations.
+9. [Modules and imports](modules.md) — organize code across source files.
+10. [The standard library](standard-library.md) — explore the shipped APIs.
+11. Continue to [GUI and Game2D](gui-game2d.md), [platform support](platform-support.md), and the [language reference](reference/language-spec.md).
 
 ## Reference map
 
