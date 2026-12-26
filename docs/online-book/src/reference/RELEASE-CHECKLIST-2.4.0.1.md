@@ -1,6 +1,6 @@
-# YLang 2.4.0.1 — Release Candidate Checklist
+# YLang 2.4.0.1 — Final Release Checklist
 
-All candidate acceptance gates below were verified on the release candidate source tree. The main-branch publication workflow must still repeat its release checks against the exact commit it publishes.
+YLang 2.4.0.1 Mango is published. This checklist distinguishes the candidate validation from the final post-merge validation of the published documentation state.
 
 ## Scope and version
 
@@ -40,7 +40,7 @@ All candidate acceptance gates below were verified on the release candidate sour
 - [x] CircleCI required statuses pass on the exact candidate SHA.
 - [x] Release notes are final and accurately state platform limitations.
 - [x] Explicit owner authorization for publication was given on 2026-12-26 in this conversation.
-- [x] Tag `v2.4.0.1` and GitHub release did not exist at the pre-publication verification.
+- [x] Tag `v2.4.0.1` and the GitHub release were published by the successful stable-release workflow.
 
 ## Validation record
 
@@ -48,6 +48,10 @@ All candidate acceptance gates below were verified on the release candidate sour
 - GitHub Actions CI run #6836: all 9 jobs succeeded, including Linux GCC/Clang, macOS Clang, Windows UCRT64, FreeBSD, website, editor diagnostics, Zed, and YSPM.
 - Nix Flake run #1964: succeeded.
 - CircleCI contexts on the same candidate SHA: `ci/circleci: build-and-test` and `ci/circleci: sanitizer-tests` both succeeded.
-- The publication workflow is required to rerun its release matrix, Windows, package, editor, website, Zed, and CircleCI checks on the exact main-branch commit before it creates the tag and GitHub release.
+- Post-merge main validation: commit `a7fb73b356b749d4af6f757d4f227a7df21a638a` (PR #165 merge). GitHub Actions CI #6842, attempt 2, completed successfully with all jobs passing, including macOS Clang, Linux GCC/Clang, Windows UCRT64, FreeBSD native compiler/runtime, editor diagnostics, Zed, YSPM package lifecycle, and bilingual website integrity.
+- Nix Flake #1970 and GitHub Pages deployment #572 succeeded. CircleCI `build-and-test` and `sanitizer-tests` also succeeded on that commit.
+- Published release: https://github.com/Yassine-Jemi01/ylang/releases/tag/v2.4.0.1.
+
+The candidate SHA and run IDs above remain the candidate-stage evidence; the post-merge record is the final validation of the published main-branch state.
 
 Do not bypass the main-branch publication workflow or publish from an unverified commit.

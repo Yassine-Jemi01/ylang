@@ -24,6 +24,10 @@ YLang 2.4 supports a defined native Windows surface on 64-bit Windows with MinGW
 
 Read the [Windows Setup](reference/WINDOWS.md) guide for toolchain commands and current restrictions. A program that builds on Linux may depend on an unsupported feature or library on Windows, so validate the subset your project uses rather than assuming complete portability.
 
+## FreeBSD
+
+The CI matrix includes a native FreeBSD job that builds the compiler and runs the platform's compiler/runtime tests. Treat this as a tested native compiler/runtime surface, not a promise of complete feature parity, a supported installer, or an available YSPM package. Validate optional libraries and application-specific behavior on the target FreeBSD system.
+
 ## Backend coverage is separate from OS support
 
 The C17 backend is the only supported code-generation backend. A platform having a working compiler does not mean that every backend is available there.

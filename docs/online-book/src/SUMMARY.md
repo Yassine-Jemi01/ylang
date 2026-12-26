@@ -58,9 +58,6 @@
 - [YLang 2.3.0 Release Notes](reference/CHANGELOG-2.3.0.md)
 - [YLang 2.3.0 Release Scope and Acceptance Gates](reference/ROADMAP-2.3.0.md)
 - [YLang 2.4.0 Stable Release Notes](reference/CHANGELOG-2.4.0.md)
-- [YLang 2.4.0.1 Maintenance Release Notes](reference/CHANGELOG-2.4.0.1.md)
-- [YLang 2.4.0.1 Maintenance Roadmap](reference/ROADMAP-2.4.0.1.md)
-- [YLang 2.4.0.1 Maintenance Release Checklist](reference/RELEASE-CHECKLIST-2.4.0.1.md)
 - [YLang 2.4 Completion Roadmap](reference/ROADMAP-2.4.0.md)
 - [YLang 2.4.0 Release Candidate Checklist](reference/RELEASE-CHECKLIST-2.4.0.md)
 - [YLang 2.4 Capability Roadmap — Aspirational](reference/ROADMAP-2.4.md)
@@ -72,6 +69,10 @@
 - [YLang 2.0 Design Notes](reference/YLANG-2.0-DESIGN.md)
 
 # Part VI — Platform and Release Guides
+
+- [YLang 2.4.0.1 Final Release Checklist](reference/RELEASE-CHECKLIST-2.4.0.1.md)
+- [YLang 2.4.0.1 Maintenance Scope](reference/ROADMAP-2.4.0.1.md)
+- [YLang 2.4.0.1 Release Notes](reference/CHANGELOG-2.4.0.1.md)
 
 - [Windows Setup](reference/WINDOWS.md)
 - [YSPM Linux Packages](reference/YSPM.md)

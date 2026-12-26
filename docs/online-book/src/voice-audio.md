@@ -11,7 +11,7 @@ Install SDL2, SDL2_mixer, and pkg-config development files.
 - Fedora: `sudo dnf install SDL2-devel SDL2_mixer-devel pkgconf-pkg-config`
 - Debian/Ubuntu: `sudo apt install libsdl2-dev libsdl2-mixer-dev pkg-config`
 - macOS: `brew install sdl2 sdl2_mixer pkg-config`
-- Windows: use the MSYS2 MINGW64 environment and install `mingw-w64-x86_64-SDL2`, `mingw-w64-x86_64-SDL2_mixer`, and `mingw-w64-x86_64-pkgconf`.
+- Windows: use the MSYS2 UCRT64 environment and install the matching `mingw-w64-ucrt-x86_64-SDL2`, `mingw-w64-ucrt-x86_64-SDL2_mixer`, and `mingw-w64-ucrt-x86_64-pkgconf` packages.
 
 Build the compiler normally, then build an example:
 

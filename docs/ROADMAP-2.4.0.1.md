@@ -7,21 +7,22 @@ YLang 2.4.0.1 is a patch release on top of the stable 2.4.0 line. It must preser
 1. Fix confirmed compiler, runtime, standard-library, packaging, and cross-platform regressions.
 2. Add focused regression tests for every confirmed fix.
 3. Improve small standard-library gaps where the API can be implemented safely and consistently on supported platforms.
-4. Keep Linux, macOS, and Windows behavior explicit; do not claim FreeBSD support without a native passing job.
+4. Keep platform claims evidence-based. Linux, macOS, Windows UCRT64, and the tested FreeBSD native compiler/runtime surface each have explicit CI coverage; this does not imply full feature parity.
 5. Keep documentation, package metadata, editor grammar, and version strings synchronized.
 
-## Candidate work
+## Delivered maintenance work
 
-- [ ] Audit open bug reports, recent changes since v2.4.0, and existing release-gate failures.
-- [ ] Add safe filesystem directory operations to `std.fs` if the cross-platform contract and tests are complete.
-- [ ] Review I/O error reporting and atomic-write behavior.
-- [ ] Review CLI argument validation, source loading, imports, and generated-output publication.
-- [ ] Review owned-string and array cleanup paths under ASan/UBSan.
-- [ ] Review YSPM package contents and install/uninstall safety.
-- [ ] Review YLanglings path handling and editor diagnostics.
-- [ ] Document `std.process` in the English and Arabic online book, including the command-injection boundary and 64 MiB capture behavior.
-- [ ] Restrict Windows `std.process.run`/`output` handle inheritance to required child standard streams and capture pipe; test redirected stdin/stdout/stderr and sentinel-handle isolation.
-- [ ] Run GCC, Clang, macOS, and native Windows checks on one exact candidate commit.
+- [x] Add cross-platform `std.fs` directory listing, creation, move/rename, removal, and path-type inspection.
+- [x] Harden file I/O error reporting and atomic-write behavior with regression coverage.
+- [x] Exercise CLI validation, source loading, imports, and generated-output behavior in regression suites.
+- [x] Review owned-string and array cleanup paths under ASan/UBSan.
+- [x] Validate YSPM package contents, installation/removal, dependency, and upgrade lifecycle.
+- [x] Validate YLanglings path handling, CLI lifecycle, editor diagnostics, and curriculum checks.
+- [x] Document `std.process` in the English and Arabic online book, including shell opt-in and the 64 MiB capture boundary.
+- [x] Restrict Windows `std.process.run`/`output` handle inheritance and test redirected standard streams plus sentinel-handle isolation.
+- [x] Pass Linux GCC/Clang, macOS Clang, Windows UCRT64, and FreeBSD native compiler/runtime CI checks.
+
+The broader issue backlog remains maintained independently; this maintenance roadmap records the scoped work shipped in 2.4.0.1.
 
 ## Out of scope
 
@@ -34,4 +35,4 @@ YLang 2.4.0.1 is a patch release on top of the stable 2.4.0 line. It must preser
 
 ## Acceptance rule
 
-Every included change must have a regression test and pass the applicable release gates on the exact final candidate SHA. An item without reproducible evidence remains deferred.
+Every included change has regression coverage and passed the applicable release gates. The final post-merge validation commit is `a7fb73b356b749d4af6f757d4f227a7df21a638a`; GitHub Actions CI run #6842 (attempt 2), Nix Flake run #1970, and the Pages deployment #572 succeeded.
