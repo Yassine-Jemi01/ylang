@@ -8,6 +8,7 @@
 - [تثبيت YLang](getting-started.md)
 - [برنامجك الأول](hello-world.md)
 - [أساسيات اللغة](language-basics.md)
+- [الشروط والمنطق البولياني](conditions.md)
 - [الأنواع والتحويلات](types.md)
 - [الدوال: التعريف والاستدعاء وإرجاع القيم](functions.md)
 - [الوحدات والاستيراد](modules.md)
