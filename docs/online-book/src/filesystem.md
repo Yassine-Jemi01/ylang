@@ -22,8 +22,13 @@ fn int main() {
 }
 ~~~
 
-- fs.is_file(path: string) -> bool returns true when the path identifies a regular file.
-- fs.is_dir(path: string) -> bool returns true when the path identifies a directory.
+### fs.is_file
+
+Signature: fs.is_file(path: string) -> bool. The path parameter is the file-system path to inspect. The function returns true for a regular file and false when the path cannot be identified as one. It reads filesystem metadata and does not change the entry.
+
+### fs.is_dir
+
+Signature: fs.is_dir(path: string) -> bool. The path parameter is the directory path to inspect. The function returns true for a directory and false when the path cannot be identified as one. It reads filesystem metadata and does not change the entry.
 
 Both functions follow symbolic links where the platform supports them. A false result does not explain whether the path is missing, inaccessible, or a different kind of filesystem object. Use path.exists when you only need to know whether a path can be inspected, not whether it is a file or directory.
 
@@ -46,9 +51,7 @@ fn int main() {
 }
 ~~~
 
-fs.create_dir(path: string) -> bool attempts to create exactly one directory level. It returns true when creation succeeds. It returns false if the target already exists, the parent directory is missing, or creation otherwise fails.
-
-It does not create missing parent directories recursively. Create parent levels one at a time and check each result.
+Signature: fs.create_dir(path: string) -> bool. The path parameter is the directory to create. It returns true when exactly one directory level is created; it returns false if the target already exists, the parent directory is missing, or creation otherwise fails. The operation changes the filesystem but does not create missing parents recursively. Create parent levels one at a time and check each result.
 
 ## 3. List directory entries
 
@@ -64,7 +67,7 @@ fn int main() {
 }
 ~~~
 
-fs.list_dir(path: string) -> owned_string returns entry names separated by newline characters. It excludes the special current-directory and parent-directory entries. The operation is non-recursive: it lists the immediate contents, not every descendant.
+Signature: fs.list_dir(path: string) -> owned_string. The path parameter identifies the directory to inspect. The function returns entry names separated by newline characters and excludes the special current-directory and parent-directory entries. The operation is non-recursive: it lists the immediate contents, not every descendant. It reads the directory and allocates an owned result.
 
 Important behavior:
 
@@ -79,8 +82,13 @@ An empty result is ambiguous: the directory may be empty, or the listing may hav
 
 The listing is one owned string, not a general array of strings. YLang 2.4.0.1 adds two helpers for newline-delimited text:
 
-- string.line_count(value: string) -> int counts the lines. Empty text has zero lines. A trailing newline does not create an extra final empty line.
-- string.line_at(value: string, index: int) -> owned_string returns one line using a zero-based index. It preserves a carriage-return byte before LF, so CRLF input retains CR. An out-of-range index returns an empty owned string.
+### string.line_count
+
+Signature: string.line_count(value: string) -> int. The value parameter is the source text. The function counts newline-delimited lines; empty text has zero lines, and a trailing newline does not create an extra final empty line. It only inspects the input and does not mutate it.
+
+### string.line_at
+
+Signature: string.line_at(value: string, index: int) -> owned_string. The value parameter is the source text; index is a zero-based line index. The function returns a newly owned line, preserves a carriage-return byte before LF (so CRLF input retains CR), and returns an empty owned string for an out-of-range index. A valid blank line also returns an empty string, so use line_count to validate the index first.
 
 A valid blank line also produces an empty string. Use line_count to validate an index before calling line_at.
 
@@ -107,14 +115,15 @@ The loop visits indexes 0 through count - 1. Each line_at call returns a new own
 
 ## 5. Move or rename an entry
 
-YLang provides two names for the same move/rename operation:
+### fs.move_path
 
-- fs.move_path(source: string, destination: string) -> bool
-- fs.rename(source: string, destination: string) -> bool
+Signature: fs.move_path(source: string, destination: string) -> bool. source is the existing file or directory; destination is the new path. The function moves the entry and returns true on success or false on failure. It mutates the filesystem. It refuses a destination that already exists when checked, but a move across filesystem volumes may fail.
 
-Both move or rename a file or directory and return true on success. They refuse a destination that already exists when the destination check is made. A move across filesystem volumes may fail.
+### fs.rename
 
-The destination check is not an atomic no-replace guarantee. Another process could create the destination between the check and the move. Do not use this API as a concurrency-safe transaction.
+Signature: fs.rename(source: string, destination: string) -> bool. The parameters have the same meaning as fs.move_path. This function renames or moves a file or directory and returns true on success or false on failure. It has the same filesystem side effects and limitations as fs.move_path.
+
+The destination check is not an atomic no-replace guarantee. Another process could create the destination between the check and the move. Do not use either API as a concurrency-safe transaction.
 
 ~~~ylang
 import std.fs;
@@ -135,9 +144,7 @@ Use rename when the operation is conceptually a rename within the same area; use
 
 ## 6. Remove a file or empty directory
 
-fs.remove(path: string) -> bool removes a file or an empty directory. It returns true on success and false when the operation cannot be completed.
-
-It is deliberately not recursive. A directory containing entries cannot be removed by this function. List and remove the contents explicitly if your application needs cleanup, and be careful not to delete data the program does not own.
+Signature: fs.remove(path: string) -> bool. The path parameter identifies the file or directory to remove. The function returns true on success and false when the operation cannot be completed. It mutates the filesystem and removes only a file or an empty directory; it is deliberately not recursive. List and remove the contents explicitly if your application needs cleanup, and be careful not to delete data the program does not own.
 
 ~~~ylang
 import std.fs;
