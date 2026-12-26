@@ -110,7 +110,7 @@ function HeroPreview() {
           <div className="preview-terminal-heading"><span><i /> TERMINAL</span><span>EXAMPLE OUTPUT</span></div>
           <pre><code><span className="preview-prompt">$</span> ylang build hello.yl -o hello{'\n'}<span className="preview-success">✓</span> Compiled to native executable{'\n'}<span className="preview-prompt">$</span> ./hello{'\n'}Hello from YLang: 42</code></pre>
         </div>
-        <div className="preview-window-foot"><span><i /> C BACKEND</span><span>GCC / CLANG</span><span>NATIVE OUTPUT</span></div>
+        <div className="preview-window-foot"><span><i /> C17 BACKEND</span><span>GCC / CLANG</span><span>NATIVE OUTPUT</span></div>
       </section>
     </div>
   );
