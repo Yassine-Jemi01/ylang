@@ -200,10 +200,10 @@
   function setupBookPrint() {
     const printPage = /(?:^|\/)print\.html$/.test(window.location.pathname);
     if (!printPage) {
-      const link = document.querySelector('#print-button, a[href$="print.html"]');
+      const icon = document.querySelector('#print-button');
+      const link = icon && icon.closest('a[href]') || document.querySelector('a[href$="print.html"]');
       if (link) {
         const target = new URL(link.getAttribute('href'), window.location.href);
-        target.searchParams.set('ylang-print', '1');
         link.href = target.href;
       }
       return;
@@ -216,18 +216,9 @@
     button.textContent = relativeBookPath().startsWith('ar/') ? 'طباعة / حفظ PDF' : 'Print / Save PDF';
     button.addEventListener('click', () => window.print());
     main.before(button);
-    if (new URLSearchParams(window.location.search).has('ylang-print')) {
-      const ready = document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve();
-      ready.then(() => {
-        const images = Array.from(main.querySelectorAll('img'));
-        return Promise.all(images.map((img) => img.complete ? Promise.resolve() : new Promise((resolve) => {
-          img.addEventListener('load', resolve, { once: true });
-          img.addEventListener('error', resolve, { once: true });
-        })));
-      }).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
-        window.print();
-      })));
-    }
+    // mdBook already invokes window.print() on its generated print page.
+    // Do not schedule a second automatic dialog; the explicit button is a retry.
+
   }
 
   function initialize() {
