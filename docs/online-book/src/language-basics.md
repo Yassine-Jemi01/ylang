@@ -71,6 +71,8 @@ if (score >= 90) {
 
 Conditions must evaluate to `bool`. Use `&&` and `||` for short-circuit boolean operations, or their word aliases `and` and `or`.
 
+For a detailed explanation of boolean expressions, comparisons, and branch selection, continue to [Conditions and Boolean Logic](conditions.md).
+
 ## Loops
 
 YLang supports `while`, C-style `for`, and unconditional `loop()`:
