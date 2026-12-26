@@ -140,7 +140,18 @@ fn int main() {
 }
 ~~~
 
-Use rename when the operation is conceptually a rename within the same area; use move_path when the intent is to move an entry. Their documented behavior is the same.
+~~~ylang
+import std.fs;
+import std.string;
+
+fn int main() {
+    let bool renamed = fs.rename("draft.txt", "final.txt");
+    print(renamed);
+    return 0;
+}
+~~~
+
+The example assumes draft.txt exists and final.txt does not; the printed boolean reports whether the rename succeeded.
 
 ## 6. Remove a file or empty directory
 
