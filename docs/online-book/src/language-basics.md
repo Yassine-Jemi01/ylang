@@ -135,6 +135,7 @@ YLang 2.4.0 also includes structs, unit enums, tuples, `owned_string`, lexical r
 ## Continue learning
 
 - [Types and Explicit Conversions](types.md)
-- [Functions and Modules](modules.md)
+- [Functions: Defining, Calling, and Returning Values](functions.md)
+- [Modules and Imports](modules.md)
 - [Terminal Input and Output](terminal-input.md)
 - [Complete Language Specification](reference/language-spec.md)
