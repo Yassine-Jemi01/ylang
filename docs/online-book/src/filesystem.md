@@ -13,8 +13,8 @@ import std.fs;
 import std.string;
 
 fn int main() {
-    let bool file_found = fs.is_file("notes.txt");
-    let bool directory_found = fs.is_dir("documents");
+    let file_found: bool = fs.is_file("notes.txt");
+    let directory_found: bool = fs.is_dir("documents");
 
     print("file:", file_found);
     print("directory:", directory_found);
@@ -41,7 +41,7 @@ import std.fs;
 import std.string;
 
 fn int main() {
-    let bool created = fs.create_dir("build-output");
+    let created: bool = fs.create_dir("build-output");
     if (created) {
         print("directory created");
     } else {
@@ -60,8 +60,8 @@ import std.fs;
 import std.string;
 
 fn int main() {
-    let owned_string entries = fs.list_dir(".");
-    let int count = string.line_count(entries);
+    let entries: owned_string = fs.list_dir(".");
+    let count: int = string.line_count(entries);
     print("entries:", count);
     return 0;
 }
@@ -97,12 +97,12 @@ import std.fs;
 import std.string;
 
 fn int main() {
-    let owned_string entries = fs.list_dir(".");
-    let int count = string.line_count(entries);
+    let entries: owned_string = fs.list_dir(".");
+    let count: int = string.line_count(entries);
     mut index: int = 0;
 
     while (index < count) {
-        let owned_string name = string.line_at(entries, index);
+        let name: owned_string = string.line_at(entries, index);
         print(name);
         index = index + 1;
     }
@@ -130,7 +130,7 @@ import std.fs;
 import std.string;
 
 fn int main() {
-    let bool moved = fs.move_path("draft.txt", "final.txt");
+    let moved: bool = fs.move_path("draft.txt", "final.txt");
     if (!moved) {
         print("move failed");
         return 1;
@@ -145,7 +145,7 @@ import std.fs;
 import std.string;
 
 fn int main() {
-    let bool renamed = fs.rename("draft.txt", "final.txt");
+    let renamed: bool = fs.rename("draft.txt", "final.txt");
     print(renamed);
     return 0;
 }
@@ -162,7 +162,7 @@ import std.fs;
 import std.string;
 
 fn int main() {
-    let bool removed = fs.remove("temporary.txt");
+    let removed: bool = fs.remove("temporary.txt");
     if (removed) {
         print("removed");
     } else {
@@ -191,12 +191,12 @@ fn int main() {
         return 1;
     }
 
-    let owned_string entries = fs.list_dir("ylang-fs-demo");
-    let int count = string.line_count(entries);
+    let entries: owned_string = fs.list_dir("ylang-fs-demo");
+    let count: int = string.line_count(entries);
     mut index: int = 0;
 
     while (index < count) {
-        let owned_string name = string.line_at(entries, index);
+        let name: owned_string = string.line_at(entries, index);
         print(name);
         index = index + 1;
     }
