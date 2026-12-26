@@ -100,6 +100,8 @@ Use `break` to leave the nearest loop or `switch`. Use `continue` to skip to the
 
 ## Switch and match
 
+For a full walkthrough of selector types, case labels, arm behavior, and the difference between `switch` and exhaustive `match`, continue to [Choosing Between Cases: switch and match](switch-and-match.md).
+
 Use `switch` for supported integer or unit-enum selectors. Each arm is independent and does not fall through automatically:
 
 ```ylang
