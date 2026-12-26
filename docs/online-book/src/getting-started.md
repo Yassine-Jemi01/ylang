@@ -11,7 +11,7 @@ You need:
 - GNU Make to run the project's build and test targets.
 - A terminal in which you can run shell commands.
 
-Linux and macOS are supported development environments. Native 64-bit Windows support is promoted within the documented MSYS2 UCRT64/MinGW-w64 scope; MSVC and full platform parity are not included. See the [Windows Setup](reference/WINDOWS.md) guide for exact restrictions.
+Linux and macOS are supported development environments. Native 64-bit Windows is tested within the documented MSYS2 UCRT64/MinGW-w64 scope; MSVC and full platform parity are not included. CI also builds and tests the compiler/runtime on FreeBSD, but does not currently provide a FreeBSD installer or YSPM package. See the [Windows Setup](reference/WINDOWS.md) guide for exact restrictions.
 
 GUI and Game2D examples have extra requirements: SDL2 development files and `pkg-config`. These are not required for ordinary command-line programs.
 
@@ -85,7 +85,7 @@ The compiler's normal C-backend workflow still needs a working C compiler. If a 
 
 ## Windows
 
-The experimental native Windows path uses 64-bit MinGW-w64 from an MSYS2 MINGW64 shell. MSVC is not the supported toolchain for this milestone.
+The native Windows workflow uses 64-bit MinGW-w64 from an MSYS2 UCRT64 shell. MSVC is not a supported toolchain.
 
 Follow the [Windows Setup](reference/WINDOWS.md) guide for the exact package list, environment, and current limitations. Do not assume that a build tested on Linux will have identical support on Windows.
 
