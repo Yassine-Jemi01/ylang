@@ -15,7 +15,7 @@ The current documentation covers namespaces such as:
 - `path` for path-related checks.
 - `image` for supported image-related operations.
 - `json` for parsing, validation, typed field access, escaping, and formatting. YLang 2.4.0 includes immutable raw-text builders; see [JSON support](reference/JSON.md).
-- `fs` for convenient text-file helpers layered over `io`, including owned reads and atomic writes.
+- `fs` for text-file helpers layered over `io`, owned reads, atomic writes, and the 2.4.0.1 directory listing, creation, move/rename, removal, and type-inspection APIs.
 - `env.get(name)` for reading a process environment variable without launching a shell.
 - `process` for direct synchronous program execution, stdout capture, and explicit shell invocation; see [Process Execution](process.md).
 - `http` for optional synchronous requests and bounded pull-based streaming through libcurl; see [HTTP and API Requests](reference/HTTP.md) and [HTTP Streaming](reference/HTTP-STREAMING.md).
