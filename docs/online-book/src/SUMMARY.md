@@ -14,6 +14,7 @@
 
 - [Program Structure](language-basics.md)
 - [Conditions and Boolean Logic](conditions.md)
+- [Loops: Repeating Work](loops.md)
 - [Types and Explicit Conversions](types.md)
 - [Functions: Defining, Calling, and Returning Values](functions.md)
 - [Modules and Imports](modules.md)
