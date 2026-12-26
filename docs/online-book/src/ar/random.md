@@ -220,7 +220,7 @@ random.decimal() -> float
 
 ```ylang
 let sample: float = random.decimal();
-let bucket: int = int(sample * 4.0);
+let bucket: int = to_int(sample * 4.0);
 ```
 
 إذا كانت `sample` ضمن `[0.0, 1.0)`، فستكون نتيجة العدد الصحيح إحدى القيم `0` أو `1` أو `2` أو `3`. ولا يمكن أن تكون `4`.
